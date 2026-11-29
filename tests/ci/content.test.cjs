@@ -358,3 +358,14 @@ test("benchmark rasterization retains ordinary and bold text using the real publ
     assert.notDeepEqual(fs.readFileSync(path.join(temporary, name + ".png")), blank, name + " text disappeared");
   }
 });
+
+
+test("automatic DevForum synchronization is limited to trusted source pushes", () => {
+  const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
+  const entry = fs.readFileSync(path.join(root, ".github/components/governance/branches/publish/run.luau"), "utf8");
+  assert.ok(workflow.includes("branches: [source]"));
+  assert.ok(workflow.includes("github.event_name == 'push' && 'sync' || 'post'"));
+  assert.ok(workflow.includes("archive FETCH_HEAD | tar -x"));
+  assert.ok(entry.includes('if mode == "sync" then "push" else "workflow_dispatch"'));
+  assert.ok(entry.includes('Manual forum delivery requires exact draft approval'));
+});

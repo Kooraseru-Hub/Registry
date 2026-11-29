@@ -29,6 +29,8 @@ For Registry behavior changes, run `bash tests/registry/Studio/run.sh Lookup` wi
 
 ### DevForum drafts
 
+Successful CI on a push to the protected `source` branch automatically synchronizes the existing first post. The synchronization retains the already published repository tree and delivery receipts; unchanged content does not create an edit. Pull requests only generate drafts, and release replies still require manual approval.
+
 Edit [`topic.md`](content/devforum/4313867/topic.md) to change the first post independently of the public GitHub README. Topic destinations and rendering settings are declared in [`config.json`](content/devforum/4313867/config.json). Shared artwork remains under `content/images/`. Existing generated upload caches and receipts remain at their published paths for compatibility.
 
 Publish → branches → draft produces a credential-free topic draft and generated artwork. Review the artifact's `topic.md`, PNGs, and `approval.txt`; pending upload references are intentionally unresolved. To deliver the topic, choose `post` and supply the exact approval digest. Changed source, forum content or artwork invalidates approval. Only successful public verification permits generated `main` and cache publication. `disabled` skips this coupled publication target without changing the cache.

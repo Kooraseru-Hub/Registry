@@ -12,14 +12,18 @@ const key = Process.env.DEVFORUM_UPLOAD_KEY or ""
 const client = Process.env.DEVFORUM_UPLOAD_CLIENT or ""
 const branch = Process.env.CI_DEFAULT_BRANCH
 const approved = Process.env.DEVFORUM_APPROVAL
-assert(mode == "draft" or mode == "post", "Invalid DevForum mode")
+assert(mode == "draft" or mode == "post" or mode == "sync", "Invalid DevForum mode")
 
--- A draft has no forum credentials. Sending requires a trusted dispatch and a previously reviewed digest.
-if mode == "post" then
-	if Process.env.GITHUB_ACTIONS ~= "true" or Process.env.GITHUB_EVENT_NAME ~= "workflow_dispatch"
+-- Only protected source pushes may synchronize automatically; manual delivery still requires approval.
+if mode ~= "draft" then
+	const event = if mode == "sync" then "push" else "workflow_dispatch"
+	if Process.env.GITHUB_ACTIONS ~= "true" or Process.env.GITHUB_EVENT_NAME ~= event
 		or Process.env.ACT == "true" or not branch or Process.env.GITHUB_REF ~= `refs/heads/{branch}`
-		or key == "" or client == "" or not approved or #approved ~= 64 or not approved:match("^%x+$") then
-		error("Forum delivery requires a protected default-branch dispatch and exact draft approval", 0)
+		or key == "" or client == "" then
+		error("Forum delivery requires a protected default-branch event", 0)
+	end
+	if mode == "post" then
+		assert(approved and #approved == 64 and approved:match("^%x+$"), "Manual forum delivery requires exact draft approval")
 	end
 else
 	assert(key == "" and client == "", "Draft must not receive forum credentials")
