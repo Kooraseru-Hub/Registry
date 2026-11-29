@@ -14,46 +14,25 @@
       ]
     },
     {
-      "label": "Learn",
+      "label": "Guides",
       "layouts": [
         "article"
       ],
       "children": [
         {
-          "page": "getting-started"
+          "page": "learn/getting-started"
         },
         {
-          "page": "configuration"
-        },
-        {
-          "page": "learn/lookup-results"
-        },
-        {
-          "page": "learn/migration",
-          "label": "Migration guide"
+          "page": "learn/migration"
         }
       ]
     },
     {
-      "label": "API reference",
+      "label": "Libraries",
       "children": [
         {
           "page": "reference",
           "label": "Registry"
-        }
-      ]
-    },
-    {
-      "label": "Resources",
-      "layouts": [
-        "article"
-      ],
-      "children": [
-        {
-          "page": "benchmarks"
-        },
-        {
-          "page": "resources/benchmark-methodology"
         }
       ]
     }

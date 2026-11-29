@@ -1,27 +1,46 @@
 ---
 title: Migration guide
-description: Move legacy lifecycle registrations to the current Register and Get API.
+description: Migrate from Registry v1 to v2.
 ---
 
-Registry v2.0.0 replaces the lifecycle-based API. The current Registry implementation exposes `Register` and `Get` only. It does not manage application startup, teardown, or service lifecycles.
+Registry v2 is a lookup library rather than a lifecycle framework. Migration requires replacing the old registration and retrieval patterns, and moving lifecycle management into your application.
 
-## Create one shared registration
+## Registration
+
+Define a single entry table for each registry. Context declarations, category ordering and dependency metadata are no longer part of the Registry API.
 
 ```luau
 --!strict
-const Registry = require("@game/ReplicatedFirst/Registry")
+const Registry = require("@game/ReplicatedStorage/Registry")
 
 return Registry.Register({
     ["Game/Settings"] = script.Parent.Settings,
+    ["UI/Theme"] = "dark",
 })
 ```
 
-## Replace lookups
+## Lookup
 
-Import the shared registration ModuleScript and use `registry:Get("Game/Settings")`. Check the success flag and narrow the returned `unknown` value before use.
+Replace global Registry access with an explicit require of your registration ModuleScript.
 
-## Keep lifecycle logic in your application
+```luau
+const registry = require("@game/ReplicatedStorage/Registrations")
 
-Any initialization sequence, dependencies between services, and teardown must be managed by application code. Registry lazily loads ModuleScripts only; it does not call an initialization method on their exports.
+const value, ok = registry:Get("Game/Settings")
+if not ok then
+    warn(value)
+    return
+end
+```
 
-See [the reference](../../reference/) for the supported API and [lookup results and errors](../lookup-results/) for behavior changes to account for.
+Handle the success flag independently of the returned value: `false` may itself be a valid registered value.
+
+## Lifecycle management
+
+Registry no longer calls setup, initialization, startup or destruction methods. Application code owns execution order, service dependencies and cleanup. Loading a ModuleScript does not imply that its exported service has been initialized.
+
+## Types and loading
+
+Paths are inferred from the keys of the registration table. Return values remain `unknown`. ModuleScripts are loaded lazily, successful exports are cached, and failed loads return an error and traceback instead of propagating the require failure.
+
+See [Registry](../../reference/) for the complete public API.

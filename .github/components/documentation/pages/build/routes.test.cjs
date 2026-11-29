@@ -2,7 +2,7 @@
 const fs=require("node:fs"),path=require("node:path"),test=require("node:test"),assert=require("node:assert/strict");
 const root=path.resolve(__dirname,"../../../../.."),output=path.join(root,"build/github/pages");
 test("public routes and Creator Hub renderer output",()=>{
- for(const route of ["","getting-started","configuration","learn/migration","learn/lookup-results","reference","benchmarks","resources/benchmark-methodology"]){
+ for(const route of ["","learn/getting-started","learn/migration","reference"]){
   const html=fs.readFileSync(path.join(output,route,"index.html"),"utf8");
   assert.match(html,/docs-project-brand/);
   assert.match(html,/Registry/);

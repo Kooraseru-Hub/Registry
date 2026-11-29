@@ -30,7 +30,7 @@ test("published documentation has predictable Markdown metadata", () => {
     return [file, route];
   }));
   assert.equal(new Set(routes.values()).size, routes.size, "Duplicate documentation route");
-  assert.ok(pages.length >= 5, "Expected actual user documentation");
+  assert.ok(pages.length >= 4, "Expected overview, guides and API reference");
   assert.ok(pages.includes(path.join(documentation, "index.md")));
   for (const file of pages) {
     const source = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
