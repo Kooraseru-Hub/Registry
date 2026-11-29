@@ -52,3 +52,5 @@ Authored topic content lives under `content/devforum/main/`; destination setting
 ### Documentation renderer
 
 Registry installs the immutable upstream Documentation package via the dependency loader. Authored Pages settings and navigation live under `config/publishing/pages/`; the migration guide retains `/learn/migration/`. Run `node .github/components/documentation/pages/build/run.cjs` to build the static site locally. The renderer owns all shared styling.
+
+Registry documentation includes a guide homepage, native API index and version-specific migrations. Release notes are generated at build time from `releases/*/notes.md`. The configured locales use authored Japanese, Spanish and Brazilian Portuguese starter pages where available; other pages fall back to the original with optional browser-local translation. No translation key or third-party service is required. Add translated content under the locale directory with a stable `translationKey` matching the English page ID.

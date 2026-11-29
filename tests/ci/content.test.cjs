@@ -31,7 +31,7 @@ test("published documentation has predictable Markdown metadata", () => {
   }));
   assert.equal(new Set(routes.values()).size, routes.size, "Duplicate documentation route");
   assert.ok(pages.length >= 4, "Expected overview, guides and API reference");
-  assert.ok(pages.includes(path.join(documentation, "index.mdx")));
+  assert.ok(pages.includes(path.join(documentation, "index.md")));
   for (const file of pages) {
     const source = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
     if (file.endsWith(".api.yaml")) {
@@ -59,7 +59,8 @@ test("published documentation has predictable Markdown metadata", () => {
       assert.ok(!/\.mdx?(?:$|[?#])/.test(link), file + ": raw Markdown URL " + link);
       if (!link.startsWith('.')) continue;
       const resolved = new URL(link, 'https://docs.example' + route);
-      assert.ok([...routes.values()].includes(resolved.pathname), file + ": broken guide route " + link);
+      const unlocalized=resolved.pathname.replace(/^\/(?:ja-jp|es-es|pt-br)(?=\/)/,"");
+      assert.ok([...routes.values()].includes(resolved.pathname) || [...routes.values()].includes(unlocalized) || unlocalized==="/release-notes/", file + ": broken guide route " + link);
     }
   }
 });
@@ -422,7 +423,7 @@ test("reference catalog corresponds to authored API records", () => {
   const check = new Ajv({strict:true}).compile(JSON.parse(fs.readFileSync(path.join(root,"schemas/content/reference-index.schema.json"),"utf8")));
   assert.ok(check(catalog),JSON.stringify(check.errors));
   for (const entry of catalog.libraries) {
-    const file = path.join(documentation,entry.href.slice(1),"index.api.yaml");
+    const file = path.join(documentation,entry.href.slice(1).replace(/\/$/,"")+".api.yaml");
     const data = require(path.join(npm,"yaml")).parse(fs.readFileSync(file,"utf8"));
     assert.equal(data.name,entry.name);
     assert.equal(data.type,"library");

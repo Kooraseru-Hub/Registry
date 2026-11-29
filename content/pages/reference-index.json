@@ -3,7 +3,7 @@
   "libraries": [
     {
       "name": "Registry",
-      "href": "/reference/"
+      "href": "/reference/libraries/registry/"
     }
   ]
 }
