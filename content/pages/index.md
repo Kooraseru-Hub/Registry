@@ -19,12 +19,7 @@ If you used the lifecycle-based API, follow the [migration guide](./learn/migrat
 
 ## API reference
 
-The [reference overview](./reference/) lists every public function and type, following the summary-and-member format of Roblox's Creator Hub.
-
-- [`Registry.Register(entries)`](./reference/functions/register/) constructs a registry.
-- [`registry:Get(path)`](./reference/registry/get/) resolves a registered path.
-- [`Registry<Path>`](./reference/types/registry/) describes the returned registry object.
-- [`Resolvable<Entries>`](./reference/types/resolvable/) derives valid paths from registration keys.
+The [Registry API reference](./reference/) contains the function and method signatures, parameters, return values, and examples.
 
 ## Behavior and measurement
 

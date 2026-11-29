@@ -24,7 +24,7 @@ Use ModuleScripts that are accessible from the environment where consumers run. 
 
 ## Type inference
 
-Known table keys give `Get` an inferred union of valid paths. A generic string-keyed dictionary weakens editor completion. The lookup result is still `unknown`, as detailed in [`Resolvable<Entries>`](../reference/types/resolvable/).
+Known table keys give `Get` an inferred union of valid paths. A generic string-keyed dictionary weakens editor completion. The lookup result is still `unknown`, as detailed in [`Resolvable<Entries>`](../reference/).
 
 ## VS Code repository fixture
 

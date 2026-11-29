@@ -1,13 +1,23 @@
 {
   "$schema": "../../../schemas/publishing/navigation.schema.json",
   "title": "Registry",
+  "titleByLayout": {
+    "reference": "API reference",
+    "article": "Registry"
+  },
   "items": [
     {
       "page": "index",
-      "label": "Overview"
+      "label": "Overview",
+      "layouts": [
+        "article"
+      ]
     },
     {
       "label": "Learn",
+      "layouts": [
+        "article"
+      ],
       "children": [
         {
           "page": "getting-started"
@@ -29,39 +39,15 @@
       "children": [
         {
           "page": "reference",
-          "label": "Overview"
-        },
-        {
-          "label": "Functions",
-          "children": [
-            {
-              "page": "reference/functions/register"
-            }
-          ]
-        },
-        {
-          "label": "Registry object",
-          "children": [
-            {
-              "page": "reference/registry/get"
-            }
-          ]
-        },
-        {
-          "label": "Types",
-          "children": [
-            {
-              "page": "reference/types/registry"
-            },
-            {
-              "page": "reference/types/resolvable"
-            }
-          ]
+          "label": "Registry"
         }
       ]
     },
     {
       "label": "Resources",
+      "layouts": [
+        "article"
+      ],
       "children": [
         {
           "page": "benchmarks"
