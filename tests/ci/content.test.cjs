@@ -369,3 +369,19 @@ test("automatic DevForum synchronization is limited to trusted source pushes", (
   assert.ok(entry.includes('if mode == "sync" then "push" else "workflow_dispatch"'));
   assert.ok(entry.includes('Manual forum delivery requires exact draft approval'));
 });
+
+
+test("PR validation and source publication have disjoint top-level triggers", () => {
+  const read = name => fs.readFileSync(path.join(root, ".github/workflows", name), "utf8");
+  const ci = read("ci.yml");
+  const publish = read("publish.yml");
+  const review = read("review.yml");
+  assert.match(ci, /^  pull_request:$/m);
+  assert.match(ci, /^  workflow_call:$/m);
+  assert.doesNotMatch(ci, /^  (push|workflow_dispatch):$/m);
+  assert.match(publish, /^  push:\n    branches: \[source\]$/m);
+  assert.doesNotMatch(publish, /^  pull_request:$/m);
+  assert.ok(publish.includes("uses: ./.github/workflows/ci.yml"));
+  assert.ok(ci.includes("name: devforum-topic-draft"));
+  assert.ok(review.includes("workflows: [CI]"));
+});
