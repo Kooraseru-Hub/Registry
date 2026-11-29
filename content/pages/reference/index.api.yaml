@@ -1,0 +1,116 @@
+# yaml-language-server: $schema=../../../schemas/content/api.schema.json
+name: Registry
+type: library
+summary: |
+  Registers named values and ModuleScripts for typed, on-demand lookup.
+description: |
+  Registry exports `Register`, which returns a frozen registry object with a
+  `Get` method. Registration keys determine the valid lookup paths. Values
+  are returned as `unknown` and must be narrowed before use.
+
+  The exported Luau types are:
+
+  ```luau
+  export type Resolvable<Entries> = keyof<Entries>
+
+  export type Registry<Path> = {
+      read Get: (self: Registry<Path>, path: Path) -> (unknown, boolean),
+  }
+  ```
+
+  `Resolvable<Entries>` derives the valid keys from the entry table. A broad
+  string dictionary weakens autocomplete and static path checking.
+
+tags: []
+code_samples: []
+functions:
+  - name: Registry.Register
+    summary: |
+      Creates a registry from a table of named values and ModuleScripts.
+    description: |
+      The generic signature is
+      `Register<Entries>(entries: Entries): Registry<Resolvable<Entries>>`.
+      The original entries table is retained, not copied or frozen. The
+      returned registry object is frozen. Each registry has its own export
+      cache, and ModuleScripts are not required until lookup.
+    parameters:
+      - name: entries
+        type: Entries
+        default:
+        summary: |
+          A table whose keys are the exact lookup paths and whose values
+          are ordinary values or ModuleScripts.
+    returns:
+      - type: Registry<Resolvable<Entries>>
+        summary: |
+          A frozen registry object exposing the Get method.
+    tags: []
+    code_samples:
+      - register
+    deprecation_message: ''
+methods:
+  - name: Registry:Get
+    summary: |
+      Resolves a registered path and reports whether the lookup succeeded.
+    description: |
+      Call with colon syntax on the object returned by Register.
+
+      ModuleScripts are loaded on demand using `xpcall`. Successful exports
+      are cached by path and ModuleScript identity. Replacing a registration
+      invalidates its cached export on the next lookup. Failed loads are
+      not cached by Registry.
+
+      Ordinary values are returned directly, including `false`. A missing
+      path returns an error message and a false success flag. A failed
+      ModuleScript load returns its error message and available traceback.
+
+      The path type is inferred from the registration keys, but the returned
+      value remains `unknown`.
+    parameters:
+      - name: path
+        type: Path
+        default:
+        summary: |
+          An exact key of the entries supplied to Register.
+    returns:
+      - type: unknown
+        summary: |
+          The registered value or ModuleScript export on success, or an
+          error message on failure.
+      - type: boolean
+        summary: |
+          Whether the lookup succeeded. Check this value instead of the
+          truthiness of the first result.
+    tags: []
+    code_samples:
+      - get
+    deprecation_message: ''
+sampleDefinitions:
+  register:
+    title: Register values and modules
+    language: luau
+    code: |
+      --!strict
+      const Registry = require("@game/ReplicatedStorage/Registry")
+
+      return Registry.Register({
+          ["Game/Settings"] = script.Parent.Settings,
+          ["UI/Theme"] = "dark",
+          ["Features/Enabled"] = false,
+      })
+  get:
+    title: Read a registered value
+    language: luau
+    code: |
+      --!strict
+      const registry = require("@game/ReplicatedStorage/Registrations")
+
+      const result, ok = registry:Get("Game/Settings")
+      if not ok then
+          warn(result)
+          return
+      end
+
+      if type(result) == "table" then
+          print(result)
+      end

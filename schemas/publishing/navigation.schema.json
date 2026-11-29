@@ -21,6 +21,24 @@
       "items": {
         "$ref": "#/$defs/item"
       }
+    },
+    "titleByLayout": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "article": {
+          "type": "string",
+          "minLength": 1
+        },
+        "reference": {
+          "type": "string",
+          "minLength": 1
+        },
+        "index": {
+          "type": "string",
+          "minLength": 1
+        }
+      }
     }
   },
   "$defs": {
@@ -41,6 +59,18 @@
           "minItems": 1,
           "items": {
             "$ref": "#/$defs/item"
+          }
+        },
+        "layouts": {
+          "type": "array",
+          "minItems": 1,
+          "uniqueItems": true,
+          "items": {
+            "enum": [
+              "article",
+              "reference",
+              "index"
+            ]
           }
         }
       },

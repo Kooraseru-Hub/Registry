@@ -13,7 +13,7 @@ function sitePages(directory = documentation, pages = []) {
     const location = path.join(directory, entry.name);
     if (entry.isDirectory()) {
       if (location !== repositoryTemplates) sitePages(location, pages);
-    } else if (entry.isFile() && /\.mdx?$/.test(entry.name)) {
+    } else if (entry.isFile() && /\.(?:mdx?|api\.yaml)$/.test(entry.name)) {
       pages.push(location);
     }
   }
@@ -26,14 +26,27 @@ test("published documentation has predictable Markdown metadata", () => {
     const source = fs.readFileSync(file, "utf8");
     const slug = source.split("---")[1]?.match(/^slug: ([^\r\n]+)$/m)?.[1];
     const relative = path.relative(documentation, file).split(path.sep).join("/");
-    const route = "/" + (slug ? slug + "/" : relative.replace(/(?:^|\/)index\.mdx?$/, "/").replace(/\.mdx?$/, "/")).replace(/^\/+/, "");
+    const route = "/" + (slug ? slug + "/" : relative.replace(/(?:^|\/)index\.(?:mdx?|api\.yaml)$/, "/").replace(/\.(?:mdx?|api\.yaml)$/, "/")).replace(/^\/+/, "");
     return [file, route];
   }));
   assert.equal(new Set(routes.values()).size, routes.size, "Duplicate documentation route");
-  assert.ok(pages.length >= 5, "Expected actual user documentation");
+  assert.ok(pages.length >= 4, "Expected overview, guides and API reference");
   assert.ok(pages.includes(path.join(documentation, "index.md")));
   for (const file of pages) {
     const source = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
+    if (file.endsWith(".api.yaml")) {
+      const npm = path.join(root, "dependencies/managed/npm/node_modules");
+      const Ajv = require(path.join(npm,"ajv/dist/2020")).default;
+      const data = require(path.join(npm,"yaml")).parse(source);
+      const schema = JSON.parse(fs.readFileSync(path.join(root,"schemas/content/api.schema.json"),"utf8"));
+      const ajv = new Ajv({strict:true});
+      const check = ajv.compile(schema);
+      assert.ok(check(data), ajv.errorsText(check.errors));
+      assert.equal(check({...data,unexpected:true}),false);
+      for(const item of [...data.functions,...data.methods]) for(const sample of item.code_samples)
+        assert.ok(Object.hasOwn(data.sampleDefinitions,sample),"Unresolved code sample: "+sample);
+      continue;
+    }
     const metadata = source.match(/^---\ntitle: ([^\n]+)\ndescription: ([^\n]+)\n[\s\S]*?^---\n/m);
     assert.ok(metadata, file + ": requires title/description YAML front matter");
     assert.ok(metadata[1].trim() && metadata[2].trim(), file + ": empty metadata");

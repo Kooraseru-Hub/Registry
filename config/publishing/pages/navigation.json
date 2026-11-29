@@ -1,73 +1,38 @@
 {
   "$schema": "../../../schemas/publishing/navigation.schema.json",
   "title": "Registry",
+  "titleByLayout": {
+    "reference": "API reference",
+    "article": "Registry"
+  },
   "items": [
     {
       "page": "index",
-      "label": "Overview"
+      "label": "Overview",
+      "layouts": [
+        "article"
+      ]
     },
     {
-      "label": "Learn",
+      "label": "Guides",
+      "layouts": [
+        "article"
+      ],
       "children": [
         {
-          "page": "getting-started"
+          "page": "learn/getting-started"
         },
         {
-          "page": "configuration"
-        },
-        {
-          "page": "learn/lookup-results"
-        },
-        {
-          "page": "learn/migration",
-          "label": "Migration guide"
+          "page": "learn/migration"
         }
       ]
     },
     {
-      "label": "API reference",
+      "label": "Libraries",
       "children": [
         {
           "page": "reference",
-          "label": "Overview"
-        },
-        {
-          "label": "Functions",
-          "children": [
-            {
-              "page": "reference/functions/register"
-            }
-          ]
-        },
-        {
-          "label": "Registry object",
-          "children": [
-            {
-              "page": "reference/registry/get"
-            }
-          ]
-        },
-        {
-          "label": "Types",
-          "children": [
-            {
-              "page": "reference/types/registry"
-            },
-            {
-              "page": "reference/types/resolvable"
-            }
-          ]
-        }
-      ]
-    },
-    {
-      "label": "Resources",
-      "children": [
-        {
-          "page": "benchmarks"
-        },
-        {
-          "page": "resources/benchmark-methodology"
+          "label": "Registry"
         }
       ]
     }

@@ -1,60 +1,45 @@
 ---
 title: Getting started
-description: Install Registry and make a first typed path lookup in Roblox Studio.
-slug: getting-started
-sidebar:
-  label: Getting started
+description: Install Registry and use a typed registration table.
 ---
 
-## Install
+## Installation
 
-Choose one installation method:
+Download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest) and import the ModuleScript into Roblox Studio. Place it in `ReplicatedStorage` for shared use, or `ServerScriptService` for server-only use.
 
-1. **Studio model (recommended):** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` ModuleScript under `ReplicatedFirst`.
-2. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a ModuleScript named `Registry` under `ReplicatedFirst`.
+## Register values
 
-Use `ReplicatedFirst` for early client bootstrappers, or `ReplicatedStorage` for ordinary shared code; adjust the require path accordingly. Early replication of Registry does not make its registered dependencies replicate earlier. Wait for any dependencies outside ReplicatedFirst when necessary.
-
-Enable the new Luau type solver under **Workspace > Scripting > UseNewLuauTypeSolver**.
-
-## Create an entry
-
-Create a ModuleScript named `Settings` under `ReplicatedStorage`:
+Create a ModuleScript named `Registrations` in `ReplicatedStorage`:
 
 ```luau
 --!strict
-return table.freeze({ RoundLength = 60 })
-```
-
-Create a sibling ModuleScript named `Registrations`:
-
-```luau
---!strict
-const Registry = require("@game/ReplicatedFirst/Registry")
+const Registry = require("@game/ReplicatedStorage/Registry")
 
 return Registry.Register({
     ["Game/Settings"] = script.Parent.Settings,
+    ["UI/Theme"] = "dark",
 })
 ```
 
-## Look up the export
+The keys are literal lookup paths, not Instance hierarchy paths. The table's inferred type determines which keys are accepted by `Get`.
 
-From another script:
+## Resolve a path
 
 ```luau
 --!strict
 const registry = require("@game/ReplicatedStorage/Registrations")
-const settings, ok = registry:Get("Game/Settings")
 
-if ok then
-    print(settings)
-else
-    warn(settings)
+const result, ok = registry:Get("Game/Settings")
+if not ok then
+    warn(result)
+    return
+end
+
+if type(result) == "table" then
+    print(result)
 end
 ```
 
-The first lookup requires `Settings`; later lookups reuse the cached export while the registration points to the same ModuleScript.
+The first result is `unknown`. Always check the success flag before narrowing the result. Registry loads ModuleScripts on lookup, rather than during registration.
 
-The path is type-checked from the registration keys, but the result is still `unknown`. Check [lookup results and errors](../learn/lookup-results/) before accessing members of an export.
-
-Continue with [registrations and editor setup](../configuration/) or the [API reference](../reference/).
+See the [API reference](../../reference/) for signatures and caching behavior.
