@@ -1,28 +1,220 @@
 {
   "$schema": "../../../schemas/publishing/navigation.schema.json",
   "title": "Registry",
+  "searchLabel": "Search documentation",
+  "searchLabels": {
+    "ja-JP": "ドキュメントを検索",
+    "es-ES": "Buscar documentación",
+    "pt-BR": "Pesquisar documentação",
+    "de-DE": "Dokumentation durchsuchen",
+    "fr-FR": "Rechercher dans la documentation",
+    "ko-KR": "문서 검색",
+    "zh-CN": "搜索文档",
+    "zh-TW": "搜尋文件",
+    "id-ID": "Cari dokumentasi"
+  },
   "items": [
     {
-      "label": "Registry API",
+      "label": "Getting started",
+      "labels": {
+        "ja-JP": "はじめに",
+        "es-ES": "Primeros pasos",
+        "pt-BR": "Primeiros passos",
+        "de-DE": "Erste Schritte",
+        "fr-FR": "Premiers pas",
+        "ko-KR": "시작하기",
+        "zh-CN": "入门",
+        "zh-TW": "入門",
+        "id-ID": "Memulai"
+      },
       "children": [
         {
           "page": "index",
-          "label": "Overview"
+          "label": "Overview",
+          "labels": {
+            "ja-JP": "概要",
+            "es-ES": "Resumen",
+            "pt-BR": "Visão geral",
+            "de-DE": "Übersicht",
+            "fr-FR": "Vue d’ensemble",
+            "ko-KR": "개요",
+            "zh-CN": "概览",
+            "zh-TW": "概覽",
+            "id-ID": "Ikhtisar"
+          }
         },
         {
-          "page": "reference",
-          "label": "Registry"
+          "page": "getting-started/installation"
+        },
+        {
+          "page": "getting-started/quickstart"
         }
       ]
     },
     {
       "label": "Guides",
+      "labels": {
+        "ja-JP": "ガイド",
+        "es-ES": "Guías",
+        "pt-BR": "Guias",
+        "de-DE": "Anleitungen",
+        "fr-FR": "Guides",
+        "ko-KR": "가이드",
+        "zh-CN": "指南",
+        "zh-TW": "指南",
+        "id-ID": "Panduan"
+      },
       "children": [
         {
-          "page": "learn/getting-started"
+          "page": "guides/registration"
         },
         {
-          "page": "learn/migration"
+          "page": "guides/resolution"
+        },
+        {
+          "page": "guides/organization"
+        },
+        {
+          "page": "guides/contexts"
+        },
+        {
+          "page": "guides/types"
+        },
+        {
+          "page": "guides/errors"
+        },
+        {
+          "page": "guides/caching"
+        },
+        {
+          "page": "guides/patterns"
+        }
+      ]
+    },
+    {
+      "label": "API reference",
+      "labels": {
+        "ja-JP": "API リファレンス",
+        "es-ES": "Referencia de API",
+        "pt-BR": "Referência da API",
+        "de-DE": "API-Referenz",
+        "fr-FR": "Référence de l’API",
+        "ko-KR": "API 레퍼런스",
+        "zh-CN": "API 参考",
+        "zh-TW": "API 參考",
+        "id-ID": "Referensi API"
+      },
+      "children": [
+        {
+          "page": "reference",
+          "label": "Overview",
+          "labels": {
+            "ja-JP": "概要",
+            "es-ES": "Resumen",
+            "pt-BR": "Visão geral",
+            "de-DE": "Übersicht",
+            "fr-FR": "Vue d’ensemble",
+            "ko-KR": "개요",
+            "zh-CN": "概览",
+            "zh-TW": "概覽",
+            "id-ID": "Ikhtisar"
+          }
+        },
+        {
+          "label": "Libraries",
+          "labels": {
+            "ja-JP": "ライブラリ",
+            "es-ES": "Bibliotecas",
+            "pt-BR": "Bibliotecas",
+            "de-DE": "Bibliotheken",
+            "fr-FR": "Bibliothèques",
+            "ko-KR": "라이브러리",
+            "zh-CN": "库",
+            "zh-TW": "程式庫",
+            "id-ID": "Pustaka"
+          },
+          "children": [
+            {
+              "page": "reference/libraries/registry"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "label": "Migration",
+      "labels": {
+        "ja-JP": "移行",
+        "es-ES": "Migración",
+        "pt-BR": "Migração",
+        "de-DE": "Migration",
+        "fr-FR": "Migration",
+        "ko-KR": "마이그레이션",
+        "zh-CN": "迁移",
+        "zh-TW": "遷移",
+        "id-ID": "Migrasi"
+      },
+      "children": [
+        {
+          "page": "learn/migration",
+          "label": "Overview",
+          "labels": {
+            "ja-JP": "概要",
+            "es-ES": "Resumen",
+            "pt-BR": "Visão geral",
+            "de-DE": "Übersicht",
+            "fr-FR": "Vue d’ensemble",
+            "ko-KR": "개요",
+            "zh-CN": "概览",
+            "zh-TW": "概覽",
+            "id-ID": "Ikhtisar"
+          }
+        },
+        {
+          "page": "learn/migration/1.0.0"
+        },
+        {
+          "page": "learn/migration/1.1.0"
+        },
+        {
+          "page": "learn/migration/2.0.0"
+        }
+      ]
+    },
+    {
+      "label": "Resources",
+      "labels": {
+        "ja-JP": "リソース",
+        "es-ES": "Recursos",
+        "pt-BR": "Recursos",
+        "de-DE": "Ressourcen",
+        "fr-FR": "Ressources",
+        "ko-KR": "리소스",
+        "zh-CN": "资源",
+        "zh-TW": "資源",
+        "id-ID": "Sumber daya"
+      },
+      "children": [
+        {
+          "page": "resources/benchmarks"
+        },
+        {
+          "page": "resources/faq"
+        },
+        {
+          "page": "release-notes",
+          "label": "Release notes",
+          "labels": {
+            "ja-JP": "リリースノート",
+            "es-ES": "Notas de versión",
+            "pt-BR": "Notas de versão",
+            "de-DE": "Versionshinweise",
+            "fr-FR": "Notes de version",
+            "ko-KR": "릴리스 노트",
+            "zh-CN": "版本说明",
+            "zh-TW": "版本說明",
+            "id-ID": "Catatan rilis"
+          }
         }
       ]
     }

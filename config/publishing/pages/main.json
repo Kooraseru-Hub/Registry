@@ -6,6 +6,16 @@
   "navigation": "config/publishing/pages/navigation.json",
   "title": "Registry",
   "locales": [
-    "en"
-  ]
+    "en",
+    "ja-JP",
+    "es-ES",
+    "pt-BR",
+    "de-DE",
+    "fr-FR",
+    "ko-KR",
+    "zh-CN",
+    "zh-TW",
+    "id-ID"
+  ],
+  "autoTranslate": true
 }
