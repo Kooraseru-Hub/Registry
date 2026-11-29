@@ -1,0 +1,14 @@
+---
+title: Registry API reference
+description: Public API and guides for the Registry Luau library.
+docsLayout: index
+---
+
+import ApiIndex from '../../components/ApiIndex.astro';
+import catalog from './reference-index.json';
+
+**Register values and ModuleScripts under typed lookup paths.**
+
+Registry resolves entries on demand and caches successful ModuleScript exports. To install it and create your first registration, see [Getting started](./learn/getting-started/). Existing users can follow the [Migration guide](./learn/migration/).
+
+<ApiIndex entries={catalog.libraries} tabs={[{label:"Libraries (" + catalog.libraries.length + ")",href:"/",active:true}]} label="Libraries" description="Libraries expose functions and methods that can be used from Luau scripts." />

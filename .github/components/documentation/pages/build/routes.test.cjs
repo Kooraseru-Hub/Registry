@@ -20,3 +20,13 @@ test("public routes and Creator Hub renderer output",()=>{
  assert.match(reference,/Returns/);
  assert.doesNotMatch(reference,/reference\/functions\/register\//);
 });
+
+
+test("overview is a native full-width API index",()=>{
+ const html=fs.readFileSync(path.join(output,"index.html"),"utf8");
+ assert.match(html,/data-docs-layout="index"/);
+ assert.match(html,/docs-index-group/);
+ assert.match(html,/aria-label="Reference categories"/);
+ assert.ok(html.includes("Libraries (1)"));
+ assert.match(html,/href="[^"]*\/reference\/"[^>]*><span[^>]*>Registry<\/span>/);
+});
