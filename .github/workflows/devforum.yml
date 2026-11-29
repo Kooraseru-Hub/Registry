@@ -2,14 +2,17 @@ name: DevForum release
 on:
   pull_request:
     paths: ['.github/workflows/devforum.yml', 'content/devforum/**/replies/**', 'content/devforum/**/config.json']
+  push:
+    branches: [source]
+    paths: ['.github/workflows/devforum.yml', '.github/components/distribution/devforum/nativeDraft.cjs', 'content/devforum/4313867/replies/2.0.0.md']
   release:
     types: [published, edited]
   workflow_dispatch:
     inputs:
       mode:
-        description: Draft is read-only; post requires an approved draft digest
+        description: Draft saves a private composer draft; rehearse is read-only; post requires approval
         type: choice
-        options: [draft, post, disabled]
+        options: [draft, rehearse, post, disabled]
         default: draft
       approved_draft:
         description: Exact SHA-256 from a reviewed release draft
@@ -23,8 +26,8 @@ on:
 permissions:
   contents: read
 jobs:
-  draft:
-    if: github.event_name == 'pull_request' || github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease || github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.mode == 'draft'
+  rehearse:
+    if: github.event_name == 'pull_request' || github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease || github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.mode == 'rehearse'
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -48,6 +51,40 @@ jobs:
           name: devforum-release-draft
           path: build/devforum-release
           if-no-files-found: error
+  native-draft:
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.mode == 'draft'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: ci-devforum
+    concurrency:
+      group: devforum-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: e8c9535da3394dfcc343e229059c9c3deaa5fe0d
+          path: build/ci-packages
+          persist-credentials: false
+      - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg
+      - name: Verify accepted source revision
+        run: test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+      - name: Save private composer draft
+        env:
+          GH_TOKEN: ${{ github.token }}
+          DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
+          DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TAG: ${{ inputs.tag || '2.0.0' }}
+        run: node .github/components/distribution/devforum/nativeDraft.cjs "$GITHUB_REPOSITORY" "$TAG" content/devforum/4313867/config.json
   deliver:
     if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.mode == 'post'
     runs-on: ubuntu-latest
