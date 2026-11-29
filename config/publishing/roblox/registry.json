@@ -1,0 +1,9 @@
+{
+  "$schema": "../../../schemas/publishing/roblox.schema.json",
+  "enabled": true,
+  "mode": "rehearse",
+  "type": "Model",
+  "name": "Registry",
+  "source": "source/Registry.luau",
+  "assetId": null
+}

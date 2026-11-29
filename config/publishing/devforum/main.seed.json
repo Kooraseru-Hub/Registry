@@ -1,4 +1,5 @@
 {
+  "$schema": "../../../schemas/publishing/devforum-seed.schema.json",
   "uploads": {
     "banner": "upload://pdAjfEfxUeuNxokg1w2Bows46kC.png",
     "sponsor": "upload://qGhWkeWImdRht8GqAb3JRQ3FFYv.png",

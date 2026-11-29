@@ -12,7 +12,7 @@ const SvgAssets = require("@components/governance/branches/build/svgAssets")
 
 const Publisher = {}
 const MANIFEST = "content/readme/devforum.json"
-const CONFIG = "content/devforum/4313867/config.json"
+const CONFIG = "config/publishing/devforum/main.json"
 const PNG_ROOT = "content/images/devforum"
 const RENDERER = "dependencies/managed/bin/resvg/resvg"
 const PACKAGE_ROOT = Process.env.CI_PACKAGES_DIR or "build/ci-packages"
