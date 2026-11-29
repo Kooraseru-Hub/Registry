@@ -1,38 +1,28 @@
 {
   "$schema": "../../../schemas/publishing/navigation.schema.json",
   "title": "Registry",
-  "titleByLayout": {
-    "reference": "API reference",
-    "article": "Registry"
-  },
   "items": [
     {
-      "page": "index",
-      "label": "Overview",
-      "layouts": [
-        "article"
+      "label": "Registry API",
+      "children": [
+        {
+          "page": "index",
+          "label": "Overview"
+        },
+        {
+          "page": "reference",
+          "label": "Registry"
+        }
       ]
     },
     {
       "label": "Guides",
-      "layouts": [
-        "article"
-      ],
       "children": [
         {
           "page": "learn/getting-started"
         },
         {
           "page": "learn/migration"
-        }
-      ]
-    },
-    {
-      "label": "Libraries",
-      "children": [
-        {
-          "page": "reference",
-          "label": "Registry"
         }
       ]
     }

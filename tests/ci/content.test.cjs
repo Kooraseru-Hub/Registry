@@ -31,7 +31,7 @@ test("published documentation has predictable Markdown metadata", () => {
   }));
   assert.equal(new Set(routes.values()).size, routes.size, "Duplicate documentation route");
   assert.ok(pages.length >= 4, "Expected overview, guides and API reference");
-  assert.ok(pages.includes(path.join(documentation, "index.md")));
+  assert.ok(pages.includes(path.join(documentation, "index.mdx")));
   for (const file of pages) {
     const source = fs.readFileSync(file, "utf8").replace(/\r\n/g, "\n");
     if (file.endsWith(".api.yaml")) {
@@ -411,5 +411,20 @@ test("accepted source pushes deploy the validated documentation artifact", () =>
     assert.ok(block, "Missing " + job);
     assert.ok(block.includes("needs: " + dependency));
     assert.ok(block.includes(trigger));
+  }
+});
+
+
+test("reference catalog corresponds to authored API records", () => {
+  const catalog = JSON.parse(fs.readFileSync(path.join(documentation,"reference-index.json"),"utf8"));
+  const npm = path.join(root,"dependencies/managed/npm/node_modules");
+  const Ajv = require(path.join(npm,"ajv/dist/2020")).default;
+  const check = new Ajv({strict:true}).compile(JSON.parse(fs.readFileSync(path.join(root,"schemas/content/reference-index.schema.json"),"utf8")));
+  assert.ok(check(catalog),JSON.stringify(check.errors));
+  for (const entry of catalog.libraries) {
+    const file = path.join(documentation,entry.href.slice(1),"index.api.yaml");
+    const data = require(path.join(npm,"yaml")).parse(fs.readFileSync(file,"utf8"));
+    assert.equal(data.name,entry.name);
+    assert.equal(data.type,"library");
   }
 });
