@@ -76,7 +76,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@95405675215d22898f4b7b0a8982ea5976559f02
+      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@f240217e71c9cc8be8fd3b2a75637786efdeac5b
         with:
           repository: ${{ github.repository }}
           tag: ${{ matrix.tag }}

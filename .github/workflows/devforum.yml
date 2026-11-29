@@ -39,7 +39,7 @@ jobs:
         with:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@95405675215d22898f4b7b0a8982ea5976559f02
+      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@f240217e71c9cc8be8fd3b2a75637786efdeac5b
         with:
           repository: ${{ github.repository }}
           tag: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
@@ -72,7 +72,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 95405675215d22898f4b7b0a8982ea5976559f02
+          ref: f240217e71c9cc8be8fd3b2a75637786efdeac5b
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
@@ -103,7 +103,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@95405675215d22898f4b7b0a8982ea5976559f02
+      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@f240217e71c9cc8be8fd3b2a75637786efdeac5b
         with:
           repository: ${{ github.repository }}
           tag: ${{ inputs.tag }}
