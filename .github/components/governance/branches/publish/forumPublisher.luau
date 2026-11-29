@@ -128,7 +128,7 @@ end
 
 --- Refresh changed artwork and persist its provenance alongside the generated branch.
 function Publisher.Run(directory: string, hasParent: boolean, key: string, client: string, mode: string, approved: string?): ()
-	assert(mode == "draft" or mode == "post", "Invalid DevForum mode")
+	assert(mode == "draft" or mode == "post" or mode == "sync", "Invalid DevForum mode")
 	assert(not key:find("[%c]") and not client:find("[%c]"), "Invalid DevForum credential format")
 	const seed = ForumReadme.Read()
 	const previous = if hasParent then previousManifest(directory) else nil
@@ -137,7 +137,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 	const destination = Json.record(seed.destination)
 	const priorDestination = if type(record.destination) == "table" then Json.record(record.destination) else nil
 	const sameDestination = not priorDestination or (priorDestination.topicId == destination.topicId and priorDestination.postId == destination.postId)
-	const preflight = Json.record(Json.decode(postCommand({ if mode == "post" then "prepare" else "inspect" }, key, client)))
+	const preflight = Json.record(Json.decode(postCommand({ if mode == "draft" then "inspect" else "prepare" }, key, client)))
 	const validUploads = Json.record(preflight.validUploads)
 	const digest = preflight.digest
 	assert(type(digest) == "string" and #digest == 64 and digest:match("^%x+$"), "Invalid DevForum post snapshot")
@@ -418,9 +418,12 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 		return
 	end
 
-	assert(approved == approval, "Draft changed or approval missing; generate and review a new draft before posting")
+	-- A protected source push is the authorization for automatic first-post synchronization.
+	if mode == "post" then
+		assert(approved == approval, "Draft changed or approval missing; generate and review a new draft before posting")
+	end
 
-	-- No irreversible call occurs before the full draft is rendered and approved.
+	-- Render and validate the complete draft before any upload or post edit.
 	for _, name in assetNames do
 		const file = pending[name]
 		if file then

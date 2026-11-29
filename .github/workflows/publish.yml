@@ -24,6 +24,8 @@ on:
         description: Benchmark run attempt
         type: string
         default: '1'
+  push:
+    branches: [source]
   pull_request:
     paths: ['.github/workflows/publish.yml', 'content/devforum/**', 'content/repo/**']
 permissions:
@@ -141,7 +143,7 @@ jobs:
           if-no-files-found: error
   branches:
     needs: build
-    if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'post'
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches' && inputs.devforum_mode == 'post'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: ci-devforum
@@ -184,13 +186,19 @@ jobs:
           git -C build/github/branches/main fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
           head=$(git -C build/github/branches/main rev-parse FETCH_HEAD)
           printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
-          # Receipt files are independent of the topic artwork and survive every regeneration.
-          if git -C build/github/branches/main cat-file -e FETCH_HEAD:content/readme/devforum-receipts; then
+          # Topic synchronization must not publish unrelated repository changes.
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            find build/github/branches/main -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
+            git -C build/github/branches/main archive FETCH_HEAD | tar -x -C build/github/branches/main
+          elif git -C build/github/branches/main cat-file -e FETCH_HEAD:content/readme/devforum-receipts; then
             git -C build/github/branches/main archive FETCH_HEAD content/readme/devforum-receipts | tar -x -C build/github/branches/main
           fi
-      - name: Deliver approved DevForum topic and cached artwork
+      - name: Verify the trusted source revision is still current
+        run: |
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+      - name: Synchronize DevForum topic and cached artwork
         env:
-          DEVFORUM_MODE: post
+          DEVFORUM_MODE: ${{ github.event_name == 'push' && 'sync' || 'post' }}
           DEVFORUM_APPROVAL: ${{ inputs.approved_draft }}
           DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
           DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
@@ -209,6 +217,7 @@ jobs:
           GH_TOKEN: ${{ github.token }}
   pages-artifact:
     needs: build
+    if: github.event_name != 'push'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
