@@ -30,3 +30,12 @@ test("overview is a native full-width API index",()=>{
  assert.ok(html.includes("Libraries (1)"));
  assert.match(html,/href="[^"]*\/reference\/"[^>]*><span[^>]*>Registry<\/span>/);
 });
+
+test("standalone sidebar has no parent link",()=>{
+ for(const route of ["","reference","learn/migration"]){
+  const html=fs.readFileSync(path.join(output,route,"index.html"),"utf8");
+  const header=html.match(/<div class="docs-reference-rail-header"[^>]*>([\s\S]*?)<\/div>/);
+  assert.ok(header);
+  assert.doesNotMatch(header[1],/<(?:a|button|svg)\b/);
+ }
+});
