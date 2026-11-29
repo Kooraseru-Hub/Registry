@@ -12,6 +12,7 @@ const SvgAssets = require("@components/governance/branches/build/svgAssets")
 
 const Publisher = {}
 const MANIFEST = "content/readme/devforum.json"
+const CONFIG = "content/devforum/4313867/config.json"
 const PNG_ROOT = "content/images/devforum"
 const RENDERER = "dependencies/managed/bin/resvg/resvg"
 const PACKAGE_ROOT = Process.env.CI_PACKAGES_DIR or "build/ci-packages"
@@ -106,7 +107,7 @@ end
 
 --- Invoke the destination verifier without exposing credentials in command arguments.
 local function postCommand(arguments: { string }, key: string, client: string): string
-	const command = { "node", POST_PUBLISHER, arguments[1], MANIFEST }
+	const command = { "node", POST_PUBLISHER, arguments[1], CONFIG }
 	for index = 2, #arguments do
 		table.insert(command, arguments[index])
 	end
@@ -322,7 +323,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 			const body = Fs.readFileToString(readme)
 			-- Render the stored measurement, not the previous README's surrounding prose.
 			const saved = Json.record(Json.decode(prior))
-			const measurement = Fs.readFileToString("content/readme/measurement.html"):gsub("{{([%a]+)}}", function(field: string): string
+			const measurement = Fs.readFileToString("config/branches/measurement.html"):gsub("{{([%a]+)}}", function(field: string): string
 				const value = saved[field]
 				assert(type(value) == "string" and value:match("^[%w .:%%-]+$"), "Invalid cached benchmark metadata")
 

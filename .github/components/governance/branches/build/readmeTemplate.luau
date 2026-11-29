@@ -8,7 +8,7 @@ const ReadmeTemplate = {}
 
 --- Load the canonical asset inventory, including GitHub-only live image overrides.
 function ReadmeTemplate.Github(): { [string]: string }
-	const config = Json.record(Json.decode(Fs.readFileToString("content/readme/images.json")))
+	const config = Json.record(Json.decode(Fs.readFileToString("config/branches/images.json")))
 	const assets = Json.record(Json.decode(Fs.readFileToString("content/images/badges/sources.json")))
 	const images: { [string]: string } = {}
 
@@ -79,23 +79,6 @@ function ReadmeTemplate.Images<T>(source: string, images: { [string]: T }, heigh
 		return (tag:gsub('src="{{readme%.image%.[%w%-]+}}"', function(): string
 			return replacement
 		end))
-	end))
-end
-
---- Convert authored relative HTML links to absolute links for external publication.
-function ReadmeTemplate.Portable(source: string): string
-	const config = Json.record(Json.decode(Fs.readFileToString("content/readme/images.json")))
-	const repository, branch = config.repository, config.branch
-	assert(type(repository) == "string" and repository:match("^[%w_.-]+/[%w_.-]+$"), "Invalid README repository")
-	assert(type(branch) == "string" and branch:match("^[%w_.-]+$"), "Invalid README branch")
-
-	return (source:gsub('href="([^"]+)"', function(link: string): string
-		if link:match("^https://") or link:match("^#") then
-			return 'href="' .. link .. '"'
-		end
-		assert(link:match("^[%w_.%-/]+$") and not link:find("..", 1, true) and link:sub(1, 1) ~= "/", "Unsafe relative README link")
-
-		return 'href="https://github.com/' .. repository .. '/blob/' .. branch .. '/' .. link .. '"'
 	end))
 end
 

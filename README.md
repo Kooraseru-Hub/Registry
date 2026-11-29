@@ -2,9 +2,9 @@
 
 Use the `source` branch to propose changes. The `main` branch is generated from this checkout for distribution.
 
-- [Public README](content/docs/repository/README.md) is the editable source for the README published on `main`.
+- [Public README](content/repo/README.md) is the editable source for the README published on `main`.
 - [Registry.luau](source/Registry.luau) is the library.
-- [Registry documentation](content/docs/index.md) is the source for GitHub Pages.
+- [Registry documentation](content/pages/index.md) is the source for GitHub Pages.
 - [Studio tests](tests/registry/Studio/README.md) and [benchmarks](tests/registry/benchmarks/README.md) describe how to reproduce results.
 
 ## Native CI
@@ -29,8 +29,10 @@ For Registry behavior changes, run `bash tests/registry/Studio/run.sh Lookup` wi
 
 ### DevForum drafts
 
+Edit [`topic.md`](content/devforum/4313867/topic.md) to change the first post independently of the public GitHub README. Topic destinations and rendering settings are declared in [`config.json`](content/devforum/4313867/config.json). Shared artwork remains under `content/images/`. Existing generated upload caches and receipts remain at their published paths for compatibility.
+
 Publish → branches → draft produces a credential-free topic draft and generated artwork. Review the artifact's `topic.md`, PNGs, and `approval.txt`; pending upload references are intentionally unresolved. To deliver the topic, choose `post` and supply the exact approval digest. Changed source, forum content or artwork invalidates approval. Only successful public verification permits generated `main` and cache publication. `disabled` skips this coupled publication target without changing the cache.
 
 The separate **DevForum release** workflow accepts an exact already-published tag. Its default `draft` mode produces a read-only reply artifact. GitHub release events and the successful Publish releases job produce drafts automatically, never replies. Review the Markdown and `announcement.json` approval digest; select `post` explicitly on the default branch with that digest to deliver or update the reply. A changed release or changed reply invalidates approval. `disabled` skips delivery. Before creating a reply, the sender reserves a durable receipt in generated `main` under `content/readme/devforum-receipts/`; an ambiguous result is never automatically resent. Topic publication preserves this directory and rejects a changed generated branch head. Both live jobs serialize on the same concurrency group. Do not manually rewrite or delete the receipt directory. Native composer drafts are not used.
 
-The first release-announcement rehearsal is 2.0.0 only. Edit [`releases/2.0.0/devforum.md`](releases/2.0.0/devforum.md) to revise the announcement; the separate DevForum workflow renders it into the draft artifact and appends the stable identity marker and release link. Regenerate after editing to obtain a fresh approval. No historic release backfill is scheduled.
+The first release-announcement rehearsal is 2.0.0 only. Edit [`content/devforum/4313867/replies/2.0.0.md`](content/devforum/4313867/replies/2.0.0.md) to revise the announcement; the separate DevForum workflow renders it into the draft artifact and appends the stable identity marker and release link. Regenerate after editing to obtain a fresh approval. No historic release backfill is scheduled.

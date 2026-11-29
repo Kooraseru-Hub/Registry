@@ -30,9 +30,9 @@ test('Starlight site is configured as a component, not another workflow', () => 
   assert.ok(fs.existsSync(authoredFavicon));
   const signature = fs.readFileSync(authoredFavicon).subarray(0, 8).toString('hex');
   assert.equal(signature, '89504e470d0a1a0a');
-  assert.ok(fs.existsSync(path.join(root, 'content/theme.css')));
+  assert.ok(fs.existsSync(path.join(root, 'content/pages/theme.css')));
   const layout = fs.readFileSync(path.join(site, 'src/styles/layout.css'), 'utf8');
-  const projectTheme = fs.readFileSync(path.join(root, 'content/theme.css'), 'utf8');
+  const projectTheme = fs.readFileSync(path.join(root, 'content/pages/theme.css'), 'utf8');
   assert.ok(layout.includes('--sl-content-width: 52rem;'));
   assert.ok(layout.includes('.api-member'));
   assert.ok(layout.includes('--sl-sidebar-width: 17rem;'));
@@ -85,7 +85,7 @@ test('Static image copier preserves nested paths', t => {
   fs.writeFileSync(path.join(from, 'nested/logo.svg'), 'image');
   copyAssets(from, to);
   assert.equal(fs.readFileSync(path.join(to, 'nested/logo.svg'), 'utf8'), 'image');
-  assert.ok(fs.existsSync(path.join(root, 'content/docs/index.md')));
+  assert.ok(fs.existsSync(path.join(root, 'content/pages/index.md')));
 });
 
 test('Content staging creates a flat docs root, excludes repository templates and copies the project theme', t => {
@@ -129,7 +129,7 @@ test('Reference navigation lists every published Registry member', () => {
     'reference/types/registry.md',
     'reference/types/resolvable.md',
   ];
-  for (const page of pages) assert.ok(fs.existsSync(path.join(root, 'content/docs', page)), page);
+  for (const page of pages) assert.ok(fs.existsSync(path.join(root, 'content/pages', page)), page);
   for (const slug of [
     'reference/functions/register', 'reference/registry/get',
     'reference/types/registry', 'reference/types/resolvable',
@@ -144,7 +144,7 @@ test('Reference navigation lists every published Registry member', () => {
 test('Authored API summary component is staged into the Astro runtime', () => {
   const builder = fs.readFileSync(path.join(__dirname, 'build.cjs'), 'utf8');
   const component = path.join(__dirname, 'src/components/ApiMember.astro');
-  const reference = path.join(root, 'content/docs/reference/index.mdx');
+  const reference = path.join(root, 'content/pages/reference/index.mdx');
   assert.ok(fs.existsSync(component));
   assert.ok(builder.includes("path.join(site, 'src/components')"));
   assert.ok(builder.includes('fs.cpSync(components, stagedComponents'));
