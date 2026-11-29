@@ -23,6 +23,10 @@ jobs:
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts
+      - name: Validate publication configuration and schemas
+        run: |
+          node .github/components/quality/setup/publicationConfig.cjs
+          node --test .github/components/quality/setup/publicationConfig.test.cjs
       - name: Verify workflow dependency lock
         run: node dependencies/packages/core/dependencyLoader/index.ts --exec tools.actionsLock --verify-local
       - name: Independent tooling tests
@@ -69,14 +73,17 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: d37a97877d5fc78c8944ad10dc47cf79c097b515
+          ref: 25fb03feb677e0039d95e93d54b318a6e7d04feb
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
       - name: Build current model and archive
         run: bash .github/components/source/build/archive.sh
       - name: Rehearse Roblox model publication
-        run: node build/ci-packages/packages/roblox/publish.cjs build/artifacts/source/Registry.rbxm 1 Registry build/roblox/rehearsal.json rehearse
+        run: |
+          test "$(jq -er .source config/publishing/roblox/registry.json)" = "source/Registry.luau"
+          test "$(jq -er .name config/publishing/roblox/registry.json)" = "Registry"
+          node build/ci-packages/packages/roblox/publish.cjs build/artifacts/source/Registry.rbxm "$(jq -r '.assetId // "1"' config/publishing/roblox/registry.json)" "$(jq -er .name config/publishing/roblox/registry.json)" build/roblox/rehearsal.json rehearse
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: roblox-model

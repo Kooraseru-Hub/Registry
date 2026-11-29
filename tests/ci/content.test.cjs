@@ -60,7 +60,7 @@ test("source content is top-level and legacy docs directories are gone", () => {
   assert.ok(!fs.existsSync(path.join(root, "content/templates")));
   assert.ok(!fs.existsSync(path.join(root, "content/docs")));
   assert.ok(!fs.existsSync(path.join(root, "content/readme")));
-  assert.ok(fs.existsSync(path.join(root, "content/devforum/4313867/topic.md")));
+  assert.ok(fs.existsSync(path.join(root, "content/devforum/main/topic.md")));
   assert.ok(!fs.existsSync(path.join(repositoryTemplates, "config.json")));
 });
 
@@ -76,7 +76,7 @@ test("builders stage the authored docs into branch and Pages outputs", () => {
 
 test("Repository README and DevForum topic are independently authored with shared assets", () => {
   const github = fs.readFileSync(path.join(repositoryTemplates, "README.md"), "utf8");
-  const body = fs.readFileSync(path.join(root, "content/devforum/4313867/topic.md"), "utf8");
+  const body = fs.readFileSync(path.join(root, "content/devforum/main/topic.md"), "utf8");
   assert.ok(!fs.existsSync(path.join(repositoryTemplates, "README.devforum.md")));
   assert.ok(!github.includes("{{registry.body}}"));
   assert.ok(!body.includes("{{registry.body}}"));
@@ -141,7 +141,7 @@ test("README image processing uses the existing Luau branch components", () => {
 });
 
 test("DevForum uses native uploads with pinned measurement provenance", () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/4313867.seed.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/main.seed.json"), "utf8"));
   const names = ["banner", "sponsor", "stars", "forks", "patriots", "documentation", "benchmark", "contribute", "license",
     "require-cold-matrix", "require-warm-matrix", "registry-cold-matrix", "registry-warm-matrix"];
   const expected = manifest.uploads.patriots ? names : names.filter(name => name !== "patriots");
@@ -157,12 +157,12 @@ test("DevForum uses native uploads with pinned measurement provenance", () => {
   const cloud = fs.readFileSync(path.join(directory, "publish/benchmark-readme.cjs"), "utf8");
   assert.doesNotMatch(helper + builder + publisher, /EmbedReadme|function SvgAssets\.DataUri/);
   const forumRenderer = fs.readFileSync(path.join(directory, "build/forumReadme.luau"), "utf8");
-  assert.match(forumRenderer, /content\/devforum\/4313867\/config\.json/);
+  assert.match(forumRenderer, /config\/publishing\/devforum\/main\.json/);
   assert.match(forumRenderer, /\[grid mode="carousel"\]/);
   assert.doesNotMatch(cloud, /README\.devforum\.md/);
-  assert.match(forumRenderer, /content\/devforum\/4313867\/measurement\.html/);
+  assert.match(forumRenderer, /content\/devforum\/main\/measurement\.html/);
   assert.match(cloud, /config\/branches\/measurement\.html/);
-  const template = fs.readFileSync(path.join(root, "content/devforum/4313867/measurement.html"), "utf8");
+  const template = fs.readFileSync(path.join(root, "content/devforum/main/measurement.html"), "utf8");
   assert.equal((template.match(/<p>/g) || []).length, 4);
   assert.doesNotMatch(template, /<br\b/);
 });
@@ -184,7 +184,7 @@ test("DevForum publisher uses named credentials, native uploads and content fing
   assert.match(publisher, /validUploads\[existing\] ~= true/);
   assert.match(publisher, /record\.destination = destination/);
   assert.match(publisher, /postCommand\(\{ "publish", readme, digest \}/);
-  const target = JSON.parse(fs.readFileSync(path.join(root, "content/devforum/4313867/config.json"), "utf8")).destination;
+  const target = JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/main.json"), "utf8")).destination;
   assert.ok(Number.isSafeInteger(target.topicId) && target.topicId > 0);
   assert.ok(Number.isSafeInteger(target.postId) && target.postId > 0);
   const spec = JSON.parse(fs.readFileSync(path.join(root, "dependencies/dependencies.json"), "utf8"));
@@ -201,7 +201,7 @@ test("new DevForum helpers use supported component aliases", () => {
 });
 
 test("DevForum inventories are authored data and Starlight has its native 404 and UI dictionary", () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, "content/devforum/4313867/config.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/main.json"), "utf8"));
   assert.deepEqual(manifest.charts, ["require-cold-matrix", "require-warm-matrix", "registry-cold-matrix", "registry-warm-matrix"]);
   const site = path.join(root, ".github/components/documentation/pages/build/starlight");
   assert.match(fs.readFileSync(path.join(site, "src/content.config.mjs"), "utf8"), /i18nLoader\(\)/);
@@ -213,7 +213,7 @@ test("DevForum inventories are authored data and Starlight has its native 404 an
 
 
 test("DevForum uses compact badges and declared environment bindings", () => {
-  const manifest = JSON.parse(fs.readFileSync(path.join(root, "content/devforum/4313867/config.json"), "utf8"));
+  const manifest = JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/main.json"), "utf8"));
   assert.equal(manifest.render.badgeHeight, 24);
   assert.equal(manifest.render.chartDisplay, 690);
   assert.equal(manifest.render.chartZoom, 2);
@@ -262,7 +262,7 @@ test("the real Luau forum renderer applies compact badge and carousel sizes", t 
   assert.match(result.stdout, /this project has been fact checked by TRUE robloxian patriots/);
   assert.equal((result.stdout.match(/width="\d+" height="24"/g) || []).length, 8);
   for (const [name, width] of Object.entries(widths)) {
-    const url = name === "patriots" ? "upload://TestPatriots.png" : JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/4313867.seed.json"), "utf8")).uploads[name];
+    const url = name === "patriots" ? "upload://TestPatriots.png" : JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/main.seed.json"), "utf8")).uploads[name];
     assert.ok(result.stdout.includes('width="' + Math.round(width * 24 / 96) + '" height="24" src="' + url + '"'), name);
   }
   assert.doesNotMatch(result.stdout, /shieldcn\.dev|href="(?!https?:|#)/);

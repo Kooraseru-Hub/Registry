@@ -1,4 +1,7 @@
 {
+  "$schema": "../../../schemas/publishing/devforum.schema.json",
+  "enabled": true,
+  "content": "content/devforum/main",
   "charts": [
     "require-cold-matrix",
     "require-warm-matrix",
@@ -26,8 +29,5 @@
   "delivery": {
     "receiptBranch": "main",
     "receiptDirectory": "content/readme/devforum-receipts"
-  },
-  "announcementFiles": {
-    "2.0.0": "content/devforum/4313867/replies/2.0.0.md"
   }
 }

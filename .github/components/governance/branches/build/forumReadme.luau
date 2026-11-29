@@ -9,10 +9,12 @@ const ForumReadme = {}
 
 --- Read the authored seed and display policy.
 function ForumReadme.Read(): { [string]: unknown }
-	const record = Json.record(Json.decode(Fs.readFileToString("config/publishing/devforum/4313867.seed.json")))
-	const config = Json.record(Json.decode(Fs.readFileToString("content/devforum/4313867/config.json")))
+	const record = Json.record(Json.decode(Fs.readFileToString("config/publishing/devforum/main.seed.json")))
+	const config = Json.record(Json.decode(Fs.readFileToString("config/publishing/devforum/main.json")))
 	for key, value in config do
-		record[key] = value
+		if key ~= "$schema" then
+			record[key] = value
+		end
 	end
 	return record
 end
@@ -21,7 +23,7 @@ end
 function ForumReadme.Values(record: { [string]: unknown }): { [string]: string }
 	const uploads = Json.record(record.uploads)
 	const metadata = Json.record(record.measurement)
-	const template = Fs.readFileToString("content/devforum/4313867/measurement.html"):gsub("%s+$", "")
+	const template = Fs.readFileToString("content/devforum/main/measurement.html"):gsub("%s+$", "")
 	const values: { [string]: string } = {}
 	const settings = Json.record(ForumReadme.Read().render)
 	const height = settings.badgeHeight
@@ -60,7 +62,7 @@ end
 
 --- Render the complete forum document using its upload and measurement snapshot.
 function ForumReadme.Render(record: { [string]: unknown }, directory: string): string
-	const source = Fs.readFileToString("content/devforum/4313867/topic.md")
+	const source = Fs.readFileToString("content/devforum/main/topic.md")
 	const height = Json.record(ForumReadme.Read().render).badgeHeight
 	assert(type(height) == "number" and height >= 16 and height <= 32)
 	const values = ForumReadme.Values(record)
