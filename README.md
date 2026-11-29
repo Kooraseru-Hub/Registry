@@ -48,3 +48,7 @@ After successful CI, accepted changes under `source/` (or the model archive buil
 ### Publication configuration
 
 Authored topic content lives under `content/devforum/main/`; destination settings are in `config/publishing/devforum/main.json`, not the content tree. Local copies of the upstream Draft 2020-12 schemas live in `schemas/publishing/`. CI validates them with the locked AJV dependency and rejects unknown properties, invalid references and duplicate destinations. The historical bootstrap and generated main receipt/cache paths remain transitional; they will be migrated separately without invalidating publication history.
+
+### Documentation renderer
+
+Registry installs the immutable upstream Documentation package via the dependency loader. Authored Pages settings and navigation live under `config/publishing/pages/`; the migration guide retains `/learn/migration/`. Run `node .github/components/documentation/pages/build/run.cjs` to build the static site locally. The renderer owns all shared styling.

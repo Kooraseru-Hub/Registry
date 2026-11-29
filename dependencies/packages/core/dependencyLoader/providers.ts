@@ -5,6 +5,7 @@ import { args, contained, record, relativePath, type Installation, type Provider
 import { githubWorkflow } from "./githubWorkflow.ts";
 import { githubRelease } from "./githubRelease.ts";
 import { workspaceNpm } from "./workspaceNpm.ts";
+import { gitSource } from "./gitSource.ts";
 
 const local: Provider = {
 	resolve() { return null; },
@@ -23,6 +24,7 @@ const builtins = new Map<string, Provider>([
 	["github-release", githubRelease],
 	["github-workflow", githubWorkflow],
 	["npm", workspaceNpm],
+	["git-source", gitSource],
 ]);
 
 export function commandInvocation(command: string[]): [string, string[]] {

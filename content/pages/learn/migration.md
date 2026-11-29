@@ -1,9 +1,9 @@
 ---
-title: Migrating from the lifecycle API
+title: Migration guide
 description: Move legacy lifecycle registrations to the current Register and Get API.
 ---
 
-The current Registry implementation exposes `Register` and `Get` only. It does not manage application startup, teardown, or service lifecycles.
+Registry v2.0.0 replaces the lifecycle-based API. The current Registry implementation exposes `Register` and `Get` only. It does not manage application startup, teardown, or service lifecycles.
 
 ## Create one shared registration
 

@@ -21,7 +21,9 @@
             "enum": [
               "local",
               "github-release",
-              "npm"
+              "npm",
+              "github-workflow",
+              "git-source"
             ]
           },
           "command": {
