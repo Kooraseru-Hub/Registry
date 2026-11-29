@@ -1,0 +1,11 @@
+{
+  "$schema": "../../../schemas/publishing/pages.schema.json",
+  "directory": "content/pages",
+  "images": "content/images",
+  "theme": "content/pages/theme.css",
+  "navigation": "config/publishing/pages/navigation.json",
+  "title": "Registry",
+  "locales": [
+    "en"
+  ]
+}

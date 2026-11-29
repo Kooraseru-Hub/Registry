@@ -37,8 +37,8 @@ test("published documentation has predictable Markdown metadata", () => {
     const metadata = source.match(/^---\ntitle: ([^\n]+)\ndescription: ([^\n]+)\n[\s\S]*?^---\n/m);
     assert.ok(metadata, file + ": requires title/description YAML front matter");
     assert.ok(metadata[1].trim() && metadata[2].trim(), file + ": empty metadata");
-    assert.equal((source.match(/^# /gm) || []).length, 0, file + ": Starlight renders the frontmatter title as H1");
-    // Starlight emits directory URLs, not raw Markdown source filenames.
+    assert.equal((source.match(/^# /gm) || []).length, 0, file + ": Documentation renders the frontmatter title as H1");
+    // Documentation emits directory URLs, not raw Markdown source filenames.
     const route = routes.get(file);
     for (const match of source.matchAll(/(?:\]\(|\bhref=")([^)"\s]+)(?:\)|")/g)) {
       const link = match[1];
@@ -65,9 +65,10 @@ test("source content is top-level and legacy docs directories are gone", () => {
 });
 
 test("builders stage the authored docs into branch and Pages outputs", () => {
-  const site = fs.readFileSync(path.join(root, ".github/components/documentation/pages/build/starlight/build.cjs"), "utf8");
+  const site = fs.readFileSync(path.join(root, ".github/components/documentation/pages/build/run.cjs"), "utf8");
   const branches = fs.readFileSync(path.join(root, ".github/components/governance/branches/build/branchBuilder.luau"), "utf8");
-  assert.match(site, /Starlight/);
+  assert.match(site, /tools\.documentation/);
+  assert.ok(!fs.existsSync(path.join(root, ".github/components/documentation/pages/build/starlight")));
   assert.ok(fs.existsSync(path.join(root, "content/pages/theme.css")));
   assert.match(branches, /CONTENT_ROOT = "content\/repo"/);
   assert.doesNotMatch(branches, /TagRenderer|overlayTranslations/);
@@ -200,15 +201,17 @@ test("new DevForum helpers use supported component aliases", () => {
   assert.match(builder, /require\("@components\/governance\/branches\/build\/readmeTemplate"\)/);
 });
 
-test("DevForum inventories are authored data and Starlight has its native 404 and UI dictionary", () => {
+test("DevForum inventories and Pages configuration are valid authored data", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/main.json"), "utf8"));
   assert.deepEqual(manifest.charts, ["require-cold-matrix", "require-warm-matrix", "registry-cold-matrix", "registry-warm-matrix"]);
-  const site = path.join(root, ".github/components/documentation/pages/build/starlight");
-  assert.match(fs.readFileSync(path.join(site, "src/content.config.mjs"), "utf8"), /i18nLoader\(\)/);
-  assert.ok(JSON.parse(fs.readFileSync(path.join(site, "src/content/i18n/en.json"), "utf8"))["404.text"]);
-  assert.ok(fs.existsSync(path.join(site, "src/pages/404.astro")));
-  assert.match(fs.readFileSync(path.join(site, "astro.config.mjs"), "utf8"), /disable404Route: true/);
-  assert.ok(!fs.existsSync(path.join(root, "content/pages/404.md")));
+  const Ajv = require(path.join(root,"dependencies/managed/npm/node_modules/ajv/dist/2020")).default;
+  const ajv = new Ajv({strict:true,strictRequired:false});
+  for(const [config,schema] of [["config/publishing/pages/main.json","pages"],["config/publishing/pages/navigation.json","navigation"]]){
+    const validate=ajv.compile(JSON.parse(fs.readFileSync(path.join(root,"schemas/publishing/"+schema+".schema.json"),"utf8")));
+    const value=JSON.parse(fs.readFileSync(path.join(root,config),"utf8"));
+    assert.ok(validate(value),ajv.errorsText(validate.errors));
+    assert.equal(validate({...value,unexpected:true}),false);
+  }
 });
 
 

@@ -13,6 +13,10 @@ The registry loads ModuleScripts on their first lookup, caches successful export
 
 [Getting started](./getting-started/) walks through installation and the first lookup in Studio. [Registrations and editor setup](./configuration/) covers path naming, shared tables, and the editor fixture.
 
+## Migrating from v1
+
+If you used the lifecycle-based API, follow the [migration guide](./learn/migration/) to move to `Register` and `Get`.
+
 ## API reference
 
 The [reference overview](./reference/) lists every public function and type, following the summary-and-member format of Roblox's Creator Hub.

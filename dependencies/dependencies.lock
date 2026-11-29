@@ -385,6 +385,15 @@
           }
         }
       }
+    },
+    "tools.documentation": {
+      "provider": "git-source",
+      "fingerprint": "40dea1e2e0d5bb8f392b368ad046f20e473f5e36b91d85125f200ddeb1ed0dba",
+      "resolution": {
+        "repository": "Kooraseru-Hub/Documentation",
+        "commit": "ae0bd524438f37008a85e9d7b2bba05ee077a807",
+        "sourcePath": "package"
+      }
     }
   }
 }

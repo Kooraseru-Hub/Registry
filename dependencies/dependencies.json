@@ -11,6 +11,9 @@
     },
     "github-workflow": {
       "builtin": "github-workflow"
+    },
+    "git-source": {
+      "builtin": "git-source"
     }
   },
   "dependencies": {
@@ -246,6 +249,16 @@
             "executable": "resvg.exe"
           }
         }
+      }
+    },
+    "tools.documentation": {
+      "provider": "git-source",
+      "options": {
+        "repository": "Kooraseru-Hub/Documentation",
+        "commit": "ae0bd524438f37008a85e9d7b2bba05ee077a807",
+        "sourcePath": "package",
+        "packagePath": "packages/documentation",
+        "entry": "build/renderer/build.cjs"
       }
     }
   }

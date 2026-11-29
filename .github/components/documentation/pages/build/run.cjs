@@ -1,0 +1,11 @@
+"use strict";
+const fs = require("node:fs");
+const path = require("node:path");
+const { spawnSync } = require("node:child_process");
+const root = path.resolve(__dirname, "../../../../..");
+const config = require(path.join(root, "config/publishing/pages/main.json"));
+const env = {...process.env, DOCS_ROOT:root, DOCS_DIRECTORY:config.directory, DOCS_IMAGES:config.images, DOCS_THEME:config.theme, DOCS_NAVIGATION:config.navigation, DOCS_TITLE:config.title, DOCS_LOCALES:config.locales.join(","), DOCS_OUTPUT:"build/github/pages"};
+const loader = path.join(root, "dependencies/packages/core/dependencyLoader/index.ts");
+const result = spawnSync(process.execPath,[loader,"--only","tools.documentation","--exec","tools.documentation",...process.argv.slice(2)],{cwd:root,env,stdio:"inherit",windowsHide:true});
+if(result.error)throw result.error;
+process.exitCode=result.status??1;
