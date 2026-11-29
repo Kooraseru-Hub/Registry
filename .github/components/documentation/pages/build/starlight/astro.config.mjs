@@ -60,6 +60,6 @@ export default defineConfig({
         { slug: 'resources/benchmark-methodology' },
       ] },
     ],
-    editLink: projectSite ? { baseUrl: 'https://github.com/' + repository + '/edit/source/content/docs/' } : undefined,
+    editLink: projectSite ? { baseUrl: 'https://github.com/' + repository + '/edit/source/content/pages/' } : undefined,
   })],
 });

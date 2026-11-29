@@ -9,14 +9,19 @@ const ForumReadme = {}
 
 --- Read the authored seed and display policy.
 function ForumReadme.Read(): { [string]: unknown }
-	return Json.record(Json.decode(Fs.readFileToString("content/readme/devforum.json")))
+	const record = Json.record(Json.decode(Fs.readFileToString("config/publishing/devforum/4313867.seed.json")))
+	const config = Json.record(Json.decode(Fs.readFileToString("content/devforum/4313867/config.json")))
+	for key, value in config do
+		record[key] = value
+	end
+	return record
 end
 
 --- Render the pinned forum snapshot using its uploaded images and shared provenance layout.
 function ForumReadme.Values(record: { [string]: unknown }): { [string]: string }
 	const uploads = Json.record(record.uploads)
 	const metadata = Json.record(record.measurement)
-	const template = Fs.readFileToString("content/readme/measurement.html"):gsub("%s+$", "")
+	const template = Fs.readFileToString("content/devforum/4313867/measurement.html"):gsub("%s+$", "")
 	const values: { [string]: string } = {}
 	const settings = Json.record(ForumReadme.Read().render)
 	const height = settings.badgeHeight
@@ -55,8 +60,7 @@ end
 
 --- Render the complete forum document using its upload and measurement snapshot.
 function ForumReadme.Render(record: { [string]: unknown }, directory: string): string
-	const body = Fs.readFileToString("content/readme/body.md"):gsub("%s+$", "")
-	const source = Fs.readFileToString("content/docs/repository/README.md")
+	const source = Fs.readFileToString("content/devforum/4313867/topic.md")
 	const height = Json.record(ForumReadme.Read().render).badgeHeight
 	assert(type(height) == "number" and height >= 16 and height <= 32)
 	const values = ForumReadme.Values(record)
@@ -72,12 +76,8 @@ function ForumReadme.Render(record: { [string]: unknown }, directory: string): s
 		widths[name] = ReadmeTemplate.PngWidth(`{directory}/content/images/devforum/{name}.png`, height)
 	end
 
-	-- Assemble the portable forum shell before inserting the body and benchmark content.
-	const shell = ReadmeTemplate.Portable(ReadmeTemplate.Images(source, uploads, height, "patriots", widths))
-	values["registry.body"] = body
-	const content = shell:gsub("{{registry%.body}}", function(): string
-		return body
-	end)
+	-- Resolve native uploads in the independently authored forum topic.
+	const content = ReadmeTemplate.Images(source, uploads, height, "patriots", widths)
 	return (content:gsub("{{([%w_.-]+)}}", function(key: string): string
 		return values[key] or error(`Unknown forum template value: {key}`, 0)
 	end))

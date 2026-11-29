@@ -25,7 +25,7 @@ on:
         type: string
         default: '1'
   pull_request:
-    paths: ['.github/workflows/publish.yml']
+    paths: ['.github/workflows/publish.yml', 'content/devforum/**', 'content/repo/**']
 permissions:
   contents: read
 concurrency:
@@ -80,7 +80,7 @@ jobs:
         with:
           repository: ${{ github.repository }}
           tag: ${{ matrix.tag }}
-          config: content/readme/devforum.json
+          config: content/devforum/4313867/config.json
           output: build/devforum-release
         env:
           GH_TOKEN: ${{ github.token }}

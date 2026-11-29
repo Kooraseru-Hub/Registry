@@ -1,0 +1,33 @@
+{
+  "charts": [
+    "require-cold-matrix",
+    "require-warm-matrix",
+    "registry-cold-matrix",
+    "registry-warm-matrix"
+  ],
+  "render": {
+    "badgeHeight": 24,
+    "badgeZoom": 3,
+    "chartZoom": 2,
+    "chartDisplay": 690,
+    "policy": "resvg-0.50.0-v2"
+  },
+  "destination": {
+    "topicId": 4313867,
+    "postId": 13824744
+  },
+  "adopt": {
+    "banner": {
+      "blob": "61f7d65bb384797e4b5f327e3bad3fdbde863c0a",
+      "from": "upload://3qQFpBATdhtQHHbg6m0gPzPUvaJ.png",
+      "reference": "upload://nKvllyZ8UNElvosqVrI8ux99sWo.png"
+    }
+  },
+  "delivery": {
+    "receiptBranch": "main",
+    "receiptDirectory": "content/readme/devforum-receipts"
+  },
+  "announcementFiles": {
+    "2.0.0": "content/devforum/4313867/replies/2.0.0.md"
+  }
+}

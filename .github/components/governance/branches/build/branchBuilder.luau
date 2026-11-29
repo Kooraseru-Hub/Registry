@@ -9,7 +9,7 @@ const Process = require("@lute/process")
 const SvgAssets = require("./svgAssets")
 
 const CONFIG_ROOT = "config/branches"
-const CONTENT_ROOT = "content/docs/repository"
+const CONTENT_ROOT = "content/repo"
 const OUTPUT_ROOT = "build/github/branches"
 const LOCAL_RESULTS = Process.env.REGISTRY_BENCHMARK_RESULTS
 
@@ -88,8 +88,6 @@ end
 -- Repository documents use explicit English placeholders, independent of site i18n.
 --- Resolve supported template substitutions for a generated branch.
 local function renderTemplate(content: string, source: string, branchName: string): string
-	const body = Fs.readFileToString("content/readme/body.md"):gsub("%s+$", "")
-	content = content:gsub("{{registry%.body}}", function(): string return body end)
 	local repository = Process.env.GITHUB_REPOSITORY or ""
 	local projectName = repository:match("^[%w_.-]+/([%w_.-]+)$") or "Project"
 	const results = LOCAL_RESULTS
