@@ -388,3 +388,15 @@ test("PR validation and source publication have disjoint top-level triggers", ()
   assert.ok(ci.includes("name: devforum-topic-draft"));
   assert.ok(review.includes("workflows: [CI]"));
 });
+
+
+test("accepted source pushes deploy the validated documentation artifact", () => {
+  const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
+  const trigger = "if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pages'))";
+  for (const [job, dependency] of [["pages-artifact", "build"], ["pages", "pages-artifact"]]) {
+    const block = workflow.split("\n  " + job + ":\n")[1]?.split(/\n  [a-z][a-z-]*:\n/)[0];
+    assert.ok(block, "Missing " + job);
+    assert.ok(block.includes("needs: " + dependency));
+    assert.ok(block.includes(trigger));
+  }
+});

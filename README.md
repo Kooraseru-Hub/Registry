@@ -9,7 +9,7 @@ Use the `source` branch to propose changes. The `main` branch is generated from 
 
 ## Native CI
 
-CI validates pull requests; Publish calls the same reusable CI for accepted source pushes and manual dispatches, builds historical release assets, generates documentation and stages the distribution branch. Publish defaults to rehearsal. On the default branch, select releases, branches (DevForum topic draft by default; explicit approved delivery publishes the branch), or pages. The optional Benchmark workflow runs Roblox Open Cloud measurements in its protected environment; provide its successful run ID and attempt to Publish to refresh the benchmark snapshot. Without a new benchmark the existing published snapshot is reused.
+CI validates pull requests; Publish calls the same reusable CI for accepted source pushes and manual dispatches, builds historical release assets, generates documentation and stages the distribution branch. Accepted source pushes automatically deploy the validated documentation to GitHub Pages. Manual Publish defaults to rehearsal; select releases, branches, pages or roblox for an explicit operation on the default branch. The optional Benchmark workflow runs Roblox Open Cloud measurements in its protected environment; provide its successful run ID and attempt to Publish to refresh the benchmark snapshot. Without a new benchmark the existing published snapshot is reused.
 
 Local archive builds use the standalone CI-Packages CLI: clone the package repository at the pinned workflow revision into `build/ci-packages` (or set `CI_PACKAGES_DIR`), then run `bash .github/components/source/build/archive.sh`. Local Studio tests remain opt-in.
 
