@@ -1,7 +1,7 @@
 name: DevForum release
 on:
   pull_request:
-    paths: ['.github/workflows/devforum.yml', 'content/devforum/**']
+    paths: ['.github/workflows/devforum.yml', 'content/devforum/**/replies/**', 'content/devforum/**/config.json']
   release:
     types: [published, edited]
   workflow_dispatch:
