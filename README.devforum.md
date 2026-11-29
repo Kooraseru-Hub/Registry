@@ -1,5 +1,5 @@
 <div align="center">
-  <img src="upload://3qQFpBATdhtQHHbg6m0gPzPUvaJ.png" alt="Registry">
+  <img src="upload://nKvllyZ8UNElvosqVrI8ux99sWo.png" alt="Registry">
   <p><strong>Typed module lookup for Roblox Luau</strong></p>
 </div>
 
@@ -14,7 +14,7 @@
 
 <div align="center">
   <!-- Robloxian patriots -->
-  <img alt="this project has been fact checked by TRUE robloxian patriots" width="345" height="24" src="upload://sqETx9q1NPAQED7BqGqlZ8WlAXB.png">
+  <img alt="this project has been fact checked by TRUE robloxian patriots" width="345" height="24" src="upload://tjwSFDYApcsyiX4NsIO2x8tjTx.png">
 </div>
 
 ---
@@ -72,10 +72,10 @@ For a dependency you already know and can load once, keep a direct `require` in 
 The benchmarks compare direct `require` and `Registry:Get` for first loads and repeated lookups. Each cell shows median latency per operation.
 
 [grid mode="carousel"]
-![Direct require – first loads|690x690](upload://4KsdPnEtYJDrWlcamJnaWydp2H3.png)
-![Direct require – cached lookups|690x690](upload://nyI3piAbUC5kYJYUZGLsowkw6zK.png)
-![Registry – first loads|690x690](upload://iv0j3aPJ87jFlEitIpijACrfHCl.png)
-![Registry – cached lookups|690x690](upload://cuEyPQ7bJba5FfrpZCgEdm8GwCq.png)
+![Direct require – first loads|690x690](upload://wntvn5NmB02PFvFRcf87sOCtZmQ.png)
+![Direct require – cached lookups|690x690](upload://qJV01HNqDumkgZym8Q3gQSPi10V.png)
+![Registry – first loads|690x690](upload://juWHhEqr5cMwh8YHyfaqwHQN7tN.png)
+![Registry – cached lookups|690x690](upload://318lCUjFxYeJrU9rAsUH6hsLIMs.png)
 [/grid]
 
 <div align="center">
