@@ -22,7 +22,7 @@ jobs:
           node-version: '24'
       - name: Run Roblox Open Cloud benchmark
         env:
-          ROBLOX_TEST_API_KEY: ${{ secrets.ROBLOX_TEST_API_KEY }}
+          ROBLOX_TEST_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           ROBLOX_TEST_UNIVERSE_ID: ${{ vars.ROBLOX_TEST_UNIVERSE_ID }}
           ROBLOX_TEST_PLACE_ID: ${{ vars.ROBLOX_TEST_PLACE_ID }}
         run: node dependencies/packages/checks/testSuites/run.cjs registry cloud --benchmark
