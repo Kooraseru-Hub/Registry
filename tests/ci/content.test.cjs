@@ -416,7 +416,7 @@ test("PR validation and source publication have disjoint top-level triggers", ()
   assert.doesNotMatch(review, /workflows:.*Publish|\n  shared-app:/);
   const resolve = review.split("\n  resolve:\n")[1].split("\n  review:\n")[0];
   const verify = publish.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];
-  assert.ok(resolve.includes("workflow_run.name == 'CI'"));
+  assert.ok(resolve.includes("resolve.cjs open"));
   assert.ok(resolve.includes("workflow_run.event == 'pull_request'"));
   assert.ok(verify.includes("needs: build"));
   assert.ok(verify.includes("github.event_name == 'push'"));
