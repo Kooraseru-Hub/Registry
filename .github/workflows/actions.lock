@@ -22,7 +22,7 @@ workflows:
         - 'actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9'
         - 'kooraseru-hub/ci-packages@25fb03feb677e0039d95e93d54b318a6e7d04feb'
         - 'kooraseru-hub/ci-packages@c12a8a732ba3f8a1de08b7b58c9ce596d2849426'
-        - 'kooraseru-hub/ci-packages@64ce995b587cc74a022cb4834f395e3ca82440f8'
+        - 'kooraseru-hub/ci-packages@5a7b17c6ac3f49990ffa4851ef65a12807210f43'
     '.github/workflows/maintenance.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
@@ -117,8 +117,8 @@ dependencies:
         commit: 'sha1-c12a8a732ba3f8a1de08b7b58c9ce596d2849426'
         owner_id: 255195713
         repo_id: 1458028693
-    'kooraseru-hub/ci-packages@64ce995b587cc74a022cb4834f395e3ca82440f8':
+    'kooraseru-hub/ci-packages@5a7b17c6ac3f49990ffa4851ef65a12807210f43':
         ref: 'main'
-        commit: 'sha1-64ce995b587cc74a022cb4834f395e3ca82440f8'
+        commit: 'sha1-5a7b17c6ac3f49990ffa4851ef65a12807210f43'
         owner_id: 255195713
         repo_id: 1458028693

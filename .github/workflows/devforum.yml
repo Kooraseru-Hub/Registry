@@ -120,7 +120,7 @@ jobs:
         run: node .github/components/governance/state/resolve.cjs
       - name: Require committed state before live delivery
         run: test ! -f build/ci-state.adoption
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@64ce995b587cc74a022cb4834f395e3ca82440f8
+      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@5a7b17c6ac3f49990ffa4851ef65a12807210f43
         with:
           repository: ${{ github.repository }}
           tag: ${{ inputs.tag }}
