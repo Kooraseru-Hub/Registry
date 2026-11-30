@@ -1,9 +1,20 @@
 {
   "$schema": "../../../schemas/publishing/roblox.schema.json",
   "enabled": true,
-  "mode": "rehearse",
+  "mode": "publish",
   "type": "Model",
   "name": "Registry",
   "source": "source/Registry.luau",
-  "assetId": null
+  "assetId": "83203149398671",
+  "metadata": {
+    "description": "Registry is a lightweight, type-safe module lookup system for Roblox Luau. Register named values and ModuleScripts once, then retrieve them through a shared registry. Paths are inferred from registration keys, modules load on demand, and successful exports are cached. See the GitHub repository and DevForum topic for documentation, examples, releases, and benchmarks.",
+    "socialLinks": {
+      "githubSocialLink": {
+        "uri": "https://github.com/Kooraseru-Hub/Registry"
+      },
+      "devForumSocialLink": {
+        "uri": "https://devforum.roblox.com/t/4313867"
+      }
+    }
+  }
 }

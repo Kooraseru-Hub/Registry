@@ -7,7 +7,7 @@ description: "Install Registry in Roblox Studio."
 
 Download `Registry.rbxm` from the [latest GitHub release](https://github.com/Kooraseru-Hub/Registry/releases/latest) and import it into Studio. Alternatively, download `Registry.zip` or copy [the Luau source](https://github.com/Kooraseru-Hub/Registry/blob/source/source/Registry.luau) into a ModuleScript named `Registry`.
 
-The historical [Creator Store listing](https://create.roblox.com/store/asset/83203149398671/Registry) is also available. Check its version before using it; the GitHub release is the authoritative v2 source until model publishing is configured.
+Alternatively, add [Registry from the Creator Store](https://create.roblox.com/store/asset/83203149398671/Registry) to your inventory and insert the model in Studio. The listing is configured to receive updates from accepted source changes; check the listing's moderation and version status.
 
 ## Choose the module location
 
