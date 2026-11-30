@@ -50,8 +50,6 @@ jobs:
             echo "No public experience policy configured"
           fi
   roblox-plan:
-    needs: experience
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
     runs-on: ubuntu-latest
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
@@ -59,19 +57,26 @@ jobs:
       asset-id: ${{ steps.plan.outputs.asset-id }}
       asset-name: ${{ steps.plan.outputs.asset-name }}
     steps:
+      - name: Check requested operation
+        run: echo 'Model planning is required only for model publication.'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
         with:
           node-version: '24'
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
+        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
         run: node .github/components/governance/state/resolve.cjs
       - id: plan
+        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
         env:
           PREVIOUS: ${{ github.event.before }}
         run: |
@@ -165,7 +170,9 @@ jobs:
         env:
           ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: node build/ci-packages/packages/roblox/metadata.cjs build/resolved/roblox/registry.json publish
+        run: |
+          jq 'del(.tryPlaceId)' build/resolved/roblox/registry.json > build/roblox/model-metadata.json
+          node build/ci-packages/packages/roblox/metadata.cjs build/roblox/model-metadata.json publish
       - name: Publish model revision
         if: ${{ (needs.roblox-plan.outputs.publish == 'true') && (needs.roblox-plan.outputs.model == 'true') }}
         env:
@@ -180,3 +187,58 @@ jobs:
           name: roblox-publication-receipt
           path: build/roblox/receipt.json
           if-no-files-found: error
+  experience-link:
+    needs: [experience, roblox-plan, roblox]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: roblox-publish
+    concurrency:
+      group: roblox-model-${{ needs.roblox-plan.outputs.asset-id }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    steps:
+      - name: Check experience link plan
+        run: echo 'Try link requires verified public experience and model reconciliation.'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: needs.roblox-plan.outputs.publish == 'true'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: needs.roblox-plan.outputs.publish == 'true'
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: needs.roblox-plan.outputs.publish == 'true'
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 74aa95a05a1be7688371e137e98d7420bce6f321
+          path: build/ci-packages
+          persist-credentials: false
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+        if: needs.roblox-plan.outputs.publish == 'true'
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        if: needs.roblox-plan.outputs.publish == 'true'
+        run: node .github/components/governance/state/resolve.cjs
+      - name: Reconcile verified public experience link
+        if: needs.roblox-plan.outputs.publish == 'true'
+        env:
+          ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          ASSET_ID: ${{ needs.roblox-plan.outputs.asset-id }}
+          ASSET_NAME: ${{ needs.roblox-plan.outputs.asset-name }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+          config=build/resolved/roblox/registry.json
+          test "$(jq -er .assetId "$config")" = "$ASSET_ID"
+          test "$(jq -er .name "$config")" = "$ASSET_NAME"
+          if jq -e '.tryPlaceId != null' "$config" >/dev/null; then
+            jq '{type,assetId,name,tryPlaceId}' "$config" > build/resolved/roblox/try-link.json
+            node build/ci-packages/packages/roblox/metadata.cjs build/resolved/roblox/try-link.json publish
+          else
+            echo 'No custom experience link configured'
+          fi

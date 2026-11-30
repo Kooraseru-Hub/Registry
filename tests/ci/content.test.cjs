@@ -411,7 +411,7 @@ test("PR validation and source publication have disjoint top-level triggers", ()
   assert.match(publish, /^  push:\n    branches: \[source\]$/m);
   assert.doesNotMatch(publish, /^  pull_request:$/m);
   assert.ok(publish.includes("uses: ./.github/workflows/ci.yml"));
-  assert.ok(ci.includes("name: devforum-topic-draft"));
+  assert.ok(read("build.yml").includes("name: devforum-topic-draft"));
   assert.ok(review.includes("workflows: [CI]"));
   assert.doesNotMatch(review, /workflows:.*Publish|\n  shared-app:/);
   const resolve = review.split("\n  resolve:\n")[1].split("\n  review:\n")[0];
