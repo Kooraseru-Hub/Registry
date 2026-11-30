@@ -25,3 +25,14 @@ test("App authentication is restricted to trusted follow-up jobs",()=>{
  assert.match(source,/REVIEW_APP_SLUG: \$\{\{ steps\.app\.outputs\.app-slug \}\}/);
  assert.doesNotMatch(workflow("ci"),/create-github-app-token|secrets\.APP_PRIVATE_KEY/);
 });
+
+test("preview deploy and retirement use shared credentials and Registry's renderer",()=>{
+ for(const name of ["review","preview","retire"]){
+  const source=workflow(name);
+  assert.match(source,/CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_PAGES_API_TOKEN \}\}/);
+  assert.match(source,/CLOUDFLARE_ACCOUNT_ID: \$\{\{ vars\.CLOUDFLARE_ACCOUNT_ID \}\}/);
+  assert.doesNotMatch(source,/secrets\.CLOUDFLARE_API_TOKEN\b/);
+ }
+ for(const name of ["ci","preview"])assert.match(workflow(name),/node \.github\/components\/documentation\/pages\/build\/run\.cjs/);
+ assert.doesNotMatch(workflow("ci"),/secrets\.CLOUDFLARE_PAGES_API_TOKEN/);
+});
