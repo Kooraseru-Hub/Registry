@@ -27,3 +27,15 @@ test("partial state is never silently re-adopted",t=>{
 test("missing state without an explicit migration fails",t=>{
  const f=fixture(t);assert.throws(()=>resolve({...f,legacy:undefined}),/explicit adoption/);
 });
+
+test("custom experience resolves logical identity without authoring numeric IDs",t=>{
+ const f=fixture(t);
+ fs.writeFileSync(path.join(f.configRoot,"config/publishing/roblox/registry.json"),JSON.stringify({name:"Example",tryExperience:{mode:"custom",place:"testing",visibility:"public"}}));
+ resolve(f);
+ const model=JSON.parse(fs.readFileSync(path.join(f.output,"roblox/registry.json")));
+ const experience=JSON.parse(fs.readFileSync(path.join(f.output,"roblox/experience.json")));
+ assert.equal(model.tryPlaceId,experience.placeId);
+ assert.equal(model.tryExperience,undefined);
+ assert.equal(experience.visibility,"public");
+ assert.equal(experience.placeId,JSON.parse(fs.readFileSync(path.join(f.directory,"roblox/testing.json"))).placeId);
+});

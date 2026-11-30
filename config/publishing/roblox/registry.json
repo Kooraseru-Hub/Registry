@@ -18,6 +18,7 @@
   },
   "tryExperience": {
     "mode": "custom",
-    "place": "testing"
+    "place": "testing",
+    "visibility": "public"
   }
 }
