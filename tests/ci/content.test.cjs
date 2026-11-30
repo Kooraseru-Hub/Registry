@@ -400,7 +400,14 @@ test("PR validation and source publication have disjoint top-level triggers", ()
   assert.doesNotMatch(publish, /^  pull_request:$/m);
   assert.ok(publish.includes("uses: ./.github/workflows/ci.yml"));
   assert.ok(ci.includes("name: devforum-topic-draft"));
-  assert.ok(review.includes("workflows: [CI]"));
+  assert.ok(review.includes("workflows: [CI, Publish]"));
+  const resolve = review.split("\n  resolve:\n")[1].split("\n  review:\n")[0];
+  const verify = review.split("\n  shared-app:\n")[1].split("\n  resolve:\n")[0];
+  assert.ok(resolve.includes("workflow_run.name == 'CI'"));
+  assert.ok(resolve.includes("workflow_run.event == 'pull_request'"));
+  assert.ok(verify.includes("workflow_run.name == 'Publish'"));
+  assert.ok(verify.includes("workflow_run.event == 'push'"));
+  assert.ok(verify.includes("workflow_run.head_branch == github.event.repository.default_branch"));
 });
 
 
