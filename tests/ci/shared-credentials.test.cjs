@@ -4,7 +4,7 @@ const root=path.resolve(__dirname,"../..");
 const workflow=name=>fs.readFileSync(path.join(root,".github/workflows",name+".yml"),"utf8");
 test("Registry uses organization Roblox key without changing the internal process interfaces",()=>{
  assert.match(workflow("benchmark"),/ROBLOX_TEST_API_KEY: \$\{\{ secrets\.ROBLOX_API_KEY \}\}/);
- assert.match(workflow("publish"),/ROBLOX_ASSET_API_KEY: \$\{\{ secrets\.ROBLOX_API_KEY \}\}/);
+ assert.match(workflow("roblox"),/ROBLOX_ASSET_API_KEY: \$\{\{ secrets\.ROBLOX_API_KEY \}\}/);
 });
 test("App authentication is restricted to trusted follow-up jobs",()=>{
  const review=workflow("review"),publish=workflow("publish"),job=publish.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];

@@ -1,0 +1,104 @@
+name: Github stage
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: 'rehearse'
+permissions:
+  contents: read
+jobs:
+  releases:
+    outputs:
+      tags: ${{ steps.release-publisher.outputs.published-tags }}
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'releases'))
+    runs-on: ubuntu-latest
+    environment: ci-publication
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: releases
+          path: build/github/releases
+      - name: Verify accepted source revision
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+      - uses: Kooraseru-Hub/CI-Packages/packages/releases/publish@41ff5a092a080c3121fe6f6e66ea529534963544
+        id: release-publisher
+        with:
+          index: build/github/releases/index.json
+          repository: ${{ github.repository }}
+          confirm: 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+  release-drafts:
+    needs: releases
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        tag: ${{ fromJSON(needs.releases.outputs.tags != '' && needs.releases.outputs.tags != '[]' && needs.releases.outputs.tags || '["__no_release__"]') }}
+    steps:
+      - name: Check release announcement inventory
+        run: echo 'Release inventory reconciled; draft only newly published tags.'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: matrix.tag != '__no_release__'
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: matrix.tag != '__no_release__'
+        with:
+          node-version: '24'
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+        if: matrix.tag != '__no_release__'
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        if: matrix.tag != '__no_release__'
+        run: node .github/components/governance/state/resolve.cjs
+      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
+        if: matrix.tag != '__no_release__'
+        with:
+          repository: ${{ github.repository }}
+          tag: ${{ matrix.tag }}
+          config: build/resolved/devforum/main.json
+          output: build/devforum-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: matrix.tag != '__no_release__'
+        with:
+          name: devforum-release-draft-${{ strategy.job-index }}
+          path: build/devforum-release
+          if-no-files-found: error
+  pages-artifact:
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pages'))
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: documentation
+          path: build/github/pages
+      - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9
+        with:
+          path: build/github/pages
+  pages:
+    needs: pages-artifact
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pages'))
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    permissions:
+      pages: write
+      id-token: write
+    steps:
+      - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
+        id: deploy

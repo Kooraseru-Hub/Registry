@@ -236,9 +236,10 @@ test("DevForum uses compact badges and declared environment bindings", () => {
   assert.equal(manifest.render.chartZoom, 2);
   assert.equal(manifest.badgeWidths, undefined);
   const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
-  assert.ok(workflow.includes("DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}"));
+  const delivery = fs.readFileSync(path.join(root, ".github/workflows/forum.yml"), "utf8");
+  assert.ok(delivery.includes("DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}"));
   assert.doesNotMatch(workflow, /secrets: inherit|CI_SLOT_/);
-  const forum = workflow.split("\n  forum-draft:\n")[1].split("\n  pages-artifact:\n")[0];
+  const forum = delivery.split("\n  forum-draft:\n")[1].split("\n  branches:\n")[0];
   assert.doesNotMatch(forum, /CLOUDFLARE_API_TOKEN|APP_PRIVATE_KEY/);
   const verification = workflow.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];
   assert.match(verification, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_PAGES_API_TOKEN \}\}/);
@@ -391,8 +392,9 @@ test("automatic DevForum synchronization is limited to trusted source pushes", (
   const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
   const entry = fs.readFileSync(path.join(root, ".github/components/governance/branches/publish/run.luau"), "utf8");
   assert.ok(workflow.includes("branches: [source]"));
-  assert.ok(workflow.includes("github.event_name == 'push' && 'sync' || 'post'"));
-  assert.ok(workflow.includes("archive FETCH_HEAD | tar -x"));
+  const delivery = fs.readFileSync(path.join(root, ".github/workflows/forum.yml"), "utf8");
+  assert.ok(delivery.includes("github.event_name == 'push' && 'sync' || 'post'"));
+  assert.ok(delivery.includes("archive FETCH_HEAD | tar -x"));
   assert.ok(entry.includes('if mode == "sync" then "push" else "workflow_dispatch"'));
   assert.ok(entry.includes('Manual forum delivery requires exact draft approval'));
 });
@@ -423,12 +425,12 @@ test("PR validation and source publication have disjoint top-level triggers", ()
 
 
 test("accepted source pushes deploy the validated documentation artifact", () => {
-  const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
+  const workflow = fs.readFileSync(path.join(root, ".github/workflows/github.yml"), "utf8");
   const trigger = "if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pages'))";
-  for (const [job, dependency] of [["pages-artifact", "build"], ["pages", "pages-artifact"]]) {
+  for (const [job, dependency] of [["pages-artifact", null], ["pages", "pages-artifact"]]) {
     const block = workflow.split("\n  " + job + ":\n")[1]?.split(/\n  [a-z][a-z-]*:\n/)[0];
     assert.ok(block, "Missing " + job);
-    assert.ok(block.includes("needs: " + dependency));
+    if (dependency) assert.ok(block.includes("needs: " + dependency));
     assert.ok(block.includes(trigger));
   }
 });
@@ -449,9 +451,8 @@ test("reference catalog corresponds to authored API records", () => {
 });
 
 test("accepted source pushes reconcile releases; dispatch is an explicit retry", () => {
-  const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
+  const workflow = fs.readFileSync(path.join(root, ".github/workflows/github.yml"), "utf8");
   const job = workflow.split("\n  releases:\n")[1].split("\n  release-drafts:\n")[0];
-  assert.ok(job.includes("needs: build"));
   assert.ok(job.includes("github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'releases'))"));
   assert.ok(job.includes("environment: ci-publication"));
   assert.ok(job.includes("Verify accepted source revision"));
@@ -460,6 +461,7 @@ test("accepted source pushes reconcile releases; dispatch is an explicit retry",
   assert.ok(job.includes("index: build/github/releases/index.json"));
   const config = JSON.parse(fs.readFileSync(path.join(root, "config/publishing/releases/settings.json"), "utf8"));
   assert.equal(config.release.on_existing, "skip");
-  const drafts = workflow.split("\n  release-drafts:\n")[1].split("\n  forum-draft:\n")[0];
+  const drafts = workflow.split("\n  release-drafts:\n")[1].split("\n  pages-artifact:\n")[0];
   assert.ok(drafts.includes("needs.releases.outputs.tags != '[]'"));
+  assert.ok(drafts.includes("__no_release__"));
 });

@@ -1,0 +1,173 @@
+name: Forum stage
+on:
+  workflow_call:
+    inputs:
+      target:
+        type: string
+        default: 'rehearse'
+      devforum_mode:
+        type: string
+        default: 'draft'
+      approved_draft:
+        type: string
+        default: ''
+      benchmark_run:
+        type: string
+        default: ''
+      benchmark_attempt:
+        type: string
+        default: '1'
+    secrets:
+      DEVFORUM_USER_API_KEY:
+        required: false
+permissions:
+  contents: read
+jobs:
+  forum-draft:
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - name: Check topic draft request
+        run: echo 'Draft generation is performed only for explicitly requested draft delivery.'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 5a7b17c6ac3f49990ffa4851ef65a12807210f43
+          path: build/ci-packages
+          persist-credentials: false
+      - run: node dependencies/packages/core/dependencyLoader/index.ts
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        with:
+          name: generated-branches
+          path: build/github/branches
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        run: node .github/components/governance/state/resolve.cjs
+      - name: Attach optional benchmark artifact
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_ORIGIN_INPUTS: ${{ toJSON(inputs) }}
+          CI_ORIGIN_SHA: ${{ github.sha }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node .github/components/governance/branches/publish/benchmark-readme.cjs build/github/branches/main
+      - name: Fetch previous published cache
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        run: |
+          git -C build/github/branches/main init --quiet
+          git -C build/github/branches/main fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
+      - name: Prepare topic draft without forum credentials
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        env:
+          DEVFORUM_MODE: draft
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/publish/run.luau
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
+        with:
+          name: devforum-topic-draft
+          path: |
+            build/devforum-draft
+            build/github/branches/main/content/images/devforum
+          if-no-files-found: error
+  branches:
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches' && inputs.devforum_mode == 'post'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    environment: ci-devforum
+    concurrency:
+      group: devforum-${{ github.repository }}
+      cancel-in-progress: false
+    permissions:
+      contents: write
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 5a7b17c6ac3f49990ffa4851ef65a12807210f43
+          path: build/ci-packages
+          persist-credentials: false
+      - run: node dependencies/packages/core/dependencyLoader/index.ts
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: generated-branches
+          path: build/github/branches
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
+      - name: Attach optional benchmark artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_ORIGIN_INPUTS: ${{ toJSON(inputs) }}
+          CI_ORIGIN_SHA: ${{ github.sha }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: node .github/components/governance/branches/publish/benchmark-readme.cjs build/github/branches/main
+      - name: Fetch previous published cache and preserve durable release receipts
+        id: prior
+        run: |
+          git -C build/github/branches/main init --quiet
+          git -C build/github/branches/main fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
+          head=$(git -C build/github/branches/main rev-parse FETCH_HEAD)
+          printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
+          test "$head" = "$(cat build/state.head)"
+          # Topic synchronization must not publish unrelated repository changes.
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            find build/github/branches/main -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
+            git -C build/github/branches/main archive FETCH_HEAD | tar -x -C build/github/branches/main
+            mkdir -p build/github/branches/main/state/benchmarks
+            cp build/state/benchmarks/latest.json build/github/branches/main/state/benchmarks/latest.json
+          fi
+      - name: Verify the trusted source revision is still current
+        run: |
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+      - name: Synchronize DevForum topic and cached artwork
+        env:
+          DEVFORUM_MODE: ${{ github.event_name == 'push' && 'sync' || 'post' }}
+          DEVFORUM_APPROVAL: ${{ inputs.approved_draft }}
+          DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
+          DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/publish/run.luau
+      - name: Preserve state and remove migrated paths
+        run: |
+          node build/ci-packages/packages/state/state.cjs preserve build/state build/github/branches/main/state
+          rm -rf build/github/branches/main/.ci-state build/github/branches/main/content/readme/devforum.json build/github/branches/main/content/readme/devforum-receipts build/github/branches/main/benchmarks/measurement.json
+          rm -rf build/github/branches/main/.git
+      - uses: Kooraseru-Hub/CI-Packages/packages/repository/branches@41ff5a092a080c3121fe6f6e66ea529534963544
+        with:
+          directory: build/github/branches
+          repository: ${{ github.repository }}
+          default-branch: ${{ github.event.repository.default_branch }}
+          expected-heads: '{"main":"${{ steps.prior.outputs.head }}"}'
+          confirm: 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
