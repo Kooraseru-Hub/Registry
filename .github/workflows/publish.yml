@@ -61,8 +61,8 @@ jobs:
             echo "Roblox publishing is not configured; skipping"
             exit 0
           fi
-          echo "asset-id=$(jq -er .assetId \"$config\")" >> "$GITHUB_OUTPUT"
-          echo "asset-name=$(jq -er .name \"$config\")" >> "$GITHUB_OUTPUT"
+          echo "asset-id=$(jq -er .assetId "$config")" >> "$GITHUB_OUTPUT"
+          echo "asset-name=$(jq -er .name "$config")" >> "$GITHUB_OUTPUT"
           echo 'publish=true' >> "$GITHUB_OUTPUT"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             if [ -z "$PREVIOUS" ] || ! git cat-file -e "$PREVIOUS^{commit}" 2>/dev/null; then
