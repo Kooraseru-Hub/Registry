@@ -1,0 +1,89 @@
+name: Validation stage
+on:
+  workflow_call:
+permissions:
+  contents: read
+jobs:
+  configuration:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 41ff5a092a080c3121fe6f6e66ea529534963544
+          path: build/ci-packages
+          persist-credentials: false
+      - run: node dependencies/packages/core/dependencyLoader/index.ts
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
+      - name: Validate publication configuration and schemas
+        run: |
+          node .github/components/quality/setup/publicationConfig.cjs
+          node --test .github/components/quality/setup/publicationConfig.test.cjs
+      - name: Verify workflow dependency lock
+        run: node dependencies/packages/core/dependencyLoader/index.ts --exec tools.actionsLock --verify-local
+      - name: Independent tooling tests
+        run: |
+          node --test dependencies/packages/core/dependencyLoader/*.test.ts
+          node --test dependencies/packages/editor/editorIntegration/*.test.cjs dependencies/packages/editor/mcpServer/*.test.cjs
+          node --test dependencies/packages/checks/ruleLinter/policy.test.cjs
+          node --test .github/components/quality/setup/readiness.test.cjs .github/components/quality/code-review/review.test.cjs .github/components/quality/rules-audit/audit.test.cjs
+          node --test tests/ci/shared-credentials.test.cjs .github/components/quality/code-review/summary.test.cjs .github/components/governance/state/*.test.cjs
+          node dependencies/packages/checks/testSuites/run.cjs
+          node tests/registry/benchmarks/cloud.cjs --check
+      - name: Repository configuration
+        run: |
+          node .github/components/quality/setup/readiness.cjs
+          dependencies/managed/bin/lute/lute run .github/components/work/maintenance.luau
+  code-review:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - run: node dependencies/packages/core/dependencyLoader/index.ts
+      - name: Code review
+        run: node .github/components/quality/code-review/review.cjs
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: code-review-findings
+          path: build/code-review
+  rules-audit:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - run: node dependencies/packages/core/dependencyLoader/index.ts
+      - name: Rules audit
+        run: node .github/components/quality/rules-audit/audit.cjs
+      - name: Print non-fixture rule findings for cleanup
+        if: ${{ !cancelled() }}
+        run: node -e 'for(const x of require("./build/rules-audit/diagnostics.json").diagnostics)if(!x.fixture)console.log(JSON.stringify(x))'
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: ${{ !cancelled() }}
+        with:
+          name: rules-audit-findings
+          path: build/rules-audit

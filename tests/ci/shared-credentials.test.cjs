@@ -40,3 +40,21 @@ test("preview deploy and retirement use shared credentials and Registry's render
  for(const name of ["build","preview"])assert.match(workflow(name),/node \.github\/components\/documentation\/pages\/build\/run\.cjs/);
  assert.doesNotMatch(workflow("ci"),/secrets\.CLOUDFLARE_PAGES_API_TOKEN/);
 });
+
+test("automatic workflow graph has only the isolated PR feedback handoff",()=>{
+ const dir=path.join(root,".github/workflows");
+ const files=fs.readdirSync(dir).filter(x=>x.endsWith(".yml"));
+ assert.deepEqual(files.filter(x=>/^  workflow_run:/m.test(workflow(x.slice(0,-4)))),["review.yml"]);
+ for(const name of ["validate","build","github","roblox","forum"]){
+  const stage=workflow(name);
+  assert.match(stage,/^  workflow_call:/m);
+  assert.doesNotMatch(stage,/^  (push|pull_request|pull_request_target|workflow_run|release|workflow_dispatch):/m);
+ }
+ for(const name of ["validate","build"])assert.doesNotMatch(workflow(name),/secrets\.(APP_PRIVATE_KEY|ROBLOX_API_KEY|DEVFORUM_USER_API_KEY|CLOUDFLARE_PAGES_API_TOKEN)/);
+ assert.match(workflow("close"),/pull_request_target:\n    types: \[closed\]/);
+ assert.match(workflow("close"),/ref: \$\{\{ github\.sha \}\}/);
+ assert.doesNotMatch(workflow("close"),/ref: \$\{\{ github\.event\.pull_request\.head/);
+ assert.doesNotMatch(workflow("devforum"),/^  (push|pull_request):/m);
+ assert.match(workflow("roblox"),/experience-link:\n    needs: \[experience, roblox-plan, roblox\]/);
+ assert.doesNotMatch(workflow("roblox").split("\n  roblox-plan:\n")[1].split("\n  roblox:\n")[0],/needs: experience/);
+});
