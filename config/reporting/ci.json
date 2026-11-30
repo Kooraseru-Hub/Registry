@@ -1,0 +1,29 @@
+{
+  "title": "CI execution report",
+  "jobs": {
+    "validate": {
+      "label": "Validation and code review",
+      "failure": "Inspect the failed validation step and push the corrected PR commit.",
+      "dependsOn": [],
+      "links": []
+    },
+    "releases": {
+      "label": "Release rehearsal",
+      "failure": "Inspect release definitions, tags and generated artifacts.",
+      "dependsOn": [],
+      "links": []
+    },
+    "documentation": {
+      "label": "Documentation build",
+      "failure": "Inspect renderer errors, authored documents and build artifacts.",
+      "dependsOn": [],
+      "links": []
+    },
+    "branches": {
+      "label": "Branch and DevForum rehearsal",
+      "failure": "Inspect generated branch files, state and draft rendering; no live publication required.",
+      "dependsOn": [],
+      "links": []
+    }
+  }
+}

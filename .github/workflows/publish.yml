@@ -523,3 +523,27 @@ jobs:
     steps:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
         id: deploy
+  report:
+    name: Execution report
+    if: ${{ always() }}
+    needs: [build, shared-app, initialize-state, experience, roblox-plan, roblox, releases, release-drafts, forum-draft, branches, pages-artifact, pages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - name: Resolve resource links (read only)
+        run: node .github/components/governance/state/report-links.cjs
+      - uses: Kooraseru-Hub/CI-Packages/packages/reporting@f9d902fd8274056a7802544b046723aa914a8bfc
+        with:
+          results: ${{ toJSON(needs) }}
+          config: build/publication-report.json
+        env:
+          GH_TOKEN: ${{ github.token }}
