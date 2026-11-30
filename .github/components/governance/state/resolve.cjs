@@ -2,6 +2,7 @@
 const fs=require("node:fs"), path=require("node:path");
 const {execFileSync}=require("node:child_process");
 const root=path.resolve(__dirname,"../../../..");
+const {filesystem,model:readModel}=require("./roblox-config.cjs");
 const read=file=>JSON.parse(fs.readFileSync(file,"utf8"));
 const write=(file,data)=>{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(data,null,2)+"\n",{flag:"wx"});};
 const id=value=>typeof value==="string"&&/^[1-9]\d{0,19}$/.test(value)&&BigInt(value)<=BigInt(Number.MAX_SAFE_INTEGER);
@@ -32,7 +33,7 @@ function resolve({directory=path.join(root,"build/state"), configRoot=root, outp
      !forumId(forum.destination?.topicId)||!forumId(forum.destination?.postId)||
      !forum.uploads||typeof forum.uploads!=="object"||!Object.values(forum.uploads).every(v=>typeof v==="string"&&/^upload:\/\/[A-Za-z0-9]+\.png$/.test(v))||
      !/^[a-f0-9]{40}$/.test(measurement.commit||"")||!["started","version","runtime"].every(k=>typeof measurement[k]==="string"))throw Error("Invalid repository state");
-  const model=read(path.join(configRoot,"config/publishing/roblox/registry.json"));
+  const model=readModel(filesystem(configRoot),"registry");
   const topic=read(path.join(configRoot,"config/publishing/devforum/main.json"));
   if(Object.hasOwn(model,"assetId")||["destination","delivery","adopt"].some(k=>Object.hasOwn(topic,k)))throw Error("Runtime state must not be authored in config");
   const {tryExperience,...authoredModel}=model;

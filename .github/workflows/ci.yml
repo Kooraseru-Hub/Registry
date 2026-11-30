@@ -92,9 +92,9 @@ jobs:
         run: node .github/components/governance/state/resolve.cjs
       - name: Rehearse Roblox model publication
         run: |
-          test "$(jq -er .source config/publishing/roblox/registry.json)" = "source/Registry.luau"
-          test "$(jq -er .name config/publishing/roblox/registry.json)" = "Registry"
-          node build/ci-packages/packages/roblox/publish.cjs build/artifacts/source/Registry.rbxm "$(jq -er .assetId build/resolved/roblox/registry.json)" "$(jq -er .name config/publishing/roblox/registry.json)" build/roblox/rehearsal.json rehearse
+          test "$(jq -er .source build/resolved/roblox/registry.json)" = "source/Registry.luau"
+          test "$(jq -er .name build/resolved/roblox/registry.json)" = "Registry"
+          node build/ci-packages/packages/roblox/publish.cjs build/artifacts/source/Registry.rbxm "$(jq -er .assetId build/resolved/roblox/registry.json)" "$(jq -er .name build/resolved/roblox/registry.json)" build/roblox/rehearsal.json rehearse
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: roblox-model
