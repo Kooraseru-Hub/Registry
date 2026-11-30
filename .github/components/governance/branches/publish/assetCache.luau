@@ -28,4 +28,13 @@ function AssetCache.Upload(blob: string, previous: unknown, url: unknown): strin
 	return url
 end
 
+--- Separate new public badge bytes from private composer uploads at the legacy zoom.
+--- Retain a previously published zoom for verified existing assets.
+function AssetCache.PublicBadgeZoom(base: number, previous: unknown, accessible: boolean): number
+	if previous == base or previous == base + 1 then
+		return if accessible then previous :: number else base + 1
+	end
+	return base + 1
+end
+
 return table.freeze(AssetCache)

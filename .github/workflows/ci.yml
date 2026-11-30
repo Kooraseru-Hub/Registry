@@ -23,7 +23,7 @@ jobs:
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -40,7 +40,7 @@ jobs:
           node --test dependencies/packages/editor/editorIntegration/*.test.cjs dependencies/packages/editor/mcpServer/*.test.cjs
           node --test dependencies/packages/checks/ruleLinter/policy.test.cjs
           node --test .github/components/quality/setup/readiness.test.cjs .github/components/quality/code-review/review.test.cjs .github/components/quality/rules-audit/audit.test.cjs
-          node --test tests/ci/shared-credentials.test.cjs .github/components/quality/code-review/summary.test.cjs .github/components/governance/state/resolve.test.cjs
+          node --test tests/ci/shared-credentials.test.cjs .github/components/quality/code-review/summary.test.cjs .github/components/governance/state/*.test.cjs
           node dependencies/packages/checks/testSuites/run.cjs
           node tests/registry/benchmarks/cloud.cjs --check
       - name: Repository configuration
@@ -85,7 +85,7 @@ jobs:
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
       - name: Build current model and archive
         run: bash .github/components/source/build/archive.sh
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -173,7 +173,7 @@ jobs:
         with:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -214,6 +214,9 @@ jobs:
         run: |
           git -C build/github/branches/main init --quiet
           git -C build/github/branches/main fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
+      - name: Inspect public DevForum image storage
+        if: steps.topic.outputs.changed == 'true'
+        run: node .github/components/governance/state/inspect-forum-images.cjs
       - name: Prepare topic draft without forum credentials
         if: steps.topic.outputs.changed == 'true'
         env:

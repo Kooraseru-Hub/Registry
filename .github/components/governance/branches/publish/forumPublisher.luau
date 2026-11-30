@@ -11,7 +11,7 @@ const ForumReadme = require("@components/governance/branches/build/forumReadme")
 const SvgAssets = require("@components/governance/branches/build/svgAssets")
 
 const Publisher = {}
-const MANIFEST = ".ci-state/devforum/main.json"
+const MANIFEST = "state/devforum/main.json"
 const CONFIG = "build/resolved/devforum/main.json"
 const PNG_ROOT = "content/images/devforum"
 const RENDERER = "dependencies/managed/bin/resvg/resvg"
@@ -35,7 +35,7 @@ end
 
 --- Read the previous upload snapshot if it exists.
 local function previousManifest(_directory: string): { [string]: unknown }?
-	const data = Fs.readFileToString("build/ci-state/devforum/main.json")
+	const data = Fs.readFileToString("build/state/devforum/main.json")
 
 	return if data then Json.record(Json.decode(data)) else nil
 end
@@ -192,6 +192,16 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 		assert(name:match("^[a-z%-]+$"), "Invalid asset name")
 		const path = `{PNG_ROOT}/{name}.png`
 		const png = `{directory}/{path}`
+		const prior = oldPngs[name]
+		const priorEntry = if type(prior) == "table" then Json.record(prior) else nil
+		const badgeScale = if scale and not font then scale else nil
+
+		if badgeScale then
+			const reference = uploads[name]
+			const accessible = type(reference) == "string" and validUploads[reference] == true
+			const previousScale = if priorEntry then priorEntry.scale or badgeScale else nil
+			scale = AssetCache.PublicBadgeZoom(badgeScale, previousScale, accessible)
+		end
 
 		-- Always generate the actual bytes to be compared, independently of input identity.
 		if Fs.exists(png) then
@@ -205,9 +215,15 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 			Fs.copy(source, png)
 		end
 
+		-- Changed legacy badge bytes must also use the public rendering variant.
+		if badgeScale and scale == badgeScale and priorEntry and fingerprint(png) ~= priorEntry.blob then
+			scale = badgeScale + 1
+			Fs.remove(png)
+			SvgAssets.Rasterize(RENDERER, source, png, scale, font)
+		end
+
 		-- Compare the staged PNG fingerprint with the last verified publication.
 		const blob = fingerprint(png)
-		const prior = oldPngs[name]
 		const published = if hasParent then previousBlob(directory, path) else nil
 		local existing: string? = nil
 
@@ -252,7 +268,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 			claimedUploads[existing] = true
 		end
 
-		pngs[name] = { path = path, blob = blob }
+		pngs[name] = { path = path, blob = blob, scale = scale }
 
 		-- Reuse the verified reference without uploading another copy.
 		if existing then
@@ -299,11 +315,11 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 
 	-- Stage the banner alongside the fingerprinted badge inventory.
 	refresh("banner", "content/images/banner.png", nil)
-	const metadata = `{directory}/.ci-state/benchmarks/latest.json`
+	const metadata = `{directory}/state/benchmarks/latest.json`
 
 	-- Reuse the last complete benchmark snapshot when this request did not measure.
 	if not Fs.exists(metadata) and hasParent then
-		const prior = Fs.readFileToString("build/ci-state/benchmarks/latest.json")
+		const prior = Fs.readFileToString("build/state/benchmarks/latest.json")
 
 		if prior then
 			Fs.createDirectory(`{directory}/benchmarks`, { makeParents = true })
@@ -317,7 +333,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 				Fs.writeStringToFile(`{directory}/{path}`, SvgAssets.Sanitize(svg))
 			end
 
-			Fs.createDirectory(`{directory}/.ci-state/benchmarks`, { makeParents = true })
+			Fs.createDirectory(`{directory}/state/benchmarks`, { makeParents = true })
 			Fs.writeStringToFile(metadata, prior)
 			SvgAssets.StageCharts(`{directory}/benchmarks`, `{directory}/benchmarks/devforum`)
 			const readme = `{directory}/README.md`
@@ -379,7 +395,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 	record.render = nil
 	record.charts = nil
 	record.schemaVersion = 1
-	Fs.createDirectory(`{directory}/.ci-state/devforum`, { makeParents = true })
+	Fs.createDirectory(`{directory}/state/devforum`, { makeParents = true })
 	const readme = `{directory}/README.devforum.md`
 	const draft = ForumReadme.Render(record, directory)
 	const revision = assert(Process.env.GITHUB_SHA, "Missing draft source revision")

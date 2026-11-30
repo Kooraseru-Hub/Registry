@@ -15,5 +15,10 @@
         "uri": "https://devforum.roblox.com/t/4313867"
       }
     }
+  },
+  "tryExperience": {
+    "mode": "custom",
+    "place": "testing",
+    "visibility": "public"
   }
 }
