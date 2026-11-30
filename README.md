@@ -58,3 +58,7 @@ Registry documentation includes a guide homepage, native API index and version-s
 ### Shared organization credentials
 
 The benchmark and asset publication workflows use the organization Actions secret `ROBLOX_API_KEY`, injected only into the respective credential-bearing steps. The internal benchmark and publisher environment variable names remain unchanged. DevForum uses `DEVFORUM_USER_API_KEY` and `DEVFORUM_USER_API_CLIENT_ID`. Existing environment-level credentials with the same names take precedence; retire those only after confirming the organization credential works. Benchmark universe and place IDs remain project-specific settings.
+
+### Organization App authentication
+
+Trusted inline review jobs use the pinned official `actions/create-github-app-token` action with organization variable `APP_ID` and secret `APP_PRIVATE_KEY`. The installation token is restricted to the current repository, with Actions read, Contents read and Pull requests write, and revoked automatically after the job. Legacy review threads remain recognized. Successful default-branch Publish runs trigger a separate read-only installation check; the ordinary PR build receives no App credentials. Release, DevForum, and Roblox publication policies are unchanged.
