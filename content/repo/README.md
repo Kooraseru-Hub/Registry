@@ -90,7 +90,7 @@ To reproduce, check out the revision of interest and run **Registry: Benchmark a
 
 <div align="center">
   <!-- Creator Store -->
-  <a href="https://create.roblox.com/store/asset/83203149398671/Registry"><img alt="Creator Store" src="{{readme.image.creator-store}}"></a>
+  <a href="https://create.roblox.com/store/asset/83203149398671/Registry"><img alt="Creator Store" src="{{readme.image.creatorstore}}"></a>
   <!-- Documentation -->
   <a href="https://kooraseru-hub.github.io/Registry/"><img alt="Documentation" src="{{readme.image.documentation}}"></a>
   <!-- Benchmark -->

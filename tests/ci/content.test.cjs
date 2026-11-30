@@ -100,7 +100,7 @@ test("Repository README and DevForum topic are independently authored with share
   assert.match(body, /Registry\.rbxm/);
   assert.match(body, /ReplicatedFirst/);
   const assets = JSON.parse(fs.readFileSync(path.join(root, "content/images/badges/sources.json"), "utf8"));
-  assert.equal(Object.keys(assets).length, 8);
+  assert.deepEqual(Object.keys(assets).sort(), ["benchmark", "contribute", "creatorstore", "documentation", "forks", "license", "patriots", "sponsor", "stars"]);
   assert.match(assets.stars, /badge\/validate%20my%20ego\.svg/);
   assert.match(assets.forks, /badge\/steal%20mah%20source%20code\.svg/);
   for (const name of ["banner", ...Object.keys(assets)]) assert.equal(github.split("{{readme.image." + name + "}}").length, 2);
@@ -250,7 +250,7 @@ test("the real Luau forum renderer applies compact badge and carousel sizes", t 
   const renderer = path.join(root, "dependencies/managed/bin/resvg", process.platform === "win32" ? "resvg.exe" : "resvg");
   const pngRoot = path.join(temporary, "content/images/devforum");
   fs.mkdirSync(pngRoot, { recursive: true });
-  const widths = { sponsor: 570, stars: 456, forks: 594, patriots: 1380, documentation: 1341, benchmark: 525, contribute: 426, license: 513 };
+  const widths = { sponsor: 570, stars: 456, forks: 594, patriots: 1380, documentation: 1341, benchmark: 525, contribute: 426, license: 513, creatorstore: 480 };
   for (const [name, width] of Object.entries(widths)) {
     const source = path.join(temporary, name + ".svg");
     fs.writeFileSync(source, '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="96"><rect width="' + width + '" height="96" fill="red"/></svg>');
@@ -267,6 +267,7 @@ test("the real Luau forum renderer applies compact badge and carousel sizes", t 
     'local root=' + JSON.stringify(fixture),
     'local r=F.Read()',
     'r.uploads.patriots="upload://TestPatriots.png"',
+    'r.uploads.creatorstore="upload://TestCreatorStore.png"',
     'assert(T.PngWidth(root .. "/content/images/devforum/sponsor.png", 24) == 143)',
     'assert(not pcall(T.PngWidth, root .. "/invalid.png", 24))',
     'print(F.Render(r, root))'
@@ -274,12 +275,12 @@ test("the real Luau forum renderer applies compact badge and carousel sizes", t 
   const result = spawnSync(lute, ["run", script], { cwd: root, encoding: "utf8", timeout: 20000, windowsHide: true });
   assert.ifError(result.error);
   assert.equal(result.status, 0, result.stdout + result.stderr);
-  assert.equal((result.stdout.match(/height="24"/g) || []).length, 8);
+  assert.equal((result.stdout.match(/height="24"/g) || []).length, Object.keys(widths).length);
   assert.equal((result.stdout.match(/\|690x690\]\(upload:\/\//g) || []).length, 4);
   assert.match(result.stdout, /this project has been fact checked by TRUE robloxian patriots/);
-  assert.equal((result.stdout.match(/width="\d+" height="24"/g) || []).length, 8);
+  assert.equal((result.stdout.match(/width="\d+" height="24"/g) || []).length, Object.keys(widths).length);
   for (const [name, width] of Object.entries(widths)) {
-    const url = name === "patriots" ? "upload://TestPatriots.png" : JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/main.seed.json"), "utf8")).uploads[name];
+    const url = name === "patriots" ? "upload://TestPatriots.png" : name === "creatorstore" ? "upload://TestCreatorStore.png" : JSON.parse(fs.readFileSync(path.join(root, "config/publishing/devforum/main.seed.json"), "utf8")).uploads[name];
     assert.ok(result.stdout.includes('width="' + Math.round(width * 24 / 96) + '" height="24" src="' + url + '"'), name);
   }
   assert.doesNotMatch(result.stdout, /shieldcn\.dev|href="(?!https?:|#)/);
