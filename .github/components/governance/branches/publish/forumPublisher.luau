@@ -11,7 +11,7 @@ const ForumReadme = require("@components/governance/branches/build/forumReadme")
 const SvgAssets = require("@components/governance/branches/build/svgAssets")
 
 const Publisher = {}
-const MANIFEST = ".ci-state/devforum/main.json"
+const MANIFEST = "state/devforum/main.json"
 const CONFIG = "build/resolved/devforum/main.json"
 const PNG_ROOT = "content/images/devforum"
 const RENDERER = "dependencies/managed/bin/resvg/resvg"
@@ -35,7 +35,7 @@ end
 
 --- Read the previous upload snapshot if it exists.
 local function previousManifest(_directory: string): { [string]: unknown }?
-	const data = Fs.readFileToString("build/ci-state/devforum/main.json")
+	const data = Fs.readFileToString("build/state/devforum/main.json")
 
 	return if data then Json.record(Json.decode(data)) else nil
 end
@@ -315,11 +315,11 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 
 	-- Stage the banner alongside the fingerprinted badge inventory.
 	refresh("banner", "content/images/banner.png", nil)
-	const metadata = `{directory}/.ci-state/benchmarks/latest.json`
+	const metadata = `{directory}/state/benchmarks/latest.json`
 
 	-- Reuse the last complete benchmark snapshot when this request did not measure.
 	if not Fs.exists(metadata) and hasParent then
-		const prior = Fs.readFileToString("build/ci-state/benchmarks/latest.json")
+		const prior = Fs.readFileToString("build/state/benchmarks/latest.json")
 
 		if prior then
 			Fs.createDirectory(`{directory}/benchmarks`, { makeParents = true })
@@ -333,7 +333,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 				Fs.writeStringToFile(`{directory}/{path}`, SvgAssets.Sanitize(svg))
 			end
 
-			Fs.createDirectory(`{directory}/.ci-state/benchmarks`, { makeParents = true })
+			Fs.createDirectory(`{directory}/state/benchmarks`, { makeParents = true })
 			Fs.writeStringToFile(metadata, prior)
 			SvgAssets.StageCharts(`{directory}/benchmarks`, `{directory}/benchmarks/devforum`)
 			const readme = `{directory}/README.md`
@@ -395,7 +395,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 	record.render = nil
 	record.charts = nil
 	record.schemaVersion = 1
-	Fs.createDirectory(`{directory}/.ci-state/devforum`, { makeParents = true })
+	Fs.createDirectory(`{directory}/state/devforum`, { makeParents = true })
 	const readme = `{directory}/README.devforum.md`
 	const draft = ForumReadme.Render(record, directory)
 	const revision = assert(Process.env.GITHUB_SHA, "Missing draft source revision")

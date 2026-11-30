@@ -53,7 +53,7 @@ try {
         version,
         commit,
     };
-    const state = path.join(path.dirname(readme), ".ci-state", "benchmarks");
+    const state = path.join(path.dirname(readme), "state", "benchmarks");
     const history = path.join(state, "history", run + "-" + attempt);
     fs.mkdirSync(history, {recursive:true});
     fs.writeFileSync(path.join(state, "latest.json"), JSON.stringify(metadata, null, 2) + "\n");

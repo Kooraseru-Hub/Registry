@@ -95,6 +95,22 @@
           }
         }
       }
+    },
+    "tryExperience": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "mode",
+        "place"
+      ],
+      "properties": {
+        "mode": {
+          "const": "custom"
+        },
+        "place": {
+          "const": "testing"
+        }
+      }
     }
   },
   "required": [

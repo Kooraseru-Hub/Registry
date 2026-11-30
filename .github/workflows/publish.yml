@@ -49,7 +49,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve and validate state
@@ -58,15 +58,16 @@ jobs:
         id: adoption
         run: |
           set -euo pipefail
-          if [ ! -f build/ci-state.adoption ]; then
+          if [ ! -f build/state.adoption ] && [ ! -f build/state.rename ]; then
             echo 'Repository state already initialized'
             exit 0
           fi
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
-          head="$(cat build/ci-state.head)"
+          head="$(cat build/state.head)"
           mkdir -p build/state-initialization/main
           git archive "$head" | tar -x -C build/state-initialization/main
-          cp -a build/ci-state build/state-initialization/main/.ci-state
+          rm -rf build/state-initialization/main/.ci-state
+          cp -a build/state build/state-initialization/main/state
           printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
           echo 'required=true' >> "$GITHUB_OUTPUT"
       - uses: Kooraseru-Hub/CI-Packages/packages/repository/branches@41ff5a092a080c3121fe6f6e66ea529534963544
@@ -96,7 +97,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -155,7 +156,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 96130e5b3f36bc7e329b7b36d50d86da12d91b91
+          ref: 286672e5036e7d7bc600200dd2ba2a7bfe323599
           path: build/ci-packages
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
@@ -169,7 +170,7 @@ jobs:
           git fetch --quiet --no-tags origin "refs/heads/$GITHUB_REF_NAME"
           git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- source/ .github/components/source/build/archive.sh config/publishing/roblox/registry.json
           if [ "$PUBLISH_MODEL" = true ]; then test "$GITHUB_RUN_ATTEMPT" = 1; fi
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -246,7 +247,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -291,7 +292,7 @@ jobs:
         with:
           name: generated-branches
           path: build/github/branches
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -350,7 +351,7 @@ jobs:
         with:
           name: generated-branches
           path: build/github/branches
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -369,13 +370,13 @@ jobs:
           git -C build/github/branches/main fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
           head=$(git -C build/github/branches/main rev-parse FETCH_HEAD)
           printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
-          test "$head" = "$(cat build/ci-state.head)"
+          test "$head" = "$(cat build/state.head)"
           # Topic synchronization must not publish unrelated repository changes.
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             find build/github/branches/main -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
             git -C build/github/branches/main archive FETCH_HEAD | tar -x -C build/github/branches/main
-            mkdir -p build/github/branches/main/.ci-state/benchmarks
-            cp build/ci-state/benchmarks/latest.json build/github/branches/main/.ci-state/benchmarks/latest.json
+            mkdir -p build/github/branches/main/state/benchmarks
+            cp build/state/benchmarks/latest.json build/github/branches/main/state/benchmarks/latest.json
           fi
       - name: Verify the trusted source revision is still current
         run: |
@@ -390,8 +391,8 @@ jobs:
         run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/publish/run.luau
       - name: Preserve state and remove migrated paths
         run: |
-          node build/ci-packages/packages/state/state.cjs preserve build/ci-state build/github/branches/main/.ci-state
-          rm -rf build/github/branches/main/content/readme/devforum.json build/github/branches/main/content/readme/devforum-receipts build/github/branches/main/benchmarks/measurement.json
+          node build/ci-packages/packages/state/state.cjs preserve build/state build/github/branches/main/state
+          rm -rf build/github/branches/main/.ci-state build/github/branches/main/content/readme/devforum.json build/github/branches/main/content/readme/devforum-receipts build/github/branches/main/benchmarks/measurement.json
           rm -rf build/github/branches/main/.git
       - uses: Kooraseru-Hub/CI-Packages/packages/repository/branches@41ff5a092a080c3121fe6f6e66ea529534963544
         with:

@@ -6,7 +6,7 @@ const read=file=>JSON.parse(fs.readFileSync(file,"utf8"));
 const write=(file,data)=>{fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,JSON.stringify(data,null,2)+"\n",{flag:"wx"});};
 const id=value=>typeof value==="string"&&/^[1-9]\d{0,19}$/.test(value)&&BigInt(value)<=BigInt(Number.MAX_SAFE_INTEGER);
 const forumId=value=>Number.isSafeInteger(value)&&value>0;
-function resolve({directory=path.join(root,"build/ci-state"), configRoot=root, output=path.join(root,"build/resolved"), legacy}={}) {
+function resolve({directory=path.join(root,"build/state"), configRoot=root, output=path.join(root,"build/resolved"), legacy}={}) {
   const files={asset:"roblox/assets/registry.json",testing:"roblox/testing.json",forum:"devforum/main.json",measurement:"benchmarks/latest.json"};
   const file=k=>path.join(directory,files[k]);
   let adopted=false;
@@ -35,8 +35,10 @@ function resolve({directory=path.join(root,"build/ci-state"), configRoot=root, o
   const model=read(path.join(configRoot,"config/publishing/roblox/registry.json"));
   const topic=read(path.join(configRoot,"config/publishing/devforum/main.json"));
   if(Object.hasOwn(model,"assetId")||["destination","delivery","adopt"].some(k=>Object.hasOwn(topic,k)))throw Error("Runtime state must not be authored in config");
-  write(path.join(output,"roblox/registry.json"),{...model,assetId:asset.assetId});
-  write(path.join(output,"devforum/main.json"),{...topic,destination:forum.destination,delivery:{receiptBranch:"main",receiptDirectory:".ci-state/devforum/releases"}});
+  const {tryExperience,...authoredModel}=model;
+  if(tryExperience && (tryExperience.mode!=="custom"||tryExperience.place!=="testing"))throw Error("Unknown experience reference");
+  write(path.join(output,"roblox/registry.json"),{...authoredModel,assetId:asset.assetId,...(tryExperience?{tryPlaceId:testing.placeId}:{})});
+  write(path.join(output,"devforum/main.json"),{...topic,destination:forum.destination,delivery:{receiptBranch:"main",receiptDirectory:"state/devforum/releases"}});
   return {adopted,testing};
 }
 function gitLegacy(ref,cwd=root) {
@@ -46,7 +48,7 @@ function gitLegacy(ref,cwd=root) {
 }
 if(require.main===module){
   try {
-    const directory=path.join(root,"build/ci-state");
+    const directory=path.join(root,"build/state");
     if(process.argv[2]==="testing"){
       const data=read(path.join(directory,"roblox/testing.json"));
       if(![data.universeId,data.placeId].every(id)||!process.env.GITHUB_OUTPUT)throw Error("Invalid test state or missing output");
@@ -55,6 +57,8 @@ if(require.main===module){
       const head=fs.readFileSync(directory+".head","utf8").trim();
       const {adopted}=resolve({directory,legacy:gitLegacy(head)});
       if(adopted)fs.writeFileSync(directory+".adoption",head+"\n",{flag:"wx"});
+      const legacyRoot=execFileSync("git",["ls-tree","--name-only",head,"--",".ci-state"],{cwd:root,encoding:"utf8"}).trim();
+      if(legacyRoot===".ci-state")fs.writeFileSync(directory+".rename",head+"\n",{flag:"wx"});
       console.log(adopted?"Rehearsed one-time state adoption":"Validated committed state");
     }
   }catch(error){console.error(error.message);process.exitCode=1;}

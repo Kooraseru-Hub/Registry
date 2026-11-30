@@ -39,7 +39,7 @@ jobs:
         with:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -83,7 +83,7 @@ jobs:
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
       - name: Verify accepted source revision
         run: test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
@@ -113,13 +113,13 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: Require committed state before live delivery
-        run: test ! -f build/ci-state.adoption
+        run: test ! -f build/state.adoption && test ! -f build/state.rename
       - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@5a7b17c6ac3f49990ffa4851ef65a12807210f43
         with:
           repository: ${{ github.repository }}

@@ -20,7 +20,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@286672e5036e7d7bc600200dd2ba2a7bfe323599
         with:
           repository: ${{ github.repository }}
       - name: Resolve publication state
