@@ -34,6 +34,9 @@ concurrency:
 jobs:
   build:
     uses: ./.github/workflows/ci.yml
+    permissions:
+      contents: read
+      actions: read
   shared-app:
     name: Verify shared credentials
     needs: build
@@ -541,7 +544,7 @@ jobs:
           node-version: '24'
       - name: Resolve resource links (read only)
         run: node .github/components/governance/state/report-links.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/reporting@f9d902fd8274056a7802544b046723aa914a8bfc
+      - uses: Kooraseru-Hub/CI-Packages/packages/reporting@149cd7f2159634802ea1ad2f57624c4d36c86978
         with:
           results: ${{ toJSON(needs) }}
           config: build/publication-report.json

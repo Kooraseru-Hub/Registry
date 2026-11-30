@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs");
 const {execFileSync}=require("node:child_process");
-const config=JSON.parse(fs.readFileSync("config/reporting/publish.json","utf8"));
+const config=JSON.parse(fs.readFileSync("config/reports/publish.json","utf8"));
 const git=args=>execFileSync("git",args,{encoding:"utf8",timeout:15000,stdio:["ignore","pipe","pipe"]});
 const read=(head,file)=>JSON.parse(git(["show",head+":state/"+file]));
 const id=value=>/^[1-9]\d{0,19}$/.test(String(value??""));

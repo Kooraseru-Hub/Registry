@@ -15,7 +15,7 @@ workflows:
         - 'kooraseru-hub/ci-packages@1339cccda7451615ea5309a55995611068b9364f'
         - 'kooraseru-hub/ci-packages@41ff5a092a080c3121fe6f6e66ea529534963544'
         - 'kooraseru-hub/ci-packages@74aa95a05a1be7688371e137e98d7420bce6f321'
-        - 'kooraseru-hub/ci-packages@f9d902fd8274056a7802544b046723aa914a8bfc'
+        - 'kooraseru-hub/ci-packages@149cd7f2159634802ea1ad2f57624c4d36c86978'
     '.github/workflows/close.yml': []
     '.github/workflows/devforum.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -46,7 +46,7 @@ workflows:
         - 'kooraseru-hub/ci-packages@41ff5a092a080c3121fe6f6e66ea529534963544'
         - 'kooraseru-hub/ci-packages@25fb03feb677e0039d95e93d54b318a6e7d04feb'
         - 'kooraseru-hub/ci-packages@74aa95a05a1be7688371e137e98d7420bce6f321'
-        - 'kooraseru-hub/ci-packages@f9d902fd8274056a7802544b046723aa914a8bfc'
+        - 'kooraseru-hub/ci-packages@149cd7f2159634802ea1ad2f57624c4d36c86978'
     '.github/workflows/retire.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
@@ -125,8 +125,8 @@ dependencies:
         commit: 'sha1-5a7b17c6ac3f49990ffa4851ef65a12807210f43'
         owner_id: 255195713
         repo_id: 1458028693
-    'kooraseru-hub/ci-packages@f9d902fd8274056a7802544b046723aa914a8bfc':
+    'kooraseru-hub/ci-packages@149cd7f2159634802ea1ad2f57624c4d36c86978':
         ref: 'main'
-        commit: 'sha1-f9d902fd8274056a7802544b046723aa914a8bfc'
+        commit: 'sha1-149cd7f2159634802ea1ad2f57624c4d36c86978'
         owner_id: 255195713
         repo_id: 1458028693
