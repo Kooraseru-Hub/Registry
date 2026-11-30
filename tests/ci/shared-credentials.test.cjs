@@ -7,8 +7,12 @@ test("Registry uses organization Roblox key without changing the internal proces
  assert.match(workflow("publish"),/ROBLOX_ASSET_API_KEY: \$\{\{ secrets\.ROBLOX_API_KEY \}\}/);
 });
 test("App authentication is restricted to trusted follow-up jobs",()=>{
- const review=workflow("review"),job=review.split("\n  shared-app:\n")[1].split("\n  resolve:\n")[0];
- for(const c of ["workflow_run.name == 'Publish'","workflow_run.event == 'push'","workflow_run.conclusion == 'success'","workflow_run.head_branch == github.event.repository.default_branch","workflow_run.head_repository.full_name == github.repository"])assert.ok(job.includes(c),c);
+ const review=workflow("review"),publish=workflow("publish"),job=publish.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];
+ assert.match(review,/workflows: \[CI\]/);
+ assert.doesNotMatch(review,/workflow_run\.name == 'Publish'|\n  shared-app:/);
+ assert.match(job,/needs: build/);
+ assert.match(job,/github.event_name == 'push' && github.ref_name == github.event.repository.default_branch/);
+ assert.match(review,/workflow_run.event == 'pull_request'/);
  assert.match(job,/permission-metadata: read/);
  const source=review.split("\n  review:\n")[1].split("\n  preview:\n")[0];
  for(const j of [job,source]){

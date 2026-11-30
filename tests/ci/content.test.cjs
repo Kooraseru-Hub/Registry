@@ -237,7 +237,11 @@ test("DevForum uses compact badges and declared environment bindings", () => {
   assert.equal(manifest.badgeWidths, undefined);
   const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
   assert.ok(workflow.includes("DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}"));
-  assert.doesNotMatch(workflow, /secrets: inherit|CI_SLOT_|CLOUDFLARE_API_TOKEN/);
+  assert.doesNotMatch(workflow, /secrets: inherit|CI_SLOT_/);
+  const forum = workflow.split("\n  forum-draft:\n")[1].split("\n  pages-artifact:\n")[0];
+  assert.doesNotMatch(forum, /CLOUDFLARE_API_TOKEN|APP_PRIVATE_KEY/);
+  const verification = workflow.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];
+  assert.match(verification, /CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_PAGES_API_TOKEN \}\}/);
 });
 
 test("the real Luau forum renderer applies compact badge and carousel sizes", t => {
@@ -406,14 +410,15 @@ test("PR validation and source publication have disjoint top-level triggers", ()
   assert.doesNotMatch(publish, /^  pull_request:$/m);
   assert.ok(publish.includes("uses: ./.github/workflows/ci.yml"));
   assert.ok(ci.includes("name: devforum-topic-draft"));
-  assert.ok(review.includes("workflows: [CI, Publish]"));
+  assert.ok(review.includes("workflows: [CI]"));
+  assert.doesNotMatch(review, /workflows:.*Publish|\n  shared-app:/);
   const resolve = review.split("\n  resolve:\n")[1].split("\n  review:\n")[0];
-  const verify = review.split("\n  shared-app:\n")[1].split("\n  resolve:\n")[0];
+  const verify = publish.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];
   assert.ok(resolve.includes("workflow_run.name == 'CI'"));
   assert.ok(resolve.includes("workflow_run.event == 'pull_request'"));
-  assert.ok(verify.includes("workflow_run.name == 'Publish'"));
-  assert.ok(verify.includes("workflow_run.event == 'push'"));
-  assert.ok(verify.includes("workflow_run.head_branch == github.event.repository.default_branch"));
+  assert.ok(verify.includes("needs: build"));
+  assert.ok(verify.includes("github.event_name == 'push'"));
+  assert.ok(verify.includes("github.ref_name == github.event.repository.default_branch"));
 });
 
 
