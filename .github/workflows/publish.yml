@@ -113,7 +113,7 @@ jobs:
           test "$GITHUB_RUN_ATTEMPT" = 1
       - name: Publish model revision
         env:
-          ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_ASSET_API_KEY }}
+          ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           ASSET_ID: ${{ needs.roblox-plan.outputs.asset-id }}
           ASSET_NAME: ${{ needs.roblox-plan.outputs.asset-name }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
