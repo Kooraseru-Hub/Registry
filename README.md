@@ -70,3 +70,5 @@ Creator Store listing `83203149398671` is configured for model publication and m
 ### CI state
 
 `main:/.ci-state/` contains adopted Roblox identities, DevForum upload provenance and release receipts, and benchmark measurements/history. It is public and never contains credentials. The initial adoption is read-only until a trusted Publish run commits the generated branch. Do not delete the old environment variables until that run has succeeded. Missing or partial state fails closed; no resource is automatically created. The benchmark history contains raw logs and CSV samples for newly attached benchmark runs; historic raw measurements cannot be recovered from published charts alone.
+
+State initialization is a distinct trusted Publish job: it commits the adopted state against the observed generated-branch HEAD before any Roblox model or DevForum topic publication. Use Publish with target `state` for an explicit initialization-only operation. Existing state is validated and never overwritten by initialization. Model revision planning ignores metadata-only changes and the removal of legacy asset IDs from configuration.

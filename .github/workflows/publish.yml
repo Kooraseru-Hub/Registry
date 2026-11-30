@@ -5,7 +5,7 @@ on:
       target:
         description: Publication target (rehearse makes no external changes)
         type: choice
-        options: [rehearse, releases, branches, pages, roblox]
+        options: [rehearse, state, releases, branches, pages, roblox]
         default: rehearse
       devforum_mode:
         description: DevForum topic delivery (draft makes no external writes)
@@ -34,8 +34,53 @@ concurrency:
 jobs:
   build:
     uses: ./.github/workflows/ci.yml
-  roblox-plan:
+  initialize-state:
     needs: build
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target != 'rehearse'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve and validate state
+        run: node .github/components/governance/state/resolve.cjs
+      - name: Persist initial adoption without external publication
+        id: adoption
+        run: |
+          set -euo pipefail
+          if [ ! -f build/ci-state.adoption ]; then
+            echo 'Repository state already initialized'
+            exit 0
+          fi
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+          head="$(cat build/ci-state.head)"
+          mkdir -p build/state-initialization/main
+          git archive "$head" | tar -x -C build/state-initialization/main
+          cp -a build/ci-state build/state-initialization/main/.ci-state
+          printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
+          echo 'required=true' >> "$GITHUB_OUTPUT"
+      - uses: Kooraseru-Hub/CI-Packages/packages/repository/branches@41ff5a092a080c3121fe6f6e66ea529534963544
+        if: steps.adoption.outputs.required == 'true'
+        with:
+          directory: build/state-initialization
+          repository: ${{ github.repository }}
+          default-branch: ${{ github.event.repository.default_branch }}
+          expected-heads: '{"main":"${{ steps.adoption.outputs.head }}"}'
+          confirm: 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+  roblox-plan:
+    needs: [build, initialize-state]
     if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
     runs-on: ubuntu-latest
     outputs:
@@ -77,8 +122,9 @@ jobs:
               echo "::error::Cannot establish source changes; use explicit roblox dispatch"
               exit 1
             fi
-            if git diff --quiet "$PREVIOUS" "$GITHUB_SHA" -- source/ .github/components/source/build/archive.sh config/publishing/roblox/registry.json; then
-              echo "No model source changes"
+            changed="$(node .github/components/governance/state/model-changed.cjs "$PREVIOUS" "$GITHUB_SHA")"
+            if [ "$changed" = false ]; then
+              echo "No model source or model identity changes; reconcile metadata only"
               exit 0
             fi
           fi
@@ -128,6 +174,13 @@ jobs:
           repository: ${{ github.repository }}
       - name: Resolve publication state
         run: node .github/components/governance/state/resolve.cjs
+      - name: Verify resolved model destination matches plan
+        env:
+          ASSET_ID: ${{ needs.roblox-plan.outputs.asset-id }}
+          ASSET_NAME: ${{ needs.roblox-plan.outputs.asset-name }}
+        run: |
+          test "$(jq -er .assetId build/resolved/roblox/registry.json)" = "$ASSET_ID"
+          test "$(jq -er .name build/resolved/roblox/registry.json)" = "$ASSET_NAME"
       - name: Reconcile Creator Store metadata
         env:
           ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
@@ -267,7 +320,7 @@ jobs:
             build/github/branches/main/content/images/devforum
           if-no-files-found: error
   branches:
-    needs: build
+    needs: [build, initialize-state]
     if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches' && inputs.devforum_mode == 'post'))
     runs-on: ubuntu-latest
     timeout-minutes: 25
