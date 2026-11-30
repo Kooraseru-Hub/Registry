@@ -25,8 +25,9 @@ Registry lets scripts share a named set of values and ModuleScripts. Register en
 
 Choose one installation method:
 
-1. **Studio model (recommended):** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` ModuleScript under `ReplicatedFirst`.
-2. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a ModuleScript named `Registry` under `ReplicatedFirst`.
+1. **Creator Store:** add [Registry](https://create.roblox.com/store/asset/83203149398671/Registry) to your inventory and insert it in Studio.
+2. **Studio model:** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` ModuleScript under `ReplicatedFirst`.
+3. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a ModuleScript named `Registry` under `ReplicatedFirst`.
 
 Use `ReplicatedFirst` for early client bootstrappers, or `ReplicatedStorage` for ordinary shared code; adjust the require path accordingly. Early replication of Registry does not make its registered dependencies replicate earlier. Wait for any dependencies outside ReplicatedFirst when necessary.
 
@@ -88,6 +89,8 @@ To reproduce, check out the revision of interest and run **Registry: Benchmark a
 ## More information
 
 <div align="center">
+  <!-- Creator Store -->
+  <a href="https://create.roblox.com/store/asset/83203149398671/Registry"><img alt="Creator Store" src="{{readme.image.creatorstore}}"></a>
   <!-- Documentation -->
   <a href="https://kooraseru-hub.github.io/Registry/"><img alt="Documentation" src="{{readme.image.documentation}}"></a>
   <!-- Benchmark -->
