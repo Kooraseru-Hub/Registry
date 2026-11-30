@@ -128,7 +128,7 @@ jobs:
     needs: build
     outputs:
       tags: ${{ steps.release-publisher.outputs.published-tags }}
-    if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'releases'
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'releases'))
     runs-on: ubuntu-latest
     environment: ci-publication
     permissions:
@@ -141,6 +141,10 @@ jobs:
         with:
           name: releases
           path: build/github/releases
+      - name: Verify accepted source revision
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
       - uses: Kooraseru-Hub/CI-Packages/packages/releases/publish@41ff5a092a080c3121fe6f6e66ea529534963544
         id: release-publisher
         with:

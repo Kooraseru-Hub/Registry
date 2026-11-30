@@ -436,3 +436,19 @@ test("reference catalog corresponds to authored API records", () => {
     assert.equal(data.type,"library");
   }
 });
+
+test("accepted source pushes reconcile releases; dispatch is an explicit retry", () => {
+  const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
+  const job = workflow.split("\n  releases:\n")[1].split("\n  release-drafts:\n")[0];
+  assert.ok(job.includes("needs: build"));
+  assert.ok(job.includes("github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'releases'))"));
+  assert.ok(job.includes("environment: ci-publication"));
+  assert.ok(job.includes("Verify accepted source revision"));
+  assert.ok(job.includes("git ls-remote"));
+  assert.ok(job.includes("confirm: 'true'"));
+  assert.ok(job.includes("index: build/github/releases/index.json"));
+  const config = JSON.parse(fs.readFileSync(path.join(root, "config/publishing/releases/settings.json"), "utf8"));
+  assert.equal(config.release.on_existing, "skip");
+  const drafts = workflow.split("\n  release-drafts:\n")[1].split("\n  forum-draft:\n")[0];
+  assert.ok(drafts.includes("needs.releases.outputs.tags != '[]'"));
+});
