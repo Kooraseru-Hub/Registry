@@ -7,9 +7,9 @@ const ReadmeTemplate = require("./readmeTemplate")
 
 const ForumReadme = {}
 
---- Read the authored seed and display policy.
+--- Read the prior publication state and authored display policy.
 function ForumReadme.Read(): { [string]: unknown }
-	const record = Json.record(Json.decode(Fs.readFileToString("config/publishing/devforum/main.seed.json")))
+	const record = Json.record(Json.decode(Fs.readFileToString("build/ci-state/devforum/main.json")))
 	const config = Json.record(Json.decode(Fs.readFileToString("config/publishing/devforum/main.json")))
 	for key, value in config do
 		if key ~= "$schema" then

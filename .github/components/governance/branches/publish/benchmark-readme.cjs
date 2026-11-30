@@ -53,7 +53,12 @@ try {
         version,
         commit,
     };
-    fs.writeFileSync(path.join(directory, "measurement.json"), JSON.stringify(metadata, null, 2) + "\n");
+    const state = path.join(path.dirname(readme), ".ci-state", "benchmarks");
+    const history = path.join(state, "history", run + "-" + attempt);
+    fs.mkdirSync(history, {recursive:true});
+    fs.writeFileSync(path.join(state, "latest.json"), JSON.stringify(metadata, null, 2) + "\n");
+    fs.writeFileSync(path.join(history, "measurement.json"), JSON.stringify(metadata, null, 2) + "\n");
+    for (const name of ["matrix.log","matrix-samples.csv"]) fs.copyFileSync(path.join(temporary,name),path.join(history,name));
     const measurement = fs.readFileSync("config/branches/measurement.html", "utf8").trim()
         .replace(/{{([a-z]+)}}/g, (_, key) => {
             if (!Object.hasOwn(metadata, key)) throw new Error("Unknown measurement field: " + key);

@@ -14,31 +14,6 @@
       "type": "string",
       "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)[A-Za-z0-9_. /-]+$"
     },
-    "destination": {
-      "anyOf": [
-        {
-          "type": "object",
-          "additionalProperties": false,
-          "properties": {
-            "topicId": {
-              "type": "integer",
-              "minimum": 1
-            },
-            "postId": {
-              "type": "integer",
-              "minimum": 1
-            }
-          },
-          "required": [
-            "topicId",
-            "postId"
-          ]
-        },
-        {
-          "type": "null"
-        }
-      ]
-    },
     "charts": {
       "type": "array",
       "items": {
@@ -80,50 +55,6 @@
         "policy"
       ]
     },
-    "adopt": {
-      "type": "object",
-      "additionalProperties": {
-        "type": "object",
-        "additionalProperties": false,
-        "properties": {
-          "blob": {
-            "type": "string",
-            "pattern": "^[a-f0-9]{40}$"
-          },
-          "from": {
-            "type": "string",
-            "pattern": "^upload://[A-Za-z0-9]+\\.png$"
-          },
-          "reference": {
-            "type": "string",
-            "pattern": "^upload://[A-Za-z0-9]+\\.png$"
-          }
-        },
-        "required": [
-          "blob",
-          "from",
-          "reference"
-        ]
-      }
-    },
-    "delivery": {
-      "type": "object",
-      "additionalProperties": false,
-      "properties": {
-        "receiptBranch": {
-          "type": "string",
-          "minLength": 1
-        },
-        "receiptDirectory": {
-          "type": "string",
-          "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)[A-Za-z0-9_. /-]+$"
-        }
-      },
-      "required": [
-        "receiptBranch",
-        "receiptDirectory"
-      ]
-    },
     "announcementFiles": {
       "type": "object",
       "additionalProperties": {
@@ -134,26 +65,6 @@
   },
   "required": [
     "enabled",
-    "content",
-    "destination"
-  ],
-  "allOf": [
-    {
-      "if": {
-        "properties": {
-          "destination": {
-            "type": "object"
-          }
-        },
-        "required": [
-          "destination"
-        ]
-      },
-      "then": {
-        "required": [
-          "delivery"
-        ]
-      }
-    }
+    "content"
   ]
 }

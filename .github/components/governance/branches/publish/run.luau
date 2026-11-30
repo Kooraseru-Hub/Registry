@@ -30,7 +30,7 @@ else
 end
 
 -- The workflow fetches the previous generated main commit into FETCH_HEAD.
-if Fs.exists(`{directory}/benchmarks/measurement.json`) then
+if Fs.exists(`{directory}/.ci-state/benchmarks/latest.json`) then
 	SvgAssets.StageCharts(`{directory}/benchmarks`, `{directory}/benchmarks/devforum`)
 end
 
