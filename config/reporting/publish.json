@@ -1,0 +1,161 @@
+{
+  "title": "Publication execution report",
+  "jobs": {
+    "build": {
+      "label": "Build and validation",
+      "failure": "Inspect the failed validation, documentation, branch rehearsal or release checks. Correct the source before publishing.",
+      "dependsOn": [],
+      "links": []
+    },
+    "shared-app": {
+      "label": "Shared credentials",
+      "failure": "Check the failed credential verification step before changing credentials.",
+      "dependsOn": [
+        "build"
+      ],
+      "skip": "Only verified on trusted source pushes",
+      "links": [
+        {
+          "label": "Organization App installations",
+          "url": "https://github.com/organizations/Kooraseru-Hub/settings/installations"
+        },
+        {
+          "label": "Organization Actions secrets",
+          "url": "https://github.com/organizations/Kooraseru-Hub/settings/secrets/actions"
+        }
+      ]
+    },
+    "initialize-state": {
+      "label": "Repository state",
+      "failure": "Inspect generated main and state migration. Resolve concurrent updates or invalid state before retrying; do not recreate existing resources.",
+      "dependsOn": [
+        "build"
+      ],
+      "skip": "Read-only rehearsal",
+      "links": [
+        {
+          "label": "Generated state",
+          "url": "https://github.com/Kooraseru-Hub/Registry/tree/main/state"
+        }
+      ]
+    },
+    "experience": {
+      "label": "Roblox experience",
+      "failure": "If activation returned HTTP 403, configure the experience name, description and genre, then Audience → Content Ratings. Complete the applicable declaration accurately and check publishing eligibility. Dispatch Publish on source with target experience. For credential or metadata errors, fix the actual failed step first.",
+      "dependsOn": [
+        "build",
+        "initialize-state"
+      ],
+      "skip": "Not requested",
+      "links": [
+        {
+          "label": "Creator Dashboard",
+          "url": "https://create.roblox.com/dashboard/creations"
+        },
+        {
+          "label": "Content ratings instructions",
+          "url": "https://create.roblox.com/docs/production/promotion/content-ratings"
+        },
+        {
+          "label": "Run Publish",
+          "url": "https://github.com/Kooraseru-Hub/Registry/actions/workflows/publish.yml"
+        }
+      ]
+    },
+    "roblox-plan": {
+      "label": "Roblox publication plan",
+      "failure": "Verify model config and committed state. Inspect previous operations before another Roblox publication.",
+      "dependsOn": [
+        "build",
+        "initialize-state",
+        "experience"
+      ],
+      "skip": "Not requested",
+      "links": []
+    },
+    "roblox": {
+      "label": "Roblox model and Store metadata",
+      "failure": "Check asset moderation and the publication receipt. Reconcile any accepted operation with unknown outcome before retrying; do not upload duplicate models.",
+      "dependsOn": [
+        "build",
+        "roblox-plan"
+      ],
+      "skip": "No enabled model publication planned",
+      "links": [
+        {
+          "label": "Creator Dashboard",
+          "url": "https://create.roblox.com/dashboard/creations"
+        }
+      ]
+    },
+    "releases": {
+      "label": "GitHub releases",
+      "failure": "Inspect release verifier, tags and release assets. Correct the release definition and dispatch target releases.",
+      "dependsOn": [
+        "build"
+      ],
+      "skip": "Not requested",
+      "links": []
+    },
+    "release-drafts": {
+      "label": "Release announcement drafts",
+      "failure": "Inspect the draft artifact and release tag; correct the announcement source.",
+      "dependsOn": [
+        "releases"
+      ],
+      "skip": "No newly published release tags",
+      "links": []
+    },
+    "forum-draft": {
+      "label": "DevForum topic draft",
+      "failure": "Inspect the draft renderer and asset inventory; correct topic or image inputs and rerun branches in draft mode.",
+      "dependsOn": [
+        "build"
+      ],
+      "skip": "Only selected for manual branches/draft",
+      "links": []
+    },
+    "branches": {
+      "label": "Generated branches and DevForum",
+      "failure": "For anonymous image verification failures, inspect the existing topic and image storage while signed out. Reconcile the existing post and cache before retrying; do not blindly re-upload or post again.",
+      "dependsOn": [
+        "build",
+        "initialize-state"
+      ],
+      "skip": "Not requested or draft-only",
+      "links": [
+        {
+          "label": "DevForum",
+          "url": "https://devforum.roblox.com"
+        },
+        {
+          "label": "Generated main",
+          "url": "https://github.com/Kooraseru-Hub/Registry/tree/main"
+        }
+      ]
+    },
+    "pages-artifact": {
+      "label": "Pages artifact",
+      "failure": "Inspect the documentation artifact and correct missing or invalid files.",
+      "dependsOn": [
+        "build"
+      ],
+      "skip": "Pages not requested",
+      "links": []
+    },
+    "pages": {
+      "label": "GitHub Pages",
+      "failure": "Inspect the Pages deployment and settings, then dispatch target pages.",
+      "dependsOn": [
+        "pages-artifact"
+      ],
+      "skip": "Pages not requested",
+      "links": [
+        {
+          "label": "Pages settings",
+          "url": "https://github.com/Kooraseru-Hub/Registry/settings/pages"
+        }
+      ]
+    }
+  }
+}
