@@ -1,0 +1,8 @@
+{
+  "$schema": "../../../../../schemas/publishing/roblox-asset-settings.schema.json",
+  "enabled": true,
+  "mode": "publish",
+  "type": "Model",
+  "source": "source/Registry.luau",
+  "tryExperience": "testing"
+}

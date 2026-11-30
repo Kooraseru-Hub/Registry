@@ -263,7 +263,7 @@ jobs:
           PUBLISH_MODEL: ${{ needs.roblox-plan.outputs.model }}
         run: |
           git fetch --quiet --no-tags origin "refs/heads/$GITHUB_REF_NAME"
-          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- source/ .github/components/source/build/archive.sh config/publishing/roblox/registry.json
+          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- source/ .github/components/source/build/archive.sh config/publishing/roblox/ .github/components/governance/state/roblox-config.cjs .github/components/governance/state/resolve.cjs
           if [ "$PUBLISH_MODEL" = true ]; then test "$GITHUB_RUN_ATTEMPT" = 1; fi
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:

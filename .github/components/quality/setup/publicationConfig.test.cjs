@@ -19,3 +19,16 @@ const devforum={$schema:"../../../schemas/publishing/devforum.schema.json",enabl
 test("valid local targets do not require a remote resource",t=>{const f=fixture(t);f.write("roblox","example",roblox);f.write("devforum","main",devforum);assert.doesNotThrow(()=>validate(f.dir));});
 test("reject runtime identity and storage settings in authored config",t=>{const f=fixture(t);f.write("roblox","example",{...roblox,mode:"publish"});assert.doesNotThrow(()=>validate(f.dir));f.write("roblox","example",{...roblox,assetId:"123"});assert.throws(()=>validate(f.dir),/additional properties/);f.write("roblox","example",roblox);f.write("devforum","main",{...devforum,destination:{topicId:42,postId:7}});assert.throws(()=>validate(f.dir),/additional properties/);f.write("devforum","main",{...devforum,delivery:{receiptBranch:"main"}});assert.throws(()=>validate(f.dir),/additional properties/);});
 test("actual repository configurations satisfy their contracts",()=>assert.doesNotThrow(()=>validate()));
+
+test("resource directories validate text fields and reject runtime identity",t=>{
+ const f=fixture(t),base=path.join(f.dir,"config/publishing/roblox");
+ const asset=path.join(base,"assets/example"),exp=path.join(base,"experiences/testing");
+ fs.mkdirSync(asset,{recursive:true});fs.mkdirSync(exp,{recursive:true});
+ const write=(dir,file,data)=>fs.writeFileSync(path.join(dir,file),typeof data==="string"?data:JSON.stringify(data));
+ const settings={$schema:"../../../../../schemas/publishing/roblox-asset-settings.schema.json",enabled:true,mode:"publish",type:"Model",source:"source/Example.luau",tryExperience:"testing"};
+ write(asset,"settings.json",settings);write(asset,"name.txt","Example\n");write(asset,"description.txt","Model description\n");
+ write(exp,"settings.json",{$schema:"../../../../../schemas/publishing/roblox-experience-settings.schema.json",visibility:"public"});
+ write(exp,"name.txt","Demo\n");write(exp,"description.txt","Example\n\nDescription\n");assert.doesNotThrow(()=>validate(f.dir));
+ write(exp,"name.txt","x".repeat(51));assert.throws(()=>validate(f.dir),/Invalid experience name/);
+ write(exp,"name.txt","Demo");write(asset,"settings.json",{...settings,assetId:"123"});assert.throws(()=>validate(f.dir),/additional properties/);
+});

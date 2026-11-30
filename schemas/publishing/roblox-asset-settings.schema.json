@@ -1,0 +1,38 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "Roblox asset settings",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "$schema",
+    "enabled",
+    "mode",
+    "type",
+    "source"
+  ],
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "enabled": {
+      "type": "boolean"
+    },
+    "mode": {
+      "enum": [
+        "rehearse",
+        "publish"
+      ]
+    },
+    "type": {
+      "const": "Model"
+    },
+    "source": {
+      "type": "string",
+      "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)[A-Za-z0-9_. /-]+$"
+    },
+    "tryExperience": {
+      "type": "string",
+      "pattern": "^[a-z][a-z0-9_-]*$"
+    }
+  }
+}

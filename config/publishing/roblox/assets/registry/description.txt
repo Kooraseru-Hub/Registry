@@ -1,0 +1,1 @@
+Registry is a lightweight, type-safe module lookup system for Roblox Luau. Register named values and ModuleScripts once, then retrieve them through a shared registry. Paths are inferred from registration keys, modules load on demand, and successful exports are cached. See the GitHub repository and DevForum topic for documentation, examples, releases, and benchmarks.
