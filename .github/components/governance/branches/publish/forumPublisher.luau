@@ -192,6 +192,16 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 		assert(name:match("^[a-z%-]+$"), "Invalid asset name")
 		const path = `{PNG_ROOT}/{name}.png`
 		const png = `{directory}/{path}`
+		const prior = oldPngs[name]
+		const priorEntry = if type(prior) == "table" then Json.record(prior) else nil
+		const badgeScale = if scale and not font then scale else nil
+
+		if badgeScale then
+			const reference = uploads[name]
+			const accessible = type(reference) == "string" and validUploads[reference] == true
+			const previousScale = if priorEntry then priorEntry.scale or badgeScale else nil
+			scale = AssetCache.PublicBadgeZoom(badgeScale, previousScale, accessible)
+		end
 
 		-- Always generate the actual bytes to be compared, independently of input identity.
 		if Fs.exists(png) then
@@ -205,9 +215,15 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 			Fs.copy(source, png)
 		end
 
+		-- Changed legacy badge bytes must also use the public rendering variant.
+		if badgeScale and scale == badgeScale and priorEntry and fingerprint(png) ~= priorEntry.blob then
+			scale = badgeScale + 1
+			Fs.remove(png)
+			SvgAssets.Rasterize(RENDERER, source, png, scale, font)
+		end
+
 		-- Compare the staged PNG fingerprint with the last verified publication.
 		const blob = fingerprint(png)
-		const prior = oldPngs[name]
 		const published = if hasParent then previousBlob(directory, path) else nil
 		local existing: string? = nil
 
@@ -252,7 +268,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 			claimedUploads[existing] = true
 		end
 
-		pngs[name] = { path = path, blob = blob }
+		pngs[name] = { path = path, blob = blob, scale = scale }
 
 		-- Reuse the verified reference without uploading another copy.
 		if existing then

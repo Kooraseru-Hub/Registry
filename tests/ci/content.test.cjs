@@ -312,6 +312,11 @@ assert(C.Upload("png-blob-a", "png-blob-a", "upload://Example.png") == "upload:/
 assert(C.Upload("png-blob-a", "png-blob-b", "upload://Example.png") == nil)
 assert(C.Upload("png-blob-a", "png-blob-c", "upload://Example.png") == nil)
 assert(C.Upload("png-blob-a", "png-blob-a", "https://example.com/image.png") == nil)
+assert(C.PublicBadgeZoom(3, nil, false) == 4)
+assert(C.PublicBadgeZoom(3, 3, true) == 3)
+assert(C.PublicBadgeZoom(3, 3, false) == 4)
+assert(C.PublicBadgeZoom(3, 4, true) == 4)
+assert(C.PublicBadgeZoom(3, 4, false) == 4)
 print("cache fixtures passed")
 `);
   const result = spawnSync(lute, ["run", script], { cwd: root, encoding: "utf8", timeout: 20000, windowsHide: true });
