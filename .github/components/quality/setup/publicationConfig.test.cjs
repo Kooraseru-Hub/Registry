@@ -14,8 +14,8 @@ function fixture(t){
  fs.writeFileSync(path.join(dir,"source/Example.luau"),"return {}");
  return {dir,write(kind,id,data){fs.writeFileSync(path.join(dir,"config/publishing",kind,id+".json"),JSON.stringify(data));}};
 }
-const roblox={$schema:"../../../schemas/publishing/roblox.schema.json",enabled:true,mode:"rehearse",type:"Model",name:"Example",source:"source/Example.luau",assetId:null};
-const devforum={$schema:"../../../schemas/publishing/devforum.schema.json",enabled:false,content:"content/devforum/main",destination:null};
+const roblox={$schema:"../../../schemas/publishing/roblox.schema.json",enabled:true,mode:"rehearse",type:"Model",name:"Example",source:"source/Example.luau"};
+const devforum={$schema:"../../../schemas/publishing/devforum.schema.json",enabled:false,content:"content/devforum/main"};
 test("valid local targets do not require a remote resource",t=>{const f=fixture(t);f.write("roblox","example",roblox);f.write("devforum","main",devforum);assert.doesNotThrow(()=>validate(f.dir));});
-test("reject invalid live destination, unknown properties and duplicate assets",t=>{const f=fixture(t);f.write("roblox","example",{...roblox,mode:"publish"});assert.throws(()=>validate(f.dir),/assetId/);f.write("roblox","example",{...roblox,secret:"no"});assert.throws(()=>validate(f.dir),/additional properties/);f.write("roblox","example",{...roblox,mode:"publish",assetId:"123"});f.write("roblox","other",{...roblox,mode:"publish",assetId:"123"});assert.throws(()=>validate(f.dir),/duplicate asset/);});
+test("reject runtime identity and storage settings in authored config",t=>{const f=fixture(t);f.write("roblox","example",{...roblox,mode:"publish"});assert.doesNotThrow(()=>validate(f.dir));f.write("roblox","example",{...roblox,assetId:"123"});assert.throws(()=>validate(f.dir),/additional properties/);f.write("roblox","example",roblox);f.write("devforum","main",{...devforum,destination:{topicId:42,postId:7}});assert.throws(()=>validate(f.dir),/additional properties/);f.write("devforum","main",{...devforum,delivery:{receiptBranch:"main"}});assert.throws(()=>validate(f.dir),/additional properties/);});
 test("actual repository configurations satisfy their contracts",()=>assert.doesNotThrow(()=>validate()));

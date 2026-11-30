@@ -48,14 +48,22 @@ jobs:
         with:
           persist-credentials: false
           fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
       - id: plan
         env:
           PREVIOUS: ${{ github.event.before }}
         run: |
-          config=config/publishing/roblox/registry.json
+          config=build/resolved/roblox/registry.json
           if ! jq -e '.enabled == true and .mode == "publish" and (.assetId != null)' "$config" >/dev/null; then
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
-              echo "::error::Enable publish mode and set assetId in config/publishing/roblox/registry.json"
+              echo "::error::Enable publish mode and adopt the model in repository state"
               exit 1
             fi
             echo "Roblox publishing is not configured; skipping"
@@ -115,11 +123,16 @@ jobs:
           git fetch --quiet --no-tags origin "refs/heads/$GITHUB_REF_NAME"
           git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- source/ .github/components/source/build/archive.sh config/publishing/roblox/registry.json
           if [ "$PUBLISH_MODEL" = true ]; then test "$GITHUB_RUN_ATTEMPT" = 1; fi
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
       - name: Reconcile Creator Store metadata
         env:
           ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: node build/ci-packages/packages/roblox/metadata.cjs config/publishing/roblox/registry.json publish
+        run: node build/ci-packages/packages/roblox/metadata.cjs build/resolved/roblox/registry.json publish
       - name: Publish model revision
         if: needs.roblox-plan.outputs.model == 'true'
         env:
@@ -180,11 +193,16 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
       - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
         with:
           repository: ${{ github.repository }}
           tag: ${{ matrix.tag }}
-          config: config/publishing/devforum/main.json
+          config: build/resolved/devforum/main.json
           output: build/devforum-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -220,6 +238,11 @@ jobs:
         with:
           name: generated-branches
           path: build/github/branches
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
       - name: Attach optional benchmark artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -266,7 +289,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 41ff5a092a080c3121fe6f6e66ea529534963544
+          ref: c12a8a732ba3f8a1de08b7b58c9ce596d2849426
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts
@@ -274,6 +297,11 @@ jobs:
         with:
           name: generated-branches
           path: build/github/branches
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
       - name: Attach optional benchmark artifact
         env:
           GH_TOKEN: ${{ github.token }}
@@ -288,12 +316,13 @@ jobs:
           git -C build/github/branches/main fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
           head=$(git -C build/github/branches/main rev-parse FETCH_HEAD)
           printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
+          test "$head" = "$(cat build/ci-state.head)"
           # Topic synchronization must not publish unrelated repository changes.
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             find build/github/branches/main -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
             git -C build/github/branches/main archive FETCH_HEAD | tar -x -C build/github/branches/main
-          elif git -C build/github/branches/main cat-file -e FETCH_HEAD:content/readme/devforum-receipts; then
-            git -C build/github/branches/main archive FETCH_HEAD content/readme/devforum-receipts | tar -x -C build/github/branches/main
+            mkdir -p build/github/branches/main/.ci-state/benchmarks
+            cp build/ci-state/benchmarks/latest.json build/github/branches/main/.ci-state/benchmarks/latest.json
           fi
       - name: Verify the trusted source revision is still current
         run: |
@@ -306,8 +335,11 @@ jobs:
           DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/publish/run.luau
-      - name: Remove temporary Git metadata
-        run: rm -rf build/github/branches/main/.git
+      - name: Preserve state and remove migrated paths
+        run: |
+          node build/ci-packages/packages/state/state.cjs preserve build/ci-state build/github/branches/main/.ci-state
+          rm -rf build/github/branches/main/content/readme/devforum.json build/github/branches/main/content/readme/devforum-receipts build/github/branches/main/benchmarks/measurement.json
+          rm -rf build/github/branches/main/.git
       - uses: Kooraseru-Hub/CI-Packages/packages/repository/branches@41ff5a092a080c3121fe6f6e66ea529534963544
         with:
           directory: build/github/branches

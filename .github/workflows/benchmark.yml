@@ -20,11 +20,19 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
+      - name: Resolve test place
+        id: testing
+        run: node .github/components/governance/state/resolve.cjs testing
       - name: Run Roblox Open Cloud benchmark
         env:
           ROBLOX_TEST_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-          ROBLOX_TEST_UNIVERSE_ID: ${{ vars.ROBLOX_TEST_UNIVERSE_ID }}
-          ROBLOX_TEST_PLACE_ID: ${{ vars.ROBLOX_TEST_PLACE_ID }}
+          ROBLOX_TEST_UNIVERSE_ID: ${{ steps.testing.outputs.universeId }}
+          ROBLOX_TEST_PLACE_ID: ${{ steps.testing.outputs.placeId }}
         run: node dependencies/packages/checks/testSuites/run.cjs registry cloud --benchmark
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:

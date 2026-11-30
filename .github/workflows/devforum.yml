@@ -39,11 +39,16 @@ jobs:
         with:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
       - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
         with:
           repository: ${{ github.repository }}
           tag: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
-          config: config/publishing/devforum/main.json
+          config: build/resolved/devforum/main.json
           output: build/devforum-release
         env:
           GH_TOKEN: ${{ github.token }}
@@ -78,6 +83,11 @@ jobs:
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
       - name: Verify accepted source revision
         run: test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
       - name: Save private composer draft
         env:
           GH_TOKEN: ${{ github.token }}
@@ -85,7 +95,7 @@ jobs:
           DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           TAG: ${{ inputs.tag || '2.0.0' }}
-        run: node .github/components/distribution/devforum/nativeDraft.cjs "$GITHUB_REPOSITORY" "$TAG" config/publishing/devforum/main.json
+        run: node .github/components/distribution/devforum/nativeDraft.cjs "$GITHUB_REPOSITORY" "$TAG" build/resolved/devforum/main.json
   deliver:
     if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.mode == 'post'
     runs-on: ubuntu-latest
@@ -103,11 +113,18 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@25fb03feb677e0039d95e93d54b318a6e7d04feb
+      - uses: Kooraseru-Hub/CI-Packages/packages/state@c12a8a732ba3f8a1de08b7b58c9ce596d2849426
+        with:
+          repository: ${{ github.repository }}
+      - name: Resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
+      - name: Require committed state before live delivery
+        run: test ! -f build/ci-state.adoption
+      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@64ce995b587cc74a022cb4834f395e3ca82440f8
         with:
           repository: ${{ github.repository }}
           tag: ${{ inputs.tag }}
-          config: config/publishing/devforum/main.json
+          config: build/resolved/devforum/main.json
           approval: ${{ inputs.approved_draft }}
         env:
           GH_TOKEN: ${{ github.token }}
