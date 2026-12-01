@@ -1,4 +1,4 @@
-name: Build stage
+name: Build
 on:
   workflow_call:
 permissions:
@@ -7,6 +7,7 @@ env:
   CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
 jobs:
   releases:
+    name: model and releases
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -24,14 +25,14 @@ jobs:
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
-      - name: Build current model and archive
+      - name: build current model and archive
         run: bash .github/components/source/build/archive.sh
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
-      - name: Resolve publication state
+      - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
-      - name: Rehearse Roblox model publication
+      - name: rehearse roblox model publication
         run: |
           test "$(jq -er .source build/resolved/roblox/registry.json)" = "source/Registry.luau"
           test "$(jq -er .name build/resolved/roblox/registry.json)" = "Registry"
@@ -41,7 +42,7 @@ jobs:
           name: roblox-model
           path: build/artifacts/source/Registry.rbxm
           if-no-files-found: error
-      - name: Stage current and historical release assets
+      - name: stage current and historical release assets
         run: dependencies/managed/bin/lute/lute run .github/components/distribution/releases/build/run.luau
       - uses: Kooraseru-Hub/CI-Packages/packages/releases/verify@41ff5a092a080c3121fe6f6e66ea529534963544
         with:
@@ -56,6 +57,7 @@ jobs:
           path: build/github/releases
           if-no-files-found: error
   documentation:
+    name: documentation
     runs-on: ubuntu-latest
     timeout-minutes: 15
     steps:
@@ -68,7 +70,7 @@ jobs:
         with:
           node-version: '24'
       - run: node .github/components/documentation/pages/build/run.cjs
-      - name: Verify published documentation routes
+      - name: verify published documentation routes
         run: node --test .github/components/documentation/pages/build/routes.test.cjs
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
@@ -83,7 +85,7 @@ jobs:
           config: config/targets.toml
         env:
           PR_NUMBER: ${{ github.event.pull_request.number }}
-      - name: Build PR preview
+      - name: build pr preview
         if: steps.preview.outputs.enabled == 'true'
         env:
           DOCS_BASE: ${{ steps.preview.outputs.base }}
@@ -103,6 +105,7 @@ jobs:
           path: build/github/preview
           if-no-files-found: error
   branches:
+    name: generated branches
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -117,7 +120,7 @@ jobs:
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
-      - name: Resolve publication state
+      - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/build/run.luau
       - uses: Kooraseru-Hub/CI-Packages/packages/repository/branches@41ff5a092a080c3121fe6f6e66ea529534963544
@@ -130,7 +133,7 @@ jobs:
           name: generated-branches
           path: build/github/branches
           if-no-files-found: error
-      - name: Detect topic-related PR changes
+      - name: detect topic-related pr changes
         id: topic
         if: github.event_name == 'pull_request'
         env:
@@ -150,15 +153,15 @@ jobs:
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts
         if: steps.topic.outputs.changed == 'true'
-      - name: Fetch previous published cache
+      - name: fetch previous published cache
         if: steps.topic.outputs.changed == 'true'
         run: |
           git -C build/github/branches/main init --quiet
           git -C build/github/branches/main fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
-      - name: Inspect public DevForum image storage
+      - name: inspect public devforum image storage
         if: steps.topic.outputs.changed == 'true'
         run: node .github/components/governance/state/inspect-forum-images.cjs
-      - name: Prepare topic draft without forum credentials
+      - name: prepare topic draft without forum credentials
         if: steps.topic.outputs.changed == 'true'
         env:
           DEVFORUM_MODE: draft
@@ -173,6 +176,7 @@ jobs:
             build/github/branches/main/content/images/devforum
           if-no-files-found: error
   release-announcement:
+    name: release posts
     runs-on: ubuntu-latest
     timeout-minutes: 10
     steps:
@@ -181,7 +185,7 @@ jobs:
           ref: ${{ github.event.pull_request.head.sha || github.sha }}
           persist-credentials: false
           fetch-depth: 0
-      - name: Detect release announcement changes
+      - name: detect release announcement changes
         id: changes
         env:
           BASE_SHA: ${{ github.event.pull_request.base.sha }}
@@ -205,7 +209,7 @@ jobs:
         if: steps.changes.outputs.required == 'true'
         with:
           repository: ${{ github.repository }}
-      - name: Resolve publication state
+      - name: resolve publication state
         if: steps.changes.outputs.required == 'true'
         run: node .github/components/governance/state/resolve.cjs
       - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
