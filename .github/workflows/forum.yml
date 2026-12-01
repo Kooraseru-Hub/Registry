@@ -11,6 +11,9 @@ on:
       approved_draft:
         type: string
         default: ''
+      measured:
+        type: boolean
+        default: false
       benchmark_run:
         type: string
         default: ''
@@ -92,7 +95,7 @@ jobs:
           if-no-files-found: error
   branches:
     name: topic
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches' && inputs.devforum_mode == 'post'))
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.target == 'branches' && inputs.devforum_mode == 'post')))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: ci-devforum
@@ -126,13 +129,6 @@ jobs:
           repository: ${{ github.repository }}
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
-      - name: attach optional benchmark artifact
-        env:
-          GH_TOKEN: ${{ github.token }}
-          CI_ORIGIN_INPUTS: ${{ toJSON(inputs) }}
-          CI_ORIGIN_SHA: ${{ github.sha }}
-          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: node .github/components/governance/branches/publish/benchmark-readme.cjs build/github/branches/main
       - name: fetch previous published cache and preserve durable release receipts
         id: prior
         run: |
@@ -141,13 +137,21 @@ jobs:
           head=$(git -C build/github/branches/main rev-parse FETCH_HEAD)
           printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
           test "$head" = "$(cat build/state.head)"
-          # Topic synchronization must not publish unrelated repository changes.
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            find build/github/branches/main -mindepth 1 -maxdepth 1 ! -name .git -exec rm -rf -- {} +
-            git -C build/github/branches/main archive FETCH_HEAD | tar -x -C build/github/branches/main
-            mkdir -p build/github/branches/main/state/benchmarks
-            cp build/state/benchmarks/latest.json build/github/branches/main/state/benchmarks/latest.json
-          fi
+          # Generated source stays staged. Prior benchmark data is restored by the renderer only when no new measurement exists.
+      - name: download current benchmark measurement
+        if: inputs.measured
+        uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: registry-benchmark-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/current-benchmark
+      - name: attach optional benchmark artifact
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_ORIGIN_INPUTS: ${{ toJSON(inputs) }}
+          CI_ORIGIN_SHA: ${{ github.sha }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CI_CURRENT_BENCHMARK: ${{ inputs.measured && 'build/current-benchmark' || '' }}
+        run: node .github/components/governance/branches/publish/benchmark-readme.cjs build/github/branches/main
       - name: verify the trusted source revision is still current
         run: |
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
@@ -156,13 +160,35 @@ jobs:
       - name: synchronize devforum topic and cached artwork
         env:
           DEVFORUM_MODE: ${{ github.event_name == 'push' && 'sync' || 'post' }}
+          GH_TOKEN: ${{ github.token }}
           DEVFORUM_APPROVAL: ${{ inputs.approved_draft }}
           DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
           DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/publish/run.luau
-      - name: preserve state and remove migrated paths
+      - name: retain topic reconciliation result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: publication-topic-result
+          path: build/reporting/topic
+          if-no-files-found: ignore
+      - name: preserve state and upload receipts
+        id: reconciled
+        env:
+          PRIOR_HEAD: ${{ steps.prior.outputs.head }}
         run: |
+          set -euo pipefail
+          git fetch --quiet --no-tags origin refs/heads/main
+          head=$(git rev-parse FETCH_HEAD)
+          git merge-base --is-ancestor "$PRIOR_HEAD" "$head"
+          while IFS= read -r changed; do
+            case "$changed" in state/devforum/uploads/*.json|'') ;; *) echo "::error::Generated branch changed outside upload receipts; reconcile before retrying"; exit 1 ;; esac
+          done < <(git diff --name-only "$PRIOR_HEAD" "$head")
+          if git cat-file -e "$head:state/devforum/uploads" 2>/dev/null; then
+            git archive "$head" state/devforum/uploads | tar -x -C build/github/branches/main
+          fi
+          printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
           node build/ci-packages/packages/state/state.cjs preserve build/state build/github/branches/main/state
           rm -rf build/github/branches/main/.ci-state build/github/branches/main/content/readme/devforum.json build/github/branches/main/content/readme/devforum-receipts build/github/branches/main/benchmarks/measurement.json
           rm -rf build/github/branches/main/.git
@@ -171,7 +197,7 @@ jobs:
           directory: build/github/branches
           repository: ${{ github.repository }}
           default-branch: ${{ github.event.repository.default_branch }}
-          expected-heads: '{"main":"${{ steps.prior.outputs.head }}"}'
+          expected-heads: '{"main":"${{ steps.reconciled.outputs.head }}"}'
           confirm: 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -235,3 +261,10 @@ jobs:
             }
           })().catch(error=>{console.error(error.message);process.exitCode=1});
           NODE
+      - name: retain post reconciliation results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: publication-post-results
+          path: build/reporting/posts
+          if-no-files-found: ignore

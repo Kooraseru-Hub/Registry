@@ -1,5 +1,5 @@
 name: Publish
-run-name: "Publish · ${{ github.event_name == 'push' && github.ref_name || inputs.target }}"
+run-name: "Publish - ${{ github.event_name == 'push' && github.ref_name || inputs.target }}"
 on:
   workflow_dispatch:
     inputs:
@@ -183,10 +183,19 @@ jobs:
       id-token: write
     with:
       target: ${{ inputs.target || 'rehearse' }}
+  benchmark:
+    name: Benchmark
+    needs: [required, initialize-state]
+    if: github.ref_name == github.event.repository.default_branch && github.event_name == 'push'
+    uses: ./.github/workflows/benchmark.yml
+    permissions:
+      contents: write
+    secrets:
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
   forum:
     name: DevForum
-    needs: [required, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches'))
+    needs: [required, initialize-state, benchmark]
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || inputs.target == 'branches') }}
     uses: ./.github/workflows/forum.yml
     permissions:
       contents: write
@@ -197,12 +206,13 @@ jobs:
       approved_draft: ${{ inputs.approved_draft || '' }}
       benchmark_run: ${{ inputs.benchmark_run || '' }}
       benchmark_attempt: ${{ inputs.benchmark_attempt || '1' }}
+      measured: ${{ needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true' }}
     secrets:
       DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
   report:
     name: execution report
     if: ${{ always() }}
-    needs: [validate, build, required, shared-app, initialize-state, roblox, github, forum]
+    needs: [validate, build, required, shared-app, initialize-state, roblox, github, benchmark, forum]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -215,11 +225,16 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - name: resolve resource links (read only)
-        run: node .github/components/governance/state/report-links.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/reporting@06dfa2b0c1d6e4fcba38277f96e9af4ccc93699b
+      - name: checkout report collectors
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          results: ${{ toJSON(needs) }}
-          config: build/publication-report.json
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 2b5b4485f526fa39904a99176bcceb07e9971da9
+          path: build/ci-packages
+          persist-credentials: false
+      - name: render execution report
         env:
+          REPORT_RESULTS: ${{ toJSON(needs) }}
+          REPORT_CONFIG: config/reports/publish.json
           GH_TOKEN: ${{ github.token }}
+        run: node .github/components/quality/reporting/execution.cjs

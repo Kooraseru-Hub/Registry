@@ -1,0 +1,15 @@
+{
+  "paths": [
+    "source/",
+    "tests/registry/",
+    "dependencies/packages/checks/testSuites/",
+    ".vscode/config/luau/generate-sourcemap.cjs",
+    "config/benchmarks.json",
+    ".github/components/governance/state/benchmark.cjs",
+    ".github/workflows/benchmark.yml"
+  ],
+  "destination": {
+    "universeId": "",
+    "placeId": ""
+  }
+}

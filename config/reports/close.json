@@ -1,10 +1,15 @@
 {
-  "title": "Close pull request",
+  "title": "Action summary",
   "jobs": {
     "retire": {
       "label": "Retire preview",
-      "jobName": "retire preview",
-      "failure": "Inspect preview deployment logs and reconcile the closed pull request using the manual Preview workflow."
+      "jobName": "retire preview"
     }
-  }
+  },
+  "repairs": {
+    "retire preview": {
+      "failure": "Inspect the preview retirement logs; reconcile only the closed pull request."
+    }
+  },
+  "subtitle": "Registry preview retirement"
 }

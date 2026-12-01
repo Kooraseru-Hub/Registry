@@ -5,8 +5,12 @@ const path = require("node:path");
 const os = require("node:os");
 const { execFileSync } = require("node:child_process");
 
-const { benchmark_run: run, benchmark_attempt: attempt } = JSON.parse(process.env.CI_ORIGIN_INPUTS || "{}");
+const current = process.env.CI_CURRENT_BENCHMARK;
+const inputs = JSON.parse(process.env.CI_ORIGIN_INPUTS || "{}");
+const run = current ? process.env.GITHUB_RUN_ID : inputs.benchmark_run;
+const attempt = current ? process.env.GITHUB_RUN_ATTEMPT : inputs.benchmark_attempt;
 if (!run) process.exit(0);
+if (current && current !== "build/current-benchmark") throw Error("Invalid current benchmark artifact path");
 
 const { GITHUB_REPOSITORY: repo, CI_ORIGIN_SHA: commit, CI_DEFAULT_BRANCH: branch } = process.env;
 if (![run, attempt].every(value => typeof value === "string" && /^[1-9]\d*$/.test(value)) ||
@@ -14,10 +18,12 @@ if (![run, attempt].every(value => typeof value === "string" && /^[1-9]\d*$/.tes
     throw new Error("Invalid benchmark artifact reference");
 }
 
-const workflow = JSON.parse(execFileSync("gh", ["api", `repos/${repo}/actions/runs/${run}`], { encoding: "utf8" }));
-if (workflow.head_sha !== commit || workflow.head_branch !== branch || workflow.head_repository?.full_name !== repo ||
-    workflow.path !== ".github/workflows/benchmark.yml" || workflow.event !== "workflow_dispatch" || workflow.conclusion !== "success") {
-    throw new Error("Benchmark artifact does not belong to the trusted source revision");
+if (!current) {
+ const workflow = JSON.parse(execFileSync("gh", ["api", `repos/${repo}/actions/runs/${run}`], { encoding: "utf8" }));
+ if (workflow.head_sha !== commit || workflow.head_branch !== branch || workflow.head_repository?.full_name !== repo ||
+     ![".github/workflows/benchmark.yml",".github/workflows/publish.yml"].includes(workflow.path) || !["workflow_dispatch","push"].includes(workflow.event) || workflow.conclusion !== "success") {
+   throw new Error("Benchmark artifact does not belong to the trusted source revision");
+ }
 }
 
 const readme = path.join(process.argv[2], "README.md");
@@ -25,11 +31,11 @@ const content = fs.readFileSync(readme, "utf8");
 const placeholder = "benchmark image would be here";
 if (content.split(placeholder).length !== 2) throw new Error("Expected one benchmark placeholder in the staged README");
 
-const temporary = fs.mkdtempSync(path.join(os.tmpdir(), "registry-benchmark-"));
+const temporary = current || fs.mkdtempSync(path.join(os.tmpdir(), "registry-benchmark-"));
 try {
-    execFileSync("gh", ["run", "download", run, "--repo", repo, "--name",
+    if (!current) execFileSync("gh", ["run", "download", run, "--repo", repo, "--name",
         `registry-benchmark-${commit}-${attempt}`, "--dir", temporary], { stdio: "inherit" });
-    const { started, commit: measuredCommit, version, runtime } =
+    const { started, commit: measuredCommit, version, runtime, benchmarkUniverseId, benchmarkPlaceId } =
         JSON.parse(fs.readFileSync(path.join(temporary, "measurement.json"), "utf8"));
     if (measuredCommit !== commit || typeof version !== "string" || !/^[1-9]\d*$/.test(version) ||
         typeof started !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(started) ||
@@ -47,11 +53,13 @@ try {
         });
         return ['<p align="center">', ...images, "</p>"].join("\n");
     });
+    const testing = JSON.parse(fs.readFileSync("build/state/roblox/benchmark.json","utf8"));
+    if (testing.universeId !== benchmarkUniverseId || testing.placeId !== benchmarkPlaceId) throw Error("Measurement belongs to a different benchmark place");
     const metadata = {
         started: started.replace("T", " ").replace("Z", " UTC"),
         runtime,
         version,
-        commit,
+        commit, benchmarkUniverseId, benchmarkPlaceId,
     };
     const state = path.join(path.dirname(readme), "state", "benchmarks");
     const history = path.join(state, "history", run + "-" + attempt);
@@ -71,5 +79,5 @@ try {
     // DevForum is rendered at build time from its pinned upload snapshot.
     // Do not attach new measurement metadata to older forum uploads.
 } finally {
-    fs.rmSync(temporary, { recursive: true, force: true });
+    if (!current) fs.rmSync(temporary, { recursive: true, force: true });
 }

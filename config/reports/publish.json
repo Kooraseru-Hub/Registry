@@ -1,240 +1,134 @@
 {
-  "title": "Publication execution report",
+  "title": "Action summary",
+  "quality": true,
   "jobs": {
+    "validate": {
+      "label": "Validate",
+      "jobName": "Validate"
+    },
     "build": {
-      "label": "Build and validation",
-      "failure": "Inspect the failed validation, documentation, branch rehearsal or release checks. Correct the source before publishing.",
-      "dependsOn": [],
-      "links": [],
-      "group": "Build and validation",
+      "label": "Build",
       "jobName": "Build"
     },
+    "required": {
+      "label": "CI required",
+      "jobName": "CI Required"
+    },
     "shared-app": {
-      "label": "Shared credentials",
-      "failure": "Check the failed credential verification step before changing credentials.",
-      "dependsOn": [
-        "required"
-      ],
-      "skip": "Only verified on trusted source pushes",
-      "links": [
-        {
-          "label": "Organization App installations",
-          "url": "https://github.com/organizations/Kooraseru-Hub/settings/installations"
-        },
-        {
-          "label": "Organization Actions secrets",
-          "url": "https://github.com/organizations/Kooraseru-Hub/settings/secrets/actions"
-        }
-      ],
-      "group": "Initialization",
+      "label": "Credentials",
       "jobName": "verify shared credentials"
     },
     "initialize-state": {
-      "label": "Repository state",
-      "failure": "Inspect generated main and state migration. Resolve concurrent updates or invalid state before retrying; do not recreate existing resources.",
-      "dependsOn": [
-        "required"
-      ],
-      "skip": "Read-only rehearsal",
-      "links": [
-        {
-          "label": "Generated state",
-          "url": "https://github.com/Kooraseru-Hub/Registry/tree/main/state"
-        }
-      ],
-      "group": "Initialization",
+      "label": "State",
       "jobName": "initialize state"
-    },
-    "experience": {
-      "label": "Roblox experience",
-      "failure": "If activation returned HTTP 403, configure the experience name, description and genre, then Audience → Content Ratings. Complete the applicable declaration accurately and check publishing eligibility. Dispatch Publish on source with target experience. For credential or metadata errors, fix the actual failed step first.",
-      "dependsOn": [
-        "required",
-        "initialize-state"
-      ],
-      "skip": "Not requested",
-      "links": [
-        {
-          "label": "Creator Dashboard",
-          "url": "https://create.roblox.com/dashboard/creations"
-        },
-        {
-          "label": "Content ratings instructions",
-          "url": "https://create.roblox.com/docs/production/promotion/content-ratings"
-        },
-        {
-          "label": "Run Publish",
-          "url": "https://github.com/Kooraseru-Hub/Registry/actions/workflows/publish.yml"
-        }
-      ],
-      "group": "Roblox"
-    },
-    "roblox-plan": {
-      "label": "Roblox publication plan",
-      "failure": "Verify model config and committed state. Inspect previous operations before another Roblox publication.",
-      "dependsOn": [
-        "required",
-        "initialize-state",
-        "experience"
-      ],
-      "skip": "Not requested",
-      "links": [],
-      "group": "Roblox"
     },
     "roblox": {
       "label": "Roblox",
-      "failure": "Inspect the experience, model plan and model publication jobs. Complete content ratings or reconcile moderation and uncertain operations before retrying.",
-      "dependsOn": [
-        "required",
-        "initialize-state"
-      ],
-      "skip": "No enabled model publication planned",
-      "links": [
-        {
-          "label": "Creator Dashboard",
-          "url": "https://create.roblox.com/dashboard/creations"
-        },
-        {
-          "label": "Content ratings instructions",
-          "url": "https://create.roblox.com/docs/production/promotion/content-ratings"
-        },
-        {
-          "label": "Run Publish",
-          "url": "https://github.com/Kooraseru-Hub/Registry/actions/workflows/publish.yml"
-        },
-        {
-          "label": "Creator Dashboard",
-          "url": "https://create.roblox.com/dashboard/creations"
-        }
-      ],
-      "group": "Distribution",
       "jobName": "Roblox"
     },
-    "releases": {
-      "label": "GitHub releases",
-      "failure": "Inspect release verifier, tags and release assets. Correct the release definition and dispatch target releases.",
-      "dependsOn": [
-        "required"
-      ],
-      "skip": "Not requested",
-      "links": [],
-      "group": "GitHub"
-    },
-    "release-drafts": {
-      "label": "Release announcement drafts",
-      "failure": "Inspect the draft artifact and release tag; correct the announcement source.",
-      "dependsOn": [
-        "releases"
-      ],
-      "skip": "No newly published release tags",
-      "links": [],
-      "group": "DevForum"
-    },
-    "forum-draft": {
-      "label": "DevForum topic draft",
-      "failure": "Inspect the draft renderer and asset inventory; correct topic or image inputs and rerun branches in draft mode.",
-      "dependsOn": [
-        "required"
-      ],
-      "skip": "Only selected for manual branches/draft",
-      "links": [],
-      "group": "DevForum"
-    },
-    "branches": {
-      "label": "Generated branches and DevForum",
-      "failure": "For anonymous image verification failures, inspect the existing topic and image storage while signed out. Reconcile the existing post and cache before retrying; do not blindly re-upload or post again.",
-      "dependsOn": [
-        "required",
-        "initialize-state"
-      ],
-      "skip": "Not requested or draft-only",
-      "links": [
-        {
-          "label": "DevForum",
-          "url": "https://devforum.roblox.com"
-        },
-        {
-          "label": "Generated main",
-          "url": "https://github.com/Kooraseru-Hub/Registry/tree/main"
-        }
-      ],
-      "group": "GitHub and DevForum"
-    },
-    "pages-artifact": {
-      "label": "Pages artifact",
-      "failure": "Inspect the documentation artifact and correct missing or invalid files.",
-      "dependsOn": [
-        "required"
-      ],
-      "skip": "Pages not requested",
-      "links": [],
-      "group": "GitHub"
-    },
-    "pages": {
-      "label": "GitHub Pages",
-      "failure": "Inspect the Pages deployment and settings, then dispatch target pages.",
-      "dependsOn": [
-        "pages-artifact"
-      ],
-      "skip": "Pages not requested",
-      "links": [
-        {
-          "label": "Pages settings",
-          "url": "https://github.com/Kooraseru-Hub/Registry/settings/pages"
-        }
-      ],
-      "group": "GitHub"
-    },
     "github": {
-      "label": "GitHub releases and Pages",
-      "group": "Distribution",
-      "dependsOn": [
-        "required"
-      ],
-      "failure": "Inspect release and Pages job logs. Correct the failed operation, then dispatch its specific target.",
-      "links": [
-        {
-          "label": "Pages settings",
-          "url": "https://github.com/Kooraseru-Hub/Registry/settings/pages"
-        }
-      ],
+      "label": "GitHub",
       "jobName": "GitHub"
     },
+    "benchmark": {
+      "label": "Benchmark",
+      "jobName": "Benchmark"
+    },
     "forum": {
-      "label": "Generated branches and DevForum",
-      "group": "Distribution",
-      "dependsOn": [
-        "required",
-        "initialize-state"
-      ],
-      "failure": "For anonymous image verification failures, inspect the existing topic and image storage while signed out. Reconcile the existing post and cache before retrying; do not blindly re-upload or post again.",
+      "label": "DevForum",
+      "jobName": "DevForum"
+    }
+  },
+  "repairs": {
+    "Roblox / configure experience": {
+      "failure": "Check the failed operation and provider response before retrying. Metadata rejection is not evidence of a bad API key or missing content ratings.",
       "links": [
         {
-          "label": "DevForum",
-          "url": "https://devforum.roblox.com"
+          "label": "experience",
+          "detail": "fix it",
+          "logo": "roblox",
+          "target": "experience"
         },
         {
-          "label": "Generated main",
-          "url": "https://github.com/Kooraseru-Hub/Registry/tree/main"
+          "label": "publish",
+          "detail": "try again",
+          "logo": "githubactions",
+          "target": "publish"
         }
-      ],
-      "jobName": "DevForum"
+      ]
     },
-    "validate": {
-      "label": "Validate",
-      "jobName": "Validate",
-      "group": "Validation",
-      "failure": "Inspect the failed configuration, code review or rules audit job."
+    "Roblox / publish model": {
+      "failure": "Inspect the existing model, moderation status and operation receipt. Do not upload another revision until the previous operation is resolved.",
+      "links": [
+        {
+          "label": "creator store",
+          "detail": "the model",
+          "logo": "roblox",
+          "target": "model"
+        }
+      ]
     },
-    "required": {
-      "label": "ci required",
-      "jobName": "CI Required",
-      "group": "Validation",
-      "dependsOn": [
-        "validate",
-        "build"
+    "DevForum / topic": {
+      "failure": "Check the public topic and durable artwork receipts. A pending receipt means the previous upload is unresolved; do not delete it or re-upload blindly.",
+      "links": [
+        {
+          "label": "devforum",
+          "detail": "go look",
+          "logo": "discourse",
+          "target": "topic"
+        },
+        {
+          "label": "receipts",
+          "detail": "where did the uploads go",
+          "logo": "lu:FileCheck",
+          "target": "receipts"
+        }
+      ]
+    },
+    "DevForum / posts": {
+      "failure": "Check whether the release already has a managed public reply or an existing private draft. Never create a second reply for the same release.",
+      "links": [
+        {
+          "label": "drafts",
+          "detail": "go finish it",
+          "logo": "lu:FilePenLine",
+          "target": "drafts"
+        },
+        {
+          "label": "devforum",
+          "detail": "go look",
+          "logo": "discourse",
+          "target": "topic"
+        }
+      ]
+    },
+    "Benchmark / measure": {
+      "failure": "Check private test-place identity, Open Cloud access and the failed measurement. The public demonstration is not a test destination."
+    },
+    "verify shared credentials": {
+      "failure": "Check the actual rejected credential or permission in the failed step; do not replace unrelated credentials.",
+      "links": [
+        {
+          "label": "secrets",
+          "detail": "check the key",
+          "logo": "lu:KeyRound",
+          "target": "secrets"
+        }
       ]
     }
   },
-  "quality": true
+  "benchmarkSetup": {
+    "title": "where tf to publish",
+    "text": "There is no destination for the automatically generated benchmark place. Publish an empty private experience once so CI knows where to put it. Never use the public demonstration.",
+    "links": [],
+    "steps": [
+      "Open Roblox Studio and create a new Baseplate.",
+      "Select File > Publish to Roblox (or Publish As > Create new experience). Select the organization in the Creator field, not your personal account.",
+      "Name the experience and publish it. Keep it private.",
+      "Open the [Creator Dashboard](https://create.roblox.com/dashboard/creations) under the same group. Copy the Universe ID from the experience tile menu. Open Places and copy the start place ID from its configuration URL.",
+      "Check that the existing Open Cloud API key can read the new experience, publish place versions, and run Luau execution sessions. If the key is restricted to specific experiences, add this one.",
+      "Set `destination.universeId` and `destination.placeId` in [`config/benchmarks.json`](https://github.com/Kooraseru-Hub/Registry/edit/source/config/benchmarks.json) as strings and merge the change to the source branch. CI will automatically publish the benchmark place, run the measurements and update the results."
+    ]
+  },
+  "subtitle": "Registry publication"
 }

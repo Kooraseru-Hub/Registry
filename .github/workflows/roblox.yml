@@ -46,7 +46,7 @@ jobs:
         run: |
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
           if [ ! -f build/resolved/roblox/experience.json ]; then echo 'No public experience policy configured'; exit 0; fi
-          node build/ci-packages/packages/roblox/experience.cjs build/resolved/roblox/experience.json publish inspect
+          node .github/components/governance/state/experience-run.cjs build/resolved/roblox/experience.json inspect
       - name: reconcile experience metadata
         env:
           ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
@@ -54,7 +54,7 @@ jobs:
         run: |
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
           if [ ! -f build/resolved/roblox/experience.json ]; then echo 'No public experience policy configured'; exit 0; fi
-          node build/ci-packages/packages/roblox/experience.cjs build/resolved/roblox/experience.json publish metadata
+          node .github/components/governance/state/experience-run.cjs build/resolved/roblox/experience.json metadata
       - name: reconcile experience visibility
         env:
           ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
@@ -62,7 +62,14 @@ jobs:
         run: |
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
           if [ ! -f build/resolved/roblox/experience.json ]; then echo 'No public experience policy configured'; exit 0; fi
-          node build/ci-packages/packages/roblox/experience.cjs build/resolved/roblox/experience.json publish visibility
+          node .github/components/governance/state/experience-run.cjs build/resolved/roblox/experience.json visibility
+      - name: retain experience failure details
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: publication-experience-diagnostic
+          path: build/reporting/experience
+          if-no-files-found: ignore
   roblox:
     name: publish model
     runs-on: ubuntu-latest

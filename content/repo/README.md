@@ -13,8 +13,10 @@
 </div>
 
 <div align="center">
-  <!-- Robloxian patriots -->
-  <img alt="this project has been fact checked by TRUE robloxian patriots" src="{{readme.image.patriots}}">
+  <!-- Download -->
+  <a href="https://github.com/Kooraseru-Hub/Registry/releases/latest"><img alt="Download" src="{{readme.image.download}}"></a>
+  <!-- Creator Store -->
+  <a href="https://create.roblox.com/store/asset/83203149398671/Registry"><img alt="Creator Store" src="{{readme.image.creatorstore}}"></a>
 </div>
 
 ---
@@ -89,12 +91,8 @@ To reproduce, check out the revision of interest and run **Registry: Benchmark a
 ## More information
 
 <div align="center">
-  <!-- Creator Store -->
-  <a href="https://create.roblox.com/store/asset/83203149398671/Registry"><img alt="Creator Store" src="{{readme.image.creatorstore}}"></a>
   <!-- Documentation -->
   <a href="https://kooraseru-hub.github.io/Registry/"><img alt="Documentation" src="{{readme.image.documentation}}"></a>
-  <!-- Benchmark -->
-  <a href="https://github.com/Kooraseru-Hub/Registry/tree/source/tests/registry/benchmarks"><img alt="How to benchmark" src="{{readme.image.benchmark}}"></a>
 </div>
 
 <div align="center">
