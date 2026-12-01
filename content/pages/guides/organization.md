@@ -5,7 +5,7 @@ description: "Separate physical module locations from public lookup keys."
 
 ## Shared registrations
 
-A registration ModuleScript is the composition point. It imports the library and defines the logical key for each dependency. Keep its location stable while moving implementation modules underneath it.
+A registration [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) is the composition point. It imports the library and defines the logical key for each dependency. Keep its location stable while moving implementation modules underneath it.
 
 
 ```luau
@@ -31,4 +31,4 @@ const testing = Registry.Register({ Storage = fakeStorage })
 ```
 
 
-The two registries do not share Registry's own cache. Roblox can still cache the export of a ModuleScript required within the same execution environment. Require a shared registration when consumers should refer to the same registry object.
+The two registries do not share Registry's own cache. Roblox can still cache the export of a [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) required within the same execution environment. Require a shared registration when consumers should refer to the same registry object.
