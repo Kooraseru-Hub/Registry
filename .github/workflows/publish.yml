@@ -6,7 +6,7 @@ on:
       target:
         description: Publication target (rehearse makes no external changes)
         type: choice
-        options: [rehearse, state, releases, branches, pages, roblox, experience]
+        options: [rehearse, state, releases, branches, pages, roblox, experience, storage]
         default: rehearse
       devforum_mode:
         description: DevForum topic delivery (draft makes no external writes)
@@ -117,7 +117,7 @@ jobs:
   initialize-state:
     name: initialize state
     needs: required
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target != 'rehearse'))
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["rehearse","storage"]'), inputs.target)))
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -209,10 +209,113 @@ jobs:
       measured: ${{ needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true' }}
     secrets:
       DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
+  storage:
+    name: archive persistent artifacts
+    needs: [required, benchmark]
+    if: ${{ !cancelled() && needs.required.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    permissions:
+      contents: read
+    concurrency:
+      group: persistent-storage-${{ github.repository }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 142e6f6065d450e57e4401c23ad889a5138d2f97
+          path: build/storage-package
+          persist-credentials: false
+      - name: install rclone
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rclone
+      - name: resolve organization storage policy
+        run: node build/storage-package/packages/storage/storage.cjs resolve > "$RUNNER_TEMP/storage-policy.json"
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: roblox-model
+          path: build/storage-input/model
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: documentation
+          path: build/storage-input/documentation
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        if: needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true'
+        with:
+          name: registry-benchmark-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/storage-input/benchmarks
+      - name: prepare archive
+        run: |
+          set -euo pipefail
+          test -s build/storage-input/model/Registry.rbxm
+          test -s build/storage-input/documentation/index.html
+          jq -n --arg repository "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" '{repository:$repository,commit:$sha,run:$run,attempt:$attempt}' > build/storage-input/metadata.json
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$RUNNER_TEMP/registry-artifacts.tar.gz" -C build/storage-input .
+      - name: prepare legacy main snapshot for migration
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'storage'
+        run: |
+          set -euo pipefail
+          git -C build/storage-package fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
+          head="$(git -C build/storage-package rev-parse FETCH_HEAD)"
+          [[ "$head" =~ ^[a-f0-9]{40}$ ]]
+          git -C build/storage-package cat-file -e "$head:state"
+          mkdir -p "$RUNNER_TEMP/legacy-main"
+          git -C build/storage-package archive "$head" | tar -x -C "$RUNNER_TEMP/legacy-main"
+          printf '%s\n' "$head" > "$RUNNER_TEMP/legacy-main/source-head"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$RUNNER_TEMP/legacy-main.tar.gz" -C "$RUNNER_TEMP/legacy-main" .
+          printf '%s\n' "$head" > "$RUNNER_TEMP/legacy-main-head"
+      - name: archive and verify legacy main snapshot
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'storage'
+        env:
+          RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+          RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          STORAGE_POLICY_FILE: ${{ runner.temp }}/storage-policy.json
+        run: |
+          set -euo pipefail
+          head="$(cat "$RUNNER_TEMP/legacy-main-head")"
+          node build/storage-package/packages/storage/storage.cjs put "migration/main/$head" "$RUNNER_TEMP/legacy-main.tar.gz" > "$RUNNER_TEMP/legacy-main-receipt.json"
+          jq -e '.result.key and .result.sha256 and .result.bytes > 0' "$RUNNER_TEMP/legacy-main-receipt.json" >/dev/null
+          {
+            printf '## Main migration backup\n\nVerified snapshot of commit `%s`. No branch files were removed.\n\n' "$head"
+            jq -r '"Object: `"+.result.key+"`\n\nSHA-256: `"+.result.sha256+"`"' "$RUNNER_TEMP/legacy-main-receipt.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'storage'
+        with:
+          name: legacy-main-storage-receipt
+          path: ${{ runner.temp }}/legacy-main-receipt.json
+          if-no-files-found: error
+      - name: archive and verify persistent copy
+        env:
+          RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+          RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          STORAGE_POLICY_FILE: ${{ runner.temp }}/storage-policy.json
+        run: |
+          set -euo pipefail
+          node build/storage-package/packages/storage/storage.cjs put "artifacts/$GITHUB_SHA/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" "$RUNNER_TEMP/registry-artifacts.tar.gz" > "$RUNNER_TEMP/storage-receipt.json"
+          jq -e '.result.key and .result.sha256 and .result.bytes > 0' "$RUNNER_TEMP/storage-receipt.json" >/dev/null
+          {
+            printf '## Persistent storage\n\nVerified an immutable archive.\n\n'
+            jq -r '"Object: `"+.result.key+"`\n\nSHA-256: `"+.result.sha256+"`\n\nBytes: "+(.result.bytes|tostring)+"\n\nPolicy revision: `"+.policyRevision+"`"' "$RUNNER_TEMP/storage-receipt.json"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: persistent-storage-receipt
+          path: ${{ runner.temp }}/storage-receipt.json
+          if-no-files-found: error
   report:
     name: execution report
     if: ${{ always() }}
-    needs: [validate, build, required, shared-app, initialize-state, roblox, github, benchmark, forum]
+    needs: [validate, build, required, shared-app, initialize-state, roblox, github, benchmark, forum, storage]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

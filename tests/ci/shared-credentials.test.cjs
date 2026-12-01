@@ -78,3 +78,30 @@ require("../../.github/components/quality/code-review/app-installation.test.cjs"
 require("../../.github/components/governance/state/benchmark.test.cjs");
 
 require("../../.github/components/quality/reporting/execution.test.cjs");
+
+
+test("persistent storage is isolated to trusted publication and does not replace temporary artifacts",()=>{
+ const publish=workflow("publish"),job=publish.split("\n  storage:\n")[1].split("\n  report:\n")[0];
+ assert.match(job,/github\.ref_name == github\.event\.repository\.default_branch/);
+ assert.match(job,/needs\.required\.result == 'success'/);
+ assert.match(job,/github\.event_name == 'push'/);
+ assert.match(job,/inputs\.target == 'storage'/);
+ assert.match(job,/RCLONE_OAUTH: \$\{\{ secrets\.RCLONE_OAUTH \}\}/);
+ assert.match(job,/RCLONE_CLIENT_SECRET: \$\{\{ secrets\.RCLONE_CLIENT_SECRET \}\}/);
+ assert.match(job,/RCLONE_CLIENT_ID: \$\{\{ vars\.RCLONE_CLIENT_ID \}\}/);
+ assert.match(job,/ref: [a-f0-9]{40}/);
+ assert.match(job,/name: roblox-model/);
+ assert.match(job,/name: documentation/);
+ assert.match(job,/name: persistent-storage-receipt/);
+ assert.doesNotMatch(workflow("ci")+workflow("validate")+workflow("build")+workflow("review"),/RCLONE_OAUTH|RCLONE_CLIENT_SECRET/);
+ assert.doesNotMatch(job,/rclone (?:sync|purge|delete)/);
+});
+
+test("manual storage migration preflight backs up immutable main without deleting state",()=>{
+ const job=workflow("publish").split("\n  storage:\n")[1].split("\n  report:\n")[0];
+ assert.match(job,/git -C build\/storage-package archive "\$head"/);
+ assert.match(job,/migration\/main\/\$head/);
+ assert.match(job,/legacy-main-storage-receipt/);
+ assert.match(job,/github\.event_name == 'workflow_dispatch' && inputs\.target == 'storage'/);
+ assert.doesNotMatch(job,/git push|rclone (?:delete|purge|sync)/);
+});
