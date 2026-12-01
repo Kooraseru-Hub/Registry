@@ -126,8 +126,8 @@
     }
   },
   "benchmarkSetup": {
-    "title": "yo bro, publish the game yourself",
-    "text": "No private benchmark experience has been adopted. Roblox requires the first publication to be done manually. The existing demonstration is not the benchmark place.",
+    "title": "where tf to publish",
+    "text": "There is no destination for the automatically generated benchmark place. Publish an empty private experience once so CI knows where to put it. Never use the public demonstration.",
     "links": [
       {
         "label": "creator dashboard",
@@ -142,10 +142,10 @@
         "target": "setup"
       },
       {
-        "label": "publish",
-        "detail": "tell me where it is",
-        "logo": "githubactions",
-        "target": "publish"
+        "label": "config",
+        "detail": "tell me where to publish",
+        "logo": "github",
+        "target": "benchmarkConfig"
       }
     ],
     "steps": [
@@ -154,7 +154,7 @@
       "Name the experience and publish it. Keep it private.",
       "Open Creator Dashboard under the same group. Copy the Universe ID from the experience tile menu. Open Places and copy the start place ID from its configuration URL.",
       "Check that the existing Open Cloud API key can read the new experience, publish place versions, and run Luau execution sessions. If the key is restricted to specific experiences, add this one.",
-      "Open Publish on the default source branch, select target `benchmark`, enter the IDs in `benchmark_universe` and `benchmark_place`, and run the workflow."
+      "Set `destination.universeId` and `destination.placeId` in `config/benchmarks.json` as strings and merge the change to the source branch. CI will automatically publish the benchmark place, run the measurements and update the results."
     ]
   }
 }

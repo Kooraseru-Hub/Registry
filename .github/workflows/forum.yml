@@ -95,7 +95,7 @@ jobs:
           if-no-files-found: error
   branches:
     name: topic
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && ((inputs.target == 'branches' && inputs.devforum_mode == 'post') || (inputs.target == 'benchmark' && inputs.measured))))
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.target == 'branches' && inputs.devforum_mode == 'post')))
     runs-on: ubuntu-latest
     timeout-minutes: 25
     environment: ci-devforum
@@ -159,8 +159,7 @@ jobs:
         run: node .github/components/governance/state/inspect-forum-images.cjs
       - name: synchronize devforum topic and cached artwork
         env:
-          DEVFORUM_MODE: ${{ (github.event_name == 'push' || inputs.target == 'benchmark') && 'sync' || 'post' }}
-          CI_BENCHMARK_SYNC: ${{ inputs.target == 'benchmark' && inputs.measured }}
+          DEVFORUM_MODE: ${{ github.event_name == 'push' && 'sync' || 'post' }}
           GH_TOKEN: ${{ github.token }}
           DEVFORUM_APPROVAL: ${{ inputs.approved_draft }}
           DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}

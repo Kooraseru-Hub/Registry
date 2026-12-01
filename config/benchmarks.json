@@ -7,5 +7,9 @@
     "config/benchmarks.json",
     ".github/components/governance/state/benchmark.cjs",
     ".github/workflows/benchmark.yml"
-  ]
+  ],
+  "destination": {
+    "universeId": "",
+    "placeId": ""
+  }
 }

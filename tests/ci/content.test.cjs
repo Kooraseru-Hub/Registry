@@ -388,18 +388,19 @@ test("benchmark rasterization retains ordinary and bold text using the real publ
 });
 
 
-test("automatic DevForum synchronization requires trusted source pushes or an explicit successful benchmark", () => {
+test("automatic benchmark and DevForum synchronization require trusted source pushes", () => {
   const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
   const entry = fs.readFileSync(path.join(root, ".github/components/governance/branches/publish/run.luau"), "utf8");
   assert.ok(workflow.includes("branches: [source]"));
   const delivery = fs.readFileSync(path.join(root, ".github/workflows/forum.yml"), "utf8");
   assert.ok(delivery.includes("github.ref_name == github.event.repository.default_branch"));
-  assert.ok(delivery.includes("inputs.target == 'benchmark' && inputs.measured"));
-  assert.ok(delivery.includes("CI_BENCHMARK_SYNC:"));
+  assert.doesNotMatch(workflow,/benchmark_universe:|benchmark_place:|inputs\.target == 'benchmark'/);
+  assert.match(workflow,/benchmark:\n[\s\S]*?if: github\.ref_name == github\.event\.repository\.default_branch && github\.event_name == 'push'/);
+  assert.doesNotMatch(delivery,/CI_BENCHMARK_SYNC|inputs\.target == 'benchmark'/);
   assert.ok(delivery.includes('test "$head" = "$(cat build/state.head)"'));
   assert.ok(delivery.includes('git diff --name-only "$PRIOR_HEAD" "$head"'));
   assert.ok(delivery.includes("expected-heads:"));
-  assert.ok(entry.includes('if mode == "sync" and Process.env.CI_BENCHMARK_SYNC ~= "true" then "push" else "workflow_dispatch"'));
+  assert.ok(entry.includes('if mode == "sync" then "push" else "workflow_dispatch"'));
   assert.ok(entry.includes('Process.env.GITHUB_EVENT_NAME ~= event'));
   assert.ok(entry.includes('Manual forum delivery requires exact draft approval'));
 });

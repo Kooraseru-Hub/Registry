@@ -14,10 +14,10 @@ const branch = Process.env.CI_DEFAULT_BRANCH
 const approved = Process.env.DEVFORUM_APPROVAL
 assert(mode == "draft" or mode == "post" or mode == "sync", "Invalid DevForum mode")
 
--- Synchronize protected source pushes or explicitly requested successful benchmark runs.
+-- Synchronize protected source pushes.
 -- Other manual delivery still requires approval.
 if mode ~= "draft" then
-	const event = if mode == "sync" and Process.env.CI_BENCHMARK_SYNC ~= "true" then "push" else "workflow_dispatch"
+	const event = if mode == "sync" then "push" else "workflow_dispatch"
 
 	if Process.env.GITHUB_ACTIONS ~= "true" or Process.env.GITHUB_EVENT_NAME ~= event
 		or Process.env.ACT == "true" or not branch or Process.env.GITHUB_REF ~= `refs/heads/{branch}`

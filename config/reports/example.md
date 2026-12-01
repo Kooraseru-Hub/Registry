@@ -30,19 +30,19 @@
 </div>
 
 > [!WARNING]
-> **yo bro, publish the game yourself**
+> **where tf to publish**
 >
-> No private benchmark experience has been adopted. Roblox requires the first publication to be done manually. The existing demonstration is not the benchmark place.
+> There is no destination for the automatically generated benchmark place. Publish an empty private experience once so CI knows where to put it. Never use the public demonstration.
 >
 > 1. Open Roblox Studio and create a new Baseplate.
 > 2. Select File > Publish to Roblox (or Publish As > Create new experience). Select the organization in the Creator field, not your personal account.
 > 3. Name the experience and publish it. Keep it private.
 > 4. Open Creator Dashboard under the same group. Copy the Universe ID from the experience tile menu. Open Places and copy the start place ID from its configuration URL.
 > 5. Check that the existing Open Cloud API key can read the new experience, publish place versions, and run Luau execution sessions. If the key is restricted to specific experiences, add this one.
-> 6. Open Publish on the default source branch, select target `benchmark`, enter the IDs in `benchmark_universe` and `benchmark_place`, and run the workflow.
+> 6. Set `destination.universeId` and `destination.placeId` in `config/benchmarks.json` as strings and merge the change to the source branch. CI will automatically publish the benchmark place, run the measurements and update the results.
 
 <div align="center">
-  <a href="https://create.roblox.com/dashboard/creations"><img alt="creator dashboard: find your game" src="https://shieldcn.dev/badge/creator%20dashboard-find%20your%20game.svg?variant=secondary&#38;logo=roblox&#38;labelColor=000000&#38;gradient=ff9a44%2C%20ffd166"></a> <a href="https://github.com/Kooraseru-Hub/Registry/blob/source/tests/registry/benchmarks/README.md"><img alt="how to bench Mark" src="https://shieldcn.dev/badge/how%20to%20bench%20Mark.svg?variant=secondary&#38;logo=speedtest&#38;labelColor=000000&#38;gradient=ff9a44%2C%20ffd166"></a> <a href="https://github.com/Kooraseru-Hub/Registry/actions/workflows/publish.yml"><img alt="publish: tell me where it is" src="https://shieldcn.dev/badge/publish-tell%20me%20where%20it%20is.svg?variant=secondary&#38;logo=githubactions&#38;labelColor=000000&#38;gradient=ff9a44%2C%20ffd166"></a>
+  <a href="https://create.roblox.com/dashboard/creations"><img alt="creator dashboard: find your game" src="https://shieldcn.dev/badge/creator%20dashboard-find%20your%20game.svg?variant=secondary&#38;logo=roblox&#38;labelColor=000000&#38;gradient=ff9a44%2C%20ffd166"></a> <a href="https://github.com/Kooraseru-Hub/Registry/blob/source/tests/registry/benchmarks/README.md"><img alt="how to bench Mark" src="https://shieldcn.dev/badge/how%20to%20bench%20Mark.svg?variant=secondary&#38;logo=speedtest&#38;labelColor=000000&#38;gradient=ff9a44%2C%20ffd166"></a> <a href="https://github.com/Kooraseru-Hub/Registry/edit/source/config/benchmarks.json"><img alt="config: tell me where to publish" src="https://shieldcn.dev/badge/config-tell%20me%20where%20to%20publish.svg?variant=secondary&#38;logo=github&#38;labelColor=000000&#38;gradient=ff9a44%2C%20ffd166"></a>
 </div>
 
 ## execution

@@ -88,7 +88,7 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
 }
 function resourceLinks(repository){
  const base="https://github.com/"+repository,dashboard="https://create.roblox.com/dashboard/creations";
- const links={publish:base+"/actions/workflows/publish.yml",setup:base+"/blob/source/tests/registry/benchmarks/README.md",dashboard,receipts:base+"/tree/main/state/devforum/uploads",drafts:"https://devforum.roblox.com/my/activity/drafts",secrets:"https://github.com/organizations/"+repository.split("/")[0]+"/settings/secrets/actions"};
+ const links={publish:base+"/actions/workflows/publish.yml",benchmarkConfig:"https://github.com/"+repository+"/edit/source/config/benchmarks.json",setup:base+"/blob/source/tests/registry/benchmarks/README.md",dashboard,receipts:base+"/tree/main/state/devforum/uploads",drafts:"https://devforum.roblox.com/my/activity/drafts",secrets:"https://github.com/organizations/"+repository.split("/")[0]+"/settings/secrets/actions"};
  try{
   execFileSync("git",["fetch","--quiet","--no-tags","origin","refs/heads/main"],{stdio:"ignore",timeout:15000});
   const read=file=>JSON.parse(execFileSync("git",["show","FETCH_HEAD:state/"+file],{encoding:"utf8",stdio:["ignore","pipe","pipe"],timeout:10000}));

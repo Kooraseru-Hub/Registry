@@ -1,12 +1,12 @@
 name: Publish
-run-name: "Publish · ${{ github.event_name == 'push' && github.ref_name || inputs.target }}"
+run-name: "Publish - ${{ github.event_name == 'push' && github.ref_name || inputs.target }}"
 on:
   workflow_dispatch:
     inputs:
       target:
         description: Publication target (rehearse makes no external changes)
         type: choice
-        options: [rehearse, state, releases, branches, pages, roblox, experience, benchmark]
+        options: [rehearse, state, releases, branches, pages, roblox, experience]
         default: rehearse
       devforum_mode:
         description: DevForum topic delivery (draft makes no external writes)
@@ -15,14 +15,6 @@ on:
         default: draft
       approved_draft:
         description: Exact SHA-256 from a reviewed topic draft (required for post)
-        type: string
-        default: ''
-      benchmark_universe:
-        description: New private benchmark universe ID (first-time setup only)
-        type: string
-        default: ''
-      benchmark_place:
-        description: New private benchmark root place ID (first-time setup only)
         type: string
         default: ''
       benchmark_run:
@@ -194,19 +186,16 @@ jobs:
   benchmark:
     name: Benchmark
     needs: [required, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || inputs.target == 'benchmark')
+    if: github.ref_name == github.event.repository.default_branch && github.event_name == 'push'
     uses: ./.github/workflows/benchmark.yml
     permissions:
       contents: write
-    with:
-      universe: ${{ inputs.benchmark_universe || '' }}
-      place: ${{ inputs.benchmark_place || '' }}
     secrets:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
   forum:
     name: DevForum
     needs: [required, initialize-state, benchmark]
-    if: ${{ !cancelled() && needs.required.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || inputs.target == 'branches' || (inputs.target == 'benchmark' && needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true')) }}
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || inputs.target == 'branches') }}
     uses: ./.github/workflows/forum.yml
     permissions:
       contents: write

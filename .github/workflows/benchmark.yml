@@ -1,13 +1,6 @@
 name: Benchmark
 on:
   workflow_call:
-    inputs:
-      universe:
-        type: string
-        default: ''
-      place:
-        type: string
-        default: ''
     secrets:
       ROBLOX_API_KEY:
         required: false
@@ -52,8 +45,6 @@ jobs:
       - name: resolve test place and compare benchmark inputs
         id: testing
         env:
-          BENCHMARK_UNIVERSE: ${{ inputs.universe }}
-          BENCHMARK_PLACE: ${{ inputs.place }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           GH_TOKEN: ${{ github.token }}
           ROBLOX_TEST_API_KEY: ${{ secrets.ROBLOX_API_KEY }}

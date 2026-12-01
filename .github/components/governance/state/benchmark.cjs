@@ -7,16 +7,21 @@ function changed(before,after,paths,{cwd=process.cwd()}={}){
  if(!sha(before)||!sha(after))throw Error("Invalid benchmark revision");
  if(!Array.isArray(paths)||!paths.length||paths.some(p=>typeof p!=="string"||!p.split("/").filter(Boolean).every(x=>/^[\w.-]+$/.test(x)&&x!=="."&&x!=="..")||p.startsWith("/")))throw Error("Invalid benchmark paths");
  const exists=spawnSync("git",["cat-file","-e",before+"^{commit}"],{cwd,stdio:"ignore"});
- if(exists.status!==0)throw Error("Last measured revision is unavailable; run Benchmark manually");
+ if(exists.status!==0)throw Error("Last measured revision is unavailable; restore its commit before retrying");
  const diff=spawnSync("git",["diff","--quiet",before,after,"--",...paths],{cwd,stdio:"ignore"});
  if(diff.error||![0,1].includes(diff.status))throw Error("Could not compare benchmark inputs");
  return diff.status===1;
 }
-function decide({testing,demo,last,commit,paths,manual=false,compare=changed}){
+function destinationIdentity(destination){
+ if(!destination||destination.universeId===""&&destination.placeId==="")return null;
+ if(![destination.universeId,destination.placeId].every(identity))throw Error("Set both destination IDs as decimal strings in config/benchmarks.json");
+ return {schemaVersion:1,universeId:destination.universeId,placeId:destination.placeId};
+}
+function decide({testing,demo,last,commit,paths,compare=changed}){
  if(!testing)return {status:"setup-required"};
  if(testing.schemaVersion!==1||![testing.universeId,testing.placeId].every(identity))throw Error("Invalid benchmark state");
  if(testing.universeId===demo.universeId||testing.placeId===demo.placeId)throw Error("Benchmark must not target the demonstration experience");
- if(manual||!last||last.benchmarkUniverseId!==testing.universeId||last.benchmarkPlaceId!==testing.placeId)return {status:"measure",...testing};
+ if(!last||last.benchmarkUniverseId!==testing.universeId||last.benchmarkPlaceId!==testing.placeId)return {status:"measure",...testing};
  return {status:compare(last.commit,commit,paths)?"measure":"unchanged",...testing};
 }
 async function verifyPrivate(testing,demo,{key,request=fetch}={}){
@@ -35,13 +40,12 @@ async function verifyPrivate(testing,demo,{key,request=fetch}={}){
 }
 async function main(){
  const e=process.env;
- if(e.GITHUB_ACTIONS!=="true"||e.ACT==="true"||!["push","workflow_dispatch"].includes(e.GITHUB_EVENT_NAME)||e.GITHUB_REF!=="refs/heads/"+e.CI_DEFAULT_BRANCH)throw Error("Trusted default branch required");
+ if(e.GITHUB_ACTIONS!=="true"||e.ACT==="true"||e.GITHUB_EVENT_NAME!=="push"||e.GITHUB_REF!=="refs/heads/"+e.CI_DEFAULT_BRANCH)throw Error("Trusted default branch required");
  const demo=read("build/state/roblox/testing.json");
  let testing=fs.existsSync("build/state/roblox/benchmark.json")?read("build/state/roblox/benchmark.json"):null;
- const manual=e.GITHUB_EVENT_NAME==="workflow_dispatch";
- const candidate={schemaVersion:1,universeId:e.BENCHMARK_UNIVERSE,placeId:e.BENCHMARK_PLACE};
- if(candidate.universeId||candidate.placeId){
-  if(!manual||![candidate.universeId,candidate.placeId].every(identity))throw Error("Supply both new private experience IDs on a manual run");
+ const {paths,destination}=read("config/benchmarks.json");
+ const candidate=destinationIdentity(destination);
+ if(candidate){
   if(testing&&(testing.universeId!==candidate.universeId||testing.placeId!==candidate.placeId))throw Error("Existing benchmark identity cannot be silently replaced");
   if(!testing){
    const ref=execFileSync("git",["ls-remote","origin",e.GITHUB_REF],{encoding:"utf8"}).trim().split(/\s/)[0];
@@ -56,14 +60,14 @@ async function main(){
    testing=candidate;
   }
  }
- const last=read("build/state/benchmarks/latest.json"),{paths}=read("config/benchmarks.json");
- const result=decide({testing,demo,last,commit:e.GITHUB_SHA,paths,manual});
+ const last=read("build/state/benchmarks/latest.json");
+ const result=decide({testing,demo,last,commit:e.GITHUB_SHA,paths});
  if(result.status==="setup-required"){
-  console.log("::warning title=ACTION_REQUIRED - benchmark setup::Publish a new PRIVATE Baseplate experience under the project organization in Roblox Studio, verify Open Cloud access, then run Publish on source with target benchmark and benchmark_universe / benchmark_place. See tests/registry/benchmarks/README.md for step-by-step setup. Never use the demo.");
+  console.log("::warning title=ACTION_REQUIRED - benchmark setup::Publish a new PRIVATE Baseplate experience under the project organization in Roblox Studio, verify Open Cloud access, then add both IDs to config/benchmarks.json and merge to source. Benchmark runs automatically. See tests/registry/benchmarks/README.md for step-by-step setup. Never use the demo.");
  }else if(result.status==="measure"){
   await verifyPrivate(testing,demo,{key:e.ROBLOX_TEST_API_KEY});
  }else console.log("Benchmark inputs match the last published measurement; no cloud writes.");
  fs.appendFileSync(e.GITHUB_OUTPUT,"status="+result.status+"\n"+(result.status==="measure"?"universeId="+testing.universeId+"\nplaceId="+testing.placeId+"\n":""));
 }
-module.exports={changed,decide,verifyPrivate};
+module.exports={changed,decide,verifyPrivate,destinationIdentity};
 if(require.main===module)main().catch(error=>{console.error(error.message);process.exitCode=1;});

@@ -19,9 +19,9 @@ The benchmark writes charts, raw samples, and measurement metadata under build/a
 4. Open the [Creator Dashboard](https://create.roblox.com/dashboard/creations), select the same group, and use the experience tile's menu to **Copy Universe ID**.
 5. Open the experience's Places section and select the start place. Its configuration URL follows the form `/dashboard/creations/experiences/<universeId>/places/<placeId>/configure`. Copy the second ID as the root Place ID.
 6. Check the [existing Open Cloud key](https://create.roblox.com/dashboard/credentials). It must be able to read the new universe and place, publish place versions, and create/read Luau execution tasks. If restricted by experience, add the new experience to its access list. Do not create a new key unless necessary.
-7. Open [Publish](https://github.com/Kooraseru-Hub/Registry/actions/workflows/publish.yml), choose **Run workflow** on `source`, select target `benchmark`, fill in `benchmark_universe` and `benchmark_place`, and run the workflow.
+7. Edit [`config/benchmarks.json`](https://github.com/Kooraseru-Hub/Registry/edit/source/config/benchmarks.json), set `destination.universeId` and `destination.placeId` to the two IDs as strings, and merge to `source`. No manual benchmark workflow is needed.
 
-The workflow verifies private visibility and root identity, rejects the demonstration's IDs, persists `state/roblox/benchmark.json`, measures and attaches the results. Subsequent source pushes automatically compare the paths in `config/benchmarks.json` against the last published measurement. You do not need to provide the IDs again.
+The workflow verifies private visibility and root identity, rejects the demonstration's IDs, persists `state/roblox/benchmark.json`, measures and attaches the results. The first source push after configuration measures automatically. Subsequent source pushes compare the paths in `config/benchmarks.json` against the last published measurement. You do not need to provide the IDs again.
 
 Roblox does not expose a documented Open Cloud create-experience/place operation. Initial creation is a one-time manual prerequisite; no Roblox session cookie, additional service, or passkey is needed by CI.
 
