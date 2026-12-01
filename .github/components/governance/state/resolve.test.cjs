@@ -31,23 +31,11 @@ test("missing state without an explicit migration fails",t=>{
  const f=fixture(t);assert.throws(()=>resolve({...f,legacy:undefined}),/explicit adoption/);
 });
 
-test("custom experience resolves logical identity without authoring numeric IDs",t=>{
- const f=fixture(t);
- const modelDir=path.join(f.configRoot,"config/publishing/roblox/assets/registry");
- const expDir=path.join(f.configRoot,"config/publishing/roblox/experiences/testing");
- fs.mkdirSync(expDir,{recursive:true});
- fs.writeFileSync(path.join(modelDir,"settings.json"),JSON.stringify({type:"Model",source:"source/Example.luau",tryExperience:"testing"}));
- fs.writeFileSync(path.join(expDir,"settings.json"),JSON.stringify({visibility:"public"}));
- fs.writeFileSync(path.join(expDir,"name.txt"),"Example demo\n");
- fs.writeFileSync(path.join(expDir,"description.txt"),"First line\n\nSecond line\n");
- resolve(f);
+test("model publication does not configure the demonstration experience",t=>{
+ const f=fixture(t);resolve(f);
  const model=JSON.parse(fs.readFileSync(path.join(f.output,"roblox/registry.json")));
- const experience=JSON.parse(fs.readFileSync(path.join(f.output,"roblox/experience.json")));
- assert.equal(model.tryPlaceId,experience.placeId);
- assert.equal(model.tryExperience,undefined);
- assert.equal(experience.visibility,"public");
- assert.equal(experience.name,"Example demo");
- assert.equal(experience.description,"First line\n\nSecond line");
  assert.equal(model.metadata.description,"Example description");
- assert.equal(experience.placeId,JSON.parse(fs.readFileSync(path.join(f.directory,"roblox/testing.json"))).placeId);
+ assert.equal(model.tryPlaceId,undefined);
+ assert.equal(model.tryExperience,undefined);
+ assert.equal(fs.existsSync(path.join(f.output,"roblox/experience.json")),false);
 });

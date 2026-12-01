@@ -3,6 +3,5 @@
   "enabled": true,
   "mode": "publish",
   "type": "Model",
-  "source": "source/Registry.luau",
-  "tryExperience": "testing"
+  "source": "source/Registry.luau"
 }

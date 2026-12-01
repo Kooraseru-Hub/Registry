@@ -29,10 +29,6 @@
     "source": {
       "type": "string",
       "pattern": "^(?!/)(?!.*(?:^|/)\\.\\.(?:/|$))(?!.*\\\\)[A-Za-z0-9_. /-]+$"
-    },
-    "tryExperience": {
-      "type": "string",
-      "pattern": "^[a-z][a-z0-9_-]*$"
     }
   }
 }
