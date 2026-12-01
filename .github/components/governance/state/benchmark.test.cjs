@@ -46,3 +46,18 @@ test("cache identity, legacy migration and verified reuse preserve the measureme
  for(const name of NAMES)assert.deepEqual(await fs.readFile(path.join(restored,name)),await fs.readFile(path.join(original,name)));
  await assert.rejects(save(store,current,original,{identify}),/already exists/);
 });
+
+test("actual Git source tree ignores documentation and CI commits and recognizes a restored implementation",async t=>{
+ const {inputs}=require("./benchmark-cache.cjs"),fs=require("node:fs/promises"),os=require("node:os"),path=require("node:path"),{execFileSync}=require("node:child_process");
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),"benchmark-input-test-"));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+ const git=(...args)=>execFileSync("git",args,{cwd:dir,encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
+ git("init","--quiet");git("config","user.name","Benchmark Test");git("config","user.email","benchmark@example.invalid");
+ const commit=()=>{git("add",".");git("commit","--quiet","-m","fixture");return git("rev-parse","HEAD");};
+ await fs.mkdir(path.join(dir,"source"));await fs.writeFile(path.join(dir,"source","Registry.luau"),"return 1\n");
+ const a=commit(),key=(sha,methodology=1)=>inputs(sha,testing,methodology,{cwd:dir}).key;
+ await fs.writeFile(path.join(dir,"README.md"),"Documentation\n");const b=commit();
+ await fs.mkdir(path.join(dir,".github"));await fs.writeFile(path.join(dir,".github","ci.yml"),"name: Test\n");const c=commit();
+ assert.equal(key(a),key(b));assert.equal(key(a),key(c));assert.notEqual(key(a),key(a,2));
+ await fs.writeFile(path.join(dir,"source","Registry.luau"),"return 2\n");const d=commit();assert.notEqual(key(a),key(d));
+ await fs.writeFile(path.join(dir,"source","Registry.luau"),"return 1\n");const e=commit();assert.equal(key(a),key(e));
+});
