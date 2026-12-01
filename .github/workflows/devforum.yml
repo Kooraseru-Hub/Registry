@@ -20,6 +20,9 @@ on:
         default: '2.0.0'
 permissions:
   contents: read
+concurrency:
+  group: publication-state-${{ github.repository }}
+  cancel-in-progress: false
 jobs:
   rehearse:
     name: prepare posts
@@ -35,23 +38,22 @@ jobs:
         with:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: fixture
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: ${{ github.repository }}
-          tag: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
-          config: build/resolved/devforum/main.json
-          output: build/devforum-release
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          path: build/ci-packages
+          persist-credentials: false
+      - name: prepare release announcement
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
+        run: node build/ci-packages/packages/devforum/announcement.cjs draft "$GITHUB_REPOSITORY" "$TAG" build/resolved/devforum/main.json build/devforum-release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: devforum-release-draft
@@ -78,19 +80,18 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 2b5b4485f526fa39904a99176bcceb07e9971da9
+          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
       - name: verify accepted source revision
         run: test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: load
+          oauth: ${{ secrets.RCLONE_OAUTH }}
+          client-secret: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          client-id: ${{ vars.RCLONE_CLIENT_ID }}
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: save private composer draft
@@ -119,25 +120,33 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          path: build/ci-packages
+          persist-credentials: false
+      - uses: ./.github/actions/publication-state
+        with:
+          mode: load
+          oauth: ${{ secrets.RCLONE_OAUTH }}
+          client-secret: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          client-id: ${{ vars.RCLONE_CLIENT_ID }}
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: require committed state before live delivery
         run: test ! -f build/state.adoption && test ! -f build/state.rename
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@5a7b17c6ac3f49990ffa4851ef65a12807210f43
-        with:
-          repository: ${{ github.repository }}
-          tag: ${{ inputs.tag }}
-          config: build/resolved/devforum/main.json
-          approval: ${{ inputs.approved_draft }}
+      - name: publish explicitly approved release with Drive receipt
         env:
+          RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+          RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          STATE_SINGLE_WRITER: 'true'
           GH_TOKEN: ${{ github.token }}
           DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
           DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TAG: ${{ inputs.tag }}
+          APPROVAL: ${{ inputs.approved_draft }}
+        run: node .github/components/distribution/devforum/deliver.cjs "$GITHUB_REPOSITORY" "$TAG" build/resolved/devforum/main.json "$APPROVAL"

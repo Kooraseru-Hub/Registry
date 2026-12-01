@@ -27,13 +27,9 @@ jobs:
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
       - name: build current model and archive
         run: bash .github/components/source/build/archive.sh
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: fixture
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: rehearse roblox model publication
@@ -121,13 +117,9 @@ jobs:
         with:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: fixture
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/build/run.luau
@@ -213,27 +205,26 @@ jobs:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
         if: steps.changes.outputs.required == 'true'
-      - name: select publication state ref
-        id: state-branch
-        if: steps.changes.outputs.required == 'true'
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         if: steps.changes.outputs.required == 'true'
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: fixture
       - name: resolve publication state
         if: steps.changes.outputs.required == 'true'
         run: node .github/components/governance/state/resolve.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         if: steps.changes.outputs.required == 'true'
         with:
-          repository: ${{ github.repository }}
-          tag: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
-          config: build/resolved/devforum/main.json
-          output: build/devforum-release
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          path: build/ci-packages
+          persist-credentials: false
+      - name: prepare release announcement
+        if: steps.changes.outputs.required == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
+        run: node build/ci-packages/packages/devforum/announcement.cjs draft "$GITHUB_REPOSITORY" "$TAG" build/resolved/devforum/main.json build/devforum-release
       - name: identify existing release reply
         if: steps.changes.outputs.required == 'true'
         run: |

@@ -32,10 +32,13 @@ async function main(){
  const [mode,file,name,reference]=process.argv.slice(2);
  const config=JSON.parse(fs.readFileSync("build/resolved/devforum/main.json","utf8"));
  const {name:receipt,record}=identity(config.destination.topicId,name,fs.readFileSync(file));
- const {store}=require(path.resolve("build/ci-packages/packages/state/store.cjs"));
- const io=store({repository:e.GITHUB_REPOSITORY,branch:"ci-state",name:receipt,token:e.GH_TOKEN});
- await io.verify();
- console.log(JSON.stringify(await journal(mode,io,record,reference)));
+ const {accepted}=require("../../state/drive.cjs");
+ accepted(e);
+ const {withJournal}=require(path.resolve("build/ci-packages/packages/storage/journal.cjs"));
+ const result=await withJournal(e.GITHUB_REPOSITORY,async state=>{
+  const io=state.file(receipt);await io.verify();return journal(mode,io,record,reference);
+ });
+ console.log(JSON.stringify(result));
 }
 module.exports={identity,journal};
 if(require.main===module)main().catch(error=>{console.error(error.message);process.exitCode=1;});

@@ -74,8 +74,8 @@ async function main() {
   fs.writeFileSync(path.join("build/reporting/posts",tag+".json"),JSON.stringify({tag,status:result.status,postId:result.postId??null,sequence:result.sequence??null})+"\n");
   const target=result.postId ? "public reply https://devforum.roblox.com/posts/"+result.postId+".json" : "private composer draft "+result.draftKey+" (sequence "+(result.sequence??"unknown")+")";
   console.log("DevForum post "+tag+": "+result.status+" - "+target);
-  if(!result.postId&&result.status==="saved")console.log("::notice title=DevForum draft ready::Open the topic composer or your profile Drafts tab.");
-  if(result.status==="existing-untracked")console.warn("::warning::Existing composer draft predates managed fingerprints; preserve it until reviewed");
+  if(!result.postId&&result.status==="saved")console.log("DevForum draft ready. Open the topic composer or your profile Drafts tab; see the execution report.");
+  if(result.status==="existing-untracked")console.warn("Existing composer draft predates managed fingerprints; preserve it until reviewed");
 }
 if (require.main === module) main().catch(error=>{console.error("Native draft: "+error.message);process.exitCode=1});
 module.exports={render,previousArtwork};

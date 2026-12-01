@@ -113,23 +113,31 @@ test("accepted pushes archive previous main and measurements before pruning raw 
  assert.match(caller,/needs\.storage\.result == 'success'/);
  assert.match(forum,/test "\$head" = "\$BACKED_UP_MAIN"/);
  assert.match(forum,/rm -rf build\/github\/branches\/main\/state\/benchmarks\/history/);
- assert.match(publish,/state\/snapshots\/\$head/);
- assert.match(publish,/name: publication-state-receipt/);
+ assert.match(publish,/name: verify publication state/);
+ assert.match(publish,/mode: verify/);
  assert.doesNotMatch(fs.readFileSync(path.join(root,"content/devforum/main/replies/2.0.0.md"),"utf8"),/<img|shieldcn\.dev/);
  assert.equal(fs.existsSync(path.join(root,"config/publishing/roblox/experiences")),false);
 });
 
-test("publication state cutover verifies backup before atomic migration; ordinary PR jobs remain read-only",()=>{
+test("trusted publication uses Drive while PR validation uses fixtures",()=>{
  const p=workflow("publish"),migration=p.split("\n  initialize-state:\n")[1].split("\n  roblox:\n")[0];
- assert.ok(migration.indexOf("verify immutable migration backup")<migration.indexOf("atomically migrate verified state"));
- assert.match(migration,/ledger\.cjs cutover "\$\(cat build\/state\.head\)"/);
- for(const name of ["build","validate","benchmark","github","roblox","devforum","forum"]){
-  const body=workflow(name);
-  assert.match(body,/select publication state ref/);
-  assert.match(body,/branch: \$\{\{ steps\.state-branch\.outputs\.name \}\}/);
+ assert.match(migration,/mode: initialize/);
+ assert.match(migration,/oauth: \$\{\{ secrets\.RCLONE_OAUTH \}\}/);
+ for(const name of ["build","validate"]){
+  assert.match(workflow(name),/mode: fixture/);
+  assert.doesNotMatch(workflow(name),/RCLONE_OAUTH|RCLONE_CLIENT_SECRET|mode: load/);
  }
- assert.match(workflow("forum"),/mv build\/github\/branches\/main\/state build\/state-publication\/state/);
- assert.match(workflow("forum"),/ledger\.cjs publish/);
- assert.match(p.split("\n  state-backup:\n")[1],/refs\/heads\/ci-state/);
- assert.doesNotMatch(workflow("build")+workflow("validate"),/RCLONE_OAUTH|RCLONE_CLIENT_SECRET/);
+ for(const name of ["benchmark","github","roblox","forum","devforum"]){
+  assert.match(workflow(name),/mode: load/);
+  assert.doesNotMatch(workflow(name),/packages\/state@|refs\/heads\/ci-state/);
+ }
+ for(const name of ["publish","devforum"])assert.match(workflow(name),/group: publication-state-\$\{\{ github\.repository \}\}/);
+ assert.match(workflow("forum"),/drive\.cjs publish/);
+ assert.match(workflow("forum"),/mv build\/github\/branches\/main\/state build\/state-publication/);
+ assert.match(p.split("\n  state-backup:\n")[1],/mode: verify/);
+ const migrationCode=fs.readFileSync(path.join(root,".github/components/governance/state/drive.cjs"),"utf8");
+ assert.match(migrationCode,/j\.initialize\(initial,legacy\)/);
+ assert.match(migrationCode,/assert\.deepEqual\(await collect\(restored\),initial/);
+ assert.ok(migrationCode.indexOf("await j.prepare(")<migrationCode.indexOf('git(["push"'));
+ assert.match(migrationCode,/await j\.recover\(after\)/);
 });

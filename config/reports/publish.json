@@ -43,8 +43,8 @@
       "jobName": "archive persistent artifacts"
     },
     "state-backup": {
-      "label": "State archive",
-      "jobName": "archive publication state"
+      "label": "State verification",
+      "jobName": "verify publication state"
     }
   },
   "repairs": {
@@ -126,6 +126,9 @@
     },
     "archive persistent artifacts": {
       "failure": "Check the storage policy, rclone credentials and API quota, then retry from the accepted source branch. No stored objects are deleted on failure."
+    },
+    "verify publication state": {
+      "failure": "Check the authoritative Drive journal. An unresolved public publication is recovered on the next trusted initialization; do not delete or manually replace revisions."
     }
   },
   "benchmarkSetup": {
