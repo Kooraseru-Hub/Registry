@@ -39,6 +39,8 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
    let detail=failed.length?failed.join("; "):kind==="skipped"?"prerequisite or target not selected":"";
    if(id==="benchmark"&&entry.outputs?.status==="setup-required"&&kind==="success"){kind="warning";detail="private benchmark setup required";}
    else if(id==="benchmark"&&entry.outputs?.status==="unchanged"&&kind==="success")detail="inputs unchanged; no cloud writes";
+   else if(id==="benchmark"&&entry.outputs?.status==="cached"&&kind==="success")detail="verified cached measurement restored";
+   else if(id==="benchmark"&&kind==="skipped"&&["cached","unchanged"].includes(entry.outputs?.status))detail="cloud measurement not required";
    else if(id==="benchmark"&&entry.outputs?.measured==="true"&&kind==="success")detail="new measurement retained";
    if(job.name==="DevForum / topic"&&details.topic&&kind==="success")detail=(details.topic.changed?"topic updated":"topic unchanged")+"; "+details.topic.uploaded+" uploaded, "+details.topic.reused+" reused";
    if(job.name==="DevForum / posts"&&Array.isArray(details.posts)&&kind==="success")detail=details.posts.map(p=>p.tag+": "+(p.postId?"public reply":"private draft")+" ("+p.status+")").join("; ")||"no release posts to reconcile";

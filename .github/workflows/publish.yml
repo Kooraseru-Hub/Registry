@@ -203,7 +203,7 @@ jobs:
       DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
   storage:
     name: archive persistent artifacts
-    needs: [required, benchmark, initialize-state]
+    needs: [required, initialize-state]
     if: ${{ !cancelled() && needs.required.result == 'success' && (github.event_name != 'push' || needs.initialize-state.result == 'success') && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
@@ -219,7 +219,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 142e6f6065d450e57e4401c23ad889a5138d2f97
+          ref: 84696ae66e379dbe2c0bca837c761a7b93d1c5da
           path: build/storage-package
           persist-credentials: false
       - name: install rclone
@@ -236,11 +236,6 @@ jobs:
         with:
           name: documentation
           path: build/storage-input/documentation
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true'
-        with:
-          name: registry-benchmark-${{ github.sha }}-${{ github.run_attempt }}
-          path: build/storage-input/benchmarks
       - name: prepare archive
         run: |
           set -euo pipefail

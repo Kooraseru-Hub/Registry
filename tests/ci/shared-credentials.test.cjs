@@ -114,6 +114,10 @@ test("accepted pushes archive measurements before pruning raw history; legacy ba
  assert.doesNotMatch(forum,/BACKED_UP_MAIN/);
  assert.match(workflow("benchmark"),/if: needs\.plan\.outputs\.status == 'measure'/);
  assert.match(workflow("benchmark"),/benchmark-cache\.cjs save/);
+ const storage=publish.split("\n  storage:\n")[1].split("\n  state-backup:\n")[0];
+ assert.match(storage,/needs: \[required, initialize-state\]/);
+ assert.doesNotMatch(storage,/needs\.benchmark|registry-benchmark-/);
+ assert.doesNotMatch(storage,/GITHUB_STEP_SUMMARY/);
  assert.match(forum,/rm -rf build\/github\/branches\/main\/state\/benchmarks\/history/);
  assert.match(publish,/name: verify publication state/);
  assert.match(publish,/mode: verify/);

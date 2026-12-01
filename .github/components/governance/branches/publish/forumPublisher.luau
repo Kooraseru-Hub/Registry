@@ -478,7 +478,9 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 				print(`DevForum asset {name}: recovered durable upload receipt`)
 			else
 				assert(reserved.status == "reserved", "Invalid upload reservation")
+				const uploadStarted = os.time()
 				const reference = upload(file, name, key, client)
+				print(`DevForum upload {name}: {os.time() - uploadStarted}s`)
 				receipt("complete", file, name, reference)
 				uploads[name] = reference
 				uploaded += 1
@@ -499,7 +501,9 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 	if not current.ok then
 		error("DevForum topic publication superseded: " .. current.stderr, 0)
 	end
+	const postStarted = os.time()
 	const result = postCommand({ "publish", readme, digest }, key, client)
+	print(`DevForum topic reconciliation: {os.time() - postStarted}s`)
 	print(result)
 	Fs.createDirectory("build/reporting/topic", { makeParents = true })
 	Fs.writeStringToFile("build/reporting/topic/result.json", Json.encode({
