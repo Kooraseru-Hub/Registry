@@ -19,12 +19,13 @@ For ordinary shared code, place Registry in [`ReplicatedStorage`](https://create
 
 <Aside type="caution" title="Important">
 
-Enable the new Luau type solver under **Workspace > Scripting > UseNewLuauTypeSolver** if it is not already enabled. Registry relies on the new solver to infer valid lookup paths.
+Enable the new Luau type solver under **Workspace > Scripting** > `UseNewLuauTypeSolver` if it is not already enabled. Registry relies on the new solver to infer valid lookup paths.
 
 </Aside>
 
 
 ```luau
+-- ServerScriptService/SetupCheck
 --!strict
 const Registry = require("@game/ReplicatedStorage/Registry")
 const registry = Registry.Register({

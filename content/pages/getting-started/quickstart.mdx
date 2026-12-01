@@ -21,6 +21,7 @@ ServerScriptService
 Inside `Settings`, return the shared game configuration.
 
 ```luau
+-- ReplicatedStorage/Settings
 --!strict
 
 return {
@@ -34,6 +35,7 @@ return {
 Inside `Registrations`, import Registry and assign a path to each module you want to expose.
 
 ```luau
+-- ReplicatedStorage/Registrations
 --!strict
 
 const Registry = require("@game/ReplicatedStorage/Registry")
@@ -50,6 +52,7 @@ Registration stores the [`ModuleScript`](https://create.roblox.com/docs/referenc
 Inside `Example`, a [`Script`](https://create.roblox.com/docs/reference/engine/classes/Script) under [`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService), [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) your shared registration and retrieve the settings.
 
 ```luau
+-- ServerScriptService/Example
 --!strict
 
 const registry = require("@game/ReplicatedStorage/Registrations")

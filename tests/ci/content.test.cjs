@@ -485,7 +485,7 @@ test("quickstart examples and type solver callouts are platform appropriate",()=
  const examples=s=>[...s.matchAll(/```luau\n([\s\S]*?)```/g)].map(m=>m[1]);
  const quick=s=>s.split("## Quick start\n")[1].split("## Why use Registry?")[0];
  const reference=examples(quick(github));
- assert.equal(reference.length,3);assert.deepEqual(examples(quick(forum)),reference);
+ assert.equal(reference.length,3);assert.deepEqual(reference.map(code=>code.split('\n')[0]),['-- ReplicatedStorage/Settings','-- ReplicatedStorage/Registrations','-- ServerScriptService/Example']);assert.deepEqual(examples(quick(forum)),reference);
  for(const locale of ["","es-es/","ja-jp/","pt-br/"]){
   const base="content/pages/"+locale+"getting-started/";
   assert.deepEqual(examples(read(base+"quickstart.mdx")),reference);
@@ -498,7 +498,7 @@ test("README placement and runtime dispatch examples stay consistent",()=>{
  const github=fs.readFileSync(path.join(root,"content/repo/README.md"),"utf8");
  const forum=fs.readFileSync(path.join(root,"content/devforum/main/topic.md"),"utf8");
  for(const text of [github,forum]){
-  assert.match(text,/outside `ReplicatedFirst`/);
+  assert.match(text,/outside \[`ReplicatedFirst`\]\(https:\/\/create\.roblox\.com\/docs\/reference\/engine\/classes\/ReplicatedFirst\)/);
   assert.match(text,/Modes:Get\(path\)/);
   assert.match(text,/type\(mode\) == "function"/);
  }

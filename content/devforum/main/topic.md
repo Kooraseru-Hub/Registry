@@ -35,7 +35,7 @@ Use [`ReplicatedStorage`](https://create.roblox.com/docs/reference/engine/classe
 
 > **Important**
 >
-> Enable the <mark>new Luau type solver</mark> under **Workspace > Scripting > UseNewLuauTypeSolver** if it is not already enabled. Registry relies on the new solver to infer valid lookup paths.
+> Enable the <mark>new Luau type solver</mark> under **Workspace > Scripting** > `UseNewLuauTypeSolver` if it is not already enabled. Registry relies on the new solver to infer valid lookup paths.
 
 ## Quick start
 
@@ -55,6 +55,7 @@ ServerScriptService
 Inside `Settings`, return the shared game configuration.
 
 ```luau
+-- ReplicatedStorage/Settings
 --!strict
 
 return {
@@ -68,6 +69,7 @@ return {
 Inside `Registrations`, import Registry and assign a path to each module you want to expose.
 
 ```luau
+-- ReplicatedStorage/Registrations
 --!strict
 
 const Registry = require("@game/ReplicatedStorage/Registry")
@@ -84,6 +86,7 @@ Registration stores the [`ModuleScript`](https://create.roblox.com/docs/referenc
 Inside `Example`, a [`Script`](https://create.roblox.com/docs/reference/engine/classes/Script) under [`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService), [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) your shared registration and retrieve the settings.
 
 ```luau
+-- ServerScriptService/Example
 --!strict
 
 const registry = require("@game/ReplicatedStorage/Registrations")
@@ -115,6 +118,7 @@ For a dependency you already know and can load once, keep a direct [`require`](h
 A shared registration is more useful when the dependency is selected at runtime. For example, register several game-mode modules under stable paths in a shared [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) named `Modes`:
 
 ```luau
+-- ReplicatedStorage/Modes
 --!strict
 
 const Registry = require("@game/ReplicatedStorage/Registry")
@@ -129,6 +133,7 @@ return Registry.Register({
 Each game-mode [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) can export a function with no arguments. In the server's round controller, choose a mode and load only that module.
 
 ```luau
+-- ServerScriptService/RoundController
 --!strict
 
 const Modes = require("@game/ReplicatedStorage/Modes")
