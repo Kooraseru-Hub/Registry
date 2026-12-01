@@ -10,7 +10,7 @@ try{
  const head=git(["rev-parse","FETCH_HEAD"]).trim();
  try{
   const {universeId}=read(head,"roblox/testing.json");
-  if(id(universeId))config.jobs.experience.links.unshift({label:"Configure this experience",url:"https://create.roblox.com/dashboard/creations/experiences/"+universeId+"/overview"});
+  if(id(universeId))config.jobs.roblox.links.unshift({label:"Configure this experience",url:"https://create.roblox.com/dashboard/creations/experiences/"+universeId+"/overview"});
  }catch{}
  try{
   const {assetId}=read(head,"roblox/assets/registry.json");
@@ -18,7 +18,7 @@ try{
  }catch{}
  try{
   const {destination}=read(head,"devforum/main.json");
-  if(id(destination?.topicId))config.jobs.branches.links.unshift({label:"Inspect current topic signed out",url:"https://devforum.roblox.com/t/"+destination.topicId});
+  if(id(destination?.topicId))config.jobs.forum.links.unshift({label:"Inspect current topic signed out",url:"https://devforum.roblox.com/t/"+destination.topicId});
  }catch{}
 }catch{console.warn("State links unavailable; using generic repair links");}
 fs.mkdirSync("build",{recursive:true});

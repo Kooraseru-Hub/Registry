@@ -1,10 +1,5 @@
 name: DevForum release
 on:
-  pull_request:
-    paths: ['.github/workflows/devforum.yml', 'content/devforum/**/replies/**', 'config/publishing/devforum/**']
-  push:
-    branches: [source]
-    paths: ['.github/workflows/devforum.yml', '.github/components/distribution/devforum/nativeDraft.cjs', 'content/devforum/main/replies/2.0.0.md', 'config/publishing/devforum/main.json']
   release:
     types: [published, edited]
   workflow_dispatch:

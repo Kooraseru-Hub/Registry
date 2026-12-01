@@ -28,6 +28,11 @@
       "dependsOn": [],
       "links": [],
       "group": "Build"
+    },
+    "build": {
+      "label": "Build and rehearsal",
+      "group": "Build",
+      "failure": "Inspect the failing build, release, documentation or announcement rehearsal job."
     }
   },
   "quality": true
