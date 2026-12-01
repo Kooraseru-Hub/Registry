@@ -34,7 +34,7 @@ local function previousBlob(directory: string, path: string): string?
 end
 
 --- Read the previous upload snapshot if it exists.
-local function previousManifest(_directory: string): { [string]: unknown }?
+local function previousManifest(_: string): { [string]: unknown }?
 	const data = Fs.readFileToString("build/state/devforum/main.json")
 
 	return if data then Json.record(Json.decode(data)) else nil
@@ -196,6 +196,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 		const priorEntry = if type(prior) == "table" then Json.record(prior) else nil
 		const badgeScale = if scale and not font then scale else nil
 
+		-- Preserve a verified badge scale; new public artwork uses its dedicated variant.
 		if badgeScale then
 			const reference = uploads[name]
 			const accessible = type(reference) == "string" and validUploads[reference] == true

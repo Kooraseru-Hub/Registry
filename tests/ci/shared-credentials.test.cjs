@@ -17,16 +17,18 @@ test("App authentication is restricted to trusted follow-up jobs",()=>{
  const source=review.split("\n  review:\n")[1].split("\n  preview:\n")[0];
  for(const j of [job,source]){
   assert.match(j,/uses: actions\/create-github-app-token@[a-f0-9]{40}/);
-  assert.match(j,/app-id: \$\{\{ vars\.APP_ID \}\}/);
+  assert.match(j,/client-id: /);
+  assert.doesNotMatch(j,/\n\s+app-id:/);
   assert.match(j,/private-key: \$\{\{ secrets\.APP_PRIVATE_KEY \}\}/);
   assert.doesNotMatch(j,/skip-token-revoke: true/);
   assert.doesNotMatch(j,/^\s+(owner|repositories):/m);
  }
- assert.match(source,/permission-actions: read/);
- assert.match(source,/permission-contents: read/);
+ assert.match(source,/actions: read/);
+ assert.doesNotMatch(source,/permission-actions: read|permission-contents: read/);
  assert.match(source,/permission-pull-requests: write/);
- assert.match(source,/GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \}\}/);
- assert.match(source,/REVIEW_APP_SLUG: \$\{\{ steps\.app\.outputs\.app-slug \}\}/);
+ assert.match(source,/GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \|\| github\.token \}\}/);
+ assert.match(source,/GH_READ_TOKEN: \$\{\{ github\.token \}\}/);
+ assert.match(source,/REVIEW_APP_SLUG: \$\{\{ steps\.installation\.outputs\.slug \}\}/);
  assert.doesNotMatch(workflow("ci"),/create-github-app-token|secrets\.APP_PRIVATE_KEY/);
 });
 
@@ -70,3 +72,5 @@ test("previews consume the shared organization project without a repository-spec
  }
  assert.doesNotMatch(workflow("build"),/secrets\.CLOUDFLARE_PAGES_API_TOKEN/);
 });
+
+require("../../.github/components/quality/code-review/app-installation.test.cjs");

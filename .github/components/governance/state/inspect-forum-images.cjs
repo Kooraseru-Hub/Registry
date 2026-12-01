@@ -1,6 +1,6 @@
 "use strict";
 // Observe only public post metadata; never fetch an unapproved image URL or log query values.
-const {cookedImages,publicImageURL}=require("../../../../build/ci-packages/packages/devforum/post.cjs");
+const {cookedImages,publicImageURL,imageAvailable}=require("../../../../build/ci-packages/packages/devforum/post.cjs");
 const {destination}=require("../../../../build/resolved/devforum/main.json");
 async function main(){
  const res=await fetch("https://devforum.roblox.com/posts/"+destination.postId+".json",{redirect:"error",credentials:"omit",signal:AbortSignal.timeout(20000)});
@@ -9,7 +9,7 @@ async function main(){
  if(post.id!==destination.postId||post.topic_id!==destination.topicId||post.post_number!==1)throw Error("Unexpected public topic identity");
  for(const [ref,urls] of cookedImages(post.raw,post.cooked)){
   for(const value of urls){
-   try{publicImageURL(value);}
+   try{const url=new URL(publicImageURL(value));if(url.pathname.startsWith('/secure-uploads/'))console.log(JSON.stringify({reference:ref,category:url.pathname.split('/').filter(Boolean).slice(0,3).map(x=>/^(secure-uploads|uploads|original|optimized)$/.test(x)?x:'[other]').join('/'),anonymous:await imageAvailable(url.href)}));}
    catch{
     let url;
     try{url=new URL(value,"https://devforum.roblox.com");}catch{console.log(ref+": malformed image URL");continue;}

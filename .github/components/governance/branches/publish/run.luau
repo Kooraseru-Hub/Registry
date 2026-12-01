@@ -17,11 +17,13 @@ assert(mode == "draft" or mode == "post" or mode == "sync", "Invalid DevForum mo
 -- Only protected source pushes may synchronize automatically; manual delivery still requires approval.
 if mode ~= "draft" then
 	const event = if mode == "sync" then "push" else "workflow_dispatch"
+
 	if Process.env.GITHUB_ACTIONS ~= "true" or Process.env.GITHUB_EVENT_NAME ~= event
 		or Process.env.ACT == "true" or not branch or Process.env.GITHUB_REF ~= `refs/heads/{branch}`
 		or key == "" or client == "" then
 		error("Forum delivery requires a protected default-branch event", 0)
 	end
+
 	if mode == "post" then
 		assert(approved and #approved == 64 and approved:match("^%x+$"), "Manual forum delivery requires exact draft approval")
 	end

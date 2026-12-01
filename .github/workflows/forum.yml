@@ -46,7 +46,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 5a7b17c6ac3f49990ffa4851ef65a12807210f43
+          ref: 2b5b4485f526fa39904a99176bcceb07e9971da9
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts
@@ -113,7 +113,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 5a7b17c6ac3f49990ffa4851ef65a12807210f43
+          ref: 2b5b4485f526fa39904a99176bcceb07e9971da9
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts
@@ -151,6 +151,8 @@ jobs:
       - name: verify the trusted source revision is still current
         run: |
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+      - name: inspect current public image storage
+        run: node .github/components/governance/state/inspect-forum-images.cjs
       - name: synchronize devforum topic and cached artwork
         env:
           DEVFORUM_MODE: ${{ github.event_name == 'push' && 'sync' || 'post' }}
@@ -194,7 +196,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 2b2a66f357071fb9a51a637a7103e4ec0d3c1f9e
+          ref: 2b5b4485f526fa39904a99176bcceb07e9971da9
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
