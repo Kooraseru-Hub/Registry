@@ -37,7 +37,7 @@ function resolve({directory=path.join(root,"build/state"), configRoot=root, outp
   const topic=read(path.join(configRoot,"config/publishing/devforum/main.json"));
   if(Object.hasOwn(model,"assetId")||["destination","delivery","adopt"].some(k=>Object.hasOwn(topic,k)))throw Error("Runtime state must not be authored in config");
   write(path.join(output,"roblox/registry.json"),{...model,assetId:asset.assetId});
-  write(path.join(output,"devforum/main.json"),{...topic,destination:forum.destination,delivery:{receiptBranch:"ci-state",receiptDirectory:"state/devforum/releases"}});
+  write(path.join(output,"devforum/main.json"),{...topic,destination:forum.destination,delivery:{backend:"storage",receiptDirectory:"devforum/releases"}});
   return {adopted,testing};
 }
 function gitLegacy(ref,cwd=root) {
@@ -53,12 +53,11 @@ if(require.main===module){
       if(![data.universeId,data.placeId].every(id)||!process.env.GITHUB_OUTPUT)throw Error("Invalid test state or missing output");
       fs.appendFileSync(process.env.GITHUB_OUTPUT,"universeId="+data.universeId+"\nplaceId="+data.placeId+"\n");
     } else {
-      const head=fs.readFileSync(directory+".head","utf8").trim();
-      const {adopted}=resolve({directory,legacy:gitLegacy(head)});
-      if(adopted)fs.writeFileSync(directory+".adoption",head+"\n",{flag:"wx"});
-      const legacyRoot=execFileSync("git",["ls-tree","--name-only",head,"--",".ci-state"],{cwd:root,encoding:"utf8"}).trim();
-      if(legacyRoot===".ci-state")fs.writeFileSync(directory+".rename",head+"\n",{flag:"wx"});
-      console.log(adopted?"Rehearsed one-time state adoption":"Validated committed state");
+      const fixture=fs.existsSync(directory+".fixture");
+      if(!fixture&&!/^[a-f0-9]{64}$/.test(fs.readFileSync(directory+".head","utf8").trim()))throw Error("Missing verified storage revision");
+      resolve({directory});
+      console.log(fixture?"Validated read-only rehearsal fixture":"Validated authoritative Drive state");
+
     }
   }catch(error){console.error(error.message);process.exitCode=1;}
 }

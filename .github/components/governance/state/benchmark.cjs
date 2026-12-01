@@ -51,12 +51,12 @@ async function main(){
    const ref=execFileSync("git",["ls-remote","origin",e.GITHUB_REF],{encoding:"utf8"}).trim().split(/\s/)[0];
    if(ref!==e.GITHUB_SHA)throw Error("Stale source revision");
    await verifyPrivate(candidate,demo,{key:e.ROBLOX_TEST_API_KEY});
-   const {store}=require(path.resolve("build/ci-packages/packages/state/store.cjs"));
-   const state=store({repository:e.GITHUB_REPOSITORY,branch:"ci-state",name:"roblox/benchmark.json",token:e.GH_TOKEN});
-   await state.verify();
-   const existing=await state.read();
-   if(existing)throw Error("Test-place state changed concurrently; rerun without adoption inputs");
-   await state.write(candidate,null);
+   const {withJournal}=require(path.resolve("build/ci-packages/packages/storage/journal.cjs"));
+   await withJournal(e.GITHUB_REPOSITORY,async journal=>{
+    const state=journal.file("roblox/benchmark.json");await state.verify();
+    if(await state.read())throw Error("Test-place state changed concurrently; rerun without adoption inputs");
+    await state.write(candidate,null);
+   });
    testing=candidate;
   }
  }
