@@ -1,4 +1,4 @@
-name: Roblox stage
+name: Roblox
 on:
   workflow_call:
     inputs:
@@ -12,6 +12,7 @@ permissions:
   contents: read
 jobs:
   experience:
+    name: configure experience
     if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && (inputs.target == 'experience' || inputs.target == 'roblox')))
     runs-on: ubuntu-latest
     timeout-minutes: 5
@@ -30,56 +31,82 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 74aa95a05a1be7688371e137e98d7420bce6f321
+          ref: 06dfa2b0c1d6e4fcba38277f96e9af4ccc93699b
           path: build/ci-packages
           persist-credentials: false
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
-      - name: Resolve experience state
+      - name: resolve experience state
         run: node .github/components/governance/state/resolve.cjs
-      - name: Reconcile explicitly public demonstration experience
+      - name: verify credentials and experience identity
         env:
           ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
-          if [ -f build/resolved/roblox/experience.json ]; then
-            node build/ci-packages/packages/roblox/experience.cjs build/resolved/roblox/experience.json publish
-          else
-            echo "No public experience policy configured"
-          fi
-  roblox-plan:
+          if [ ! -f build/resolved/roblox/experience.json ]; then echo 'No public experience policy configured'; exit 0; fi
+          node build/ci-packages/packages/roblox/experience.cjs build/resolved/roblox/experience.json publish inspect
+      - name: reconcile experience metadata
+        env:
+          ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+          if [ ! -f build/resolved/roblox/experience.json ]; then echo 'No public experience policy configured'; exit 0; fi
+          node build/ci-packages/packages/roblox/experience.cjs build/resolved/roblox/experience.json publish metadata
+      - name: reconcile experience visibility
+        env:
+          ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+          if [ ! -f build/resolved/roblox/experience.json ]; then echo 'No public experience policy configured'; exit 0; fi
+          node build/ci-packages/packages/roblox/experience.cjs build/resolved/roblox/experience.json publish visibility
+  roblox:
+    name: publish model
     runs-on: ubuntu-latest
+    timeout-minutes: 15
+    environment: roblox-publish
     outputs:
       publish: ${{ steps.plan.outputs.publish }}
-      model: ${{ steps.plan.outputs.model }}
       asset-id: ${{ steps.plan.outputs.asset-id }}
       asset-name: ${{ steps.plan.outputs.asset-name }}
+    concurrency:
+      group: roblox-model-${{ github.repository_id }}
+      cancel-in-progress: false
+    permissions:
+      contents: read
     steps:
-      - name: Check requested operation
-        run: echo 'Model planning is required only for model publication.'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
         with:
           node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 74aa95a05a1be7688371e137e98d7420bce6f321
+          path: build/ci-packages
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: roblox-model
+          path: build/roblox
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
-        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
         with:
           repository: ${{ github.repository }}
-      - name: Resolve publication state
-        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
+      - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
-      - id: plan
-        if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
+      - name: compare model revision
+        id: plan
         env:
           PREVIOUS: ${{ github.event.before }}
+          REQUESTED: ${{ github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox')) }}
         run: |
+          if [ "$REQUESTED" != true ]; then echo 'Model publication not requested'; exit 0; fi
           config=build/resolved/roblox/registry.json
           if ! jq -e '.enabled == true and .mode == "publish" and (.assetId != null)' "$config" >/dev/null; then
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
@@ -108,128 +135,90 @@ jobs:
             exit 1
           fi
           echo 'model=true' >> "$GITHUB_OUTPUT"
-  roblox:
-    needs: roblox-plan
-    runs-on: ubuntu-latest
-    timeout-minutes: 15
-    environment: roblox-publish
-    concurrency:
-      group: roblox-model-${{ needs.roblox-plan.outputs.asset-id }}
-      cancel-in-progress: false
-    permissions:
-      contents: read
-    steps:
-      - name: Check model publication plan
-        run: echo 'Model publication plan evaluated; changes are applied only when enabled.'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: needs.roblox-plan.outputs.publish == 'true'
-        with:
-          persist-credentials: false
-          fetch-depth: 0
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        if: needs.roblox-plan.outputs.publish == 'true'
-        with:
-          node-version: '24'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: needs.roblox-plan.outputs.publish == 'true'
-        with:
-          repository: Kooraseru-Hub/CI-Packages
-          ref: 74aa95a05a1be7688371e137e98d7420bce6f321
-          path: build/ci-packages
-          persist-credentials: false
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: needs.roblox-plan.outputs.publish == 'true'
-        with:
-          name: roblox-model
-          path: build/roblox
-      - name: Verify source is not stale
-        if: needs.roblox-plan.outputs.publish == 'true'
+      - name: verify source is not stale
+        if: steps.plan.outputs.publish == 'true'
         env:
-          PUBLISH_MODEL: ${{ needs.roblox-plan.outputs.model }}
+          PUBLISH_MODEL: ${{ steps.plan.outputs.model }}
         run: |
           git fetch --quiet --no-tags origin "refs/heads/$GITHUB_REF_NAME"
           git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- source/ .github/components/source/build/archive.sh config/publishing/roblox/ .github/components/governance/state/roblox-config.cjs .github/components/governance/state/resolve.cjs
           if [ "$PUBLISH_MODEL" = true ]; then test "$GITHUB_RUN_ATTEMPT" = 1; fi
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
-        if: needs.roblox-plan.outputs.publish == 'true'
-        with:
-          repository: ${{ github.repository }}
-      - name: Resolve publication state
-        if: needs.roblox-plan.outputs.publish == 'true'
-        run: node .github/components/governance/state/resolve.cjs
-      - name: Verify resolved model destination matches plan
-        if: needs.roblox-plan.outputs.publish == 'true'
+      - name: verify resolved model destination matches plan
+        if: steps.plan.outputs.publish == 'true'
         env:
-          ASSET_ID: ${{ needs.roblox-plan.outputs.asset-id }}
-          ASSET_NAME: ${{ needs.roblox-plan.outputs.asset-name }}
+          ASSET_ID: ${{ steps.plan.outputs.asset-id }}
+          ASSET_NAME: ${{ steps.plan.outputs.asset-name }}
         run: |
           test "$(jq -er .assetId build/resolved/roblox/registry.json)" = "$ASSET_ID"
           test "$(jq -er .name build/resolved/roblox/registry.json)" = "$ASSET_NAME"
-      - name: Reconcile Creator Store metadata
-        if: needs.roblox-plan.outputs.publish == 'true'
+      - name: reconcile creator store metadata
+        if: steps.plan.outputs.publish == 'true'
         env:
           ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           jq 'del(.tryPlaceId)' build/resolved/roblox/registry.json > build/roblox/model-metadata.json
           node build/ci-packages/packages/roblox/metadata.cjs build/roblox/model-metadata.json publish
-      - name: Publish model revision
-        if: ${{ (needs.roblox-plan.outputs.publish == 'true') && (needs.roblox-plan.outputs.model == 'true') }}
+      - name: reconcile model revision
         env:
           ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-          ASSET_ID: ${{ needs.roblox-plan.outputs.asset-id }}
-          ASSET_NAME: ${{ needs.roblox-plan.outputs.asset-name }}
+          ASSET_ID: ${{ steps.plan.outputs.asset-id }}
+          ASSET_NAME: ${{ steps.plan.outputs.asset-name }}
+          PUBLISH_MODEL: ${{ steps.plan.outputs.model }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-        run: node build/ci-packages/packages/roblox/publish.cjs build/roblox/Registry.rbxm "$ASSET_ID" "$ASSET_NAME" build/roblox/receipt.json publish
+        run: |
+          if [ "$PUBLISH_MODEL" != true ]; then echo 'No model revision change required'; exit 0; fi
+          node build/ci-packages/packages/roblox/publish.cjs build/roblox/Registry.rbxm "$ASSET_ID" "$ASSET_NAME" build/roblox/receipt.json publish
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: ${{ (needs.roblox-plan.outputs.publish == 'true') && (always() && hashFiles('build/roblox/receipt.json') != '') }}
+        if: ${{ (steps.plan.outputs.publish == 'true') && (always() && hashFiles('build/roblox/receipt.json') != '') }}
         with:
           name: roblox-publication-receipt
           path: build/roblox/receipt.json
           if-no-files-found: error
   experience-link:
-    needs: [experience, roblox-plan, roblox]
+    name: link experience
+    needs: [experience, roblox]
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: roblox-publish
     concurrency:
-      group: roblox-model-${{ needs.roblox-plan.outputs.asset-id }}
+      group: roblox-model-${{ github.repository_id }}
       cancel-in-progress: false
     permissions:
       contents: read
     steps:
-      - name: Check experience link plan
+      - name: check experience link plan
         run: echo 'Try link requires verified public experience and model reconciliation.'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: needs.roblox-plan.outputs.publish == 'true'
+        if: needs.roblox.outputs.publish == 'true'
         with:
           persist-credentials: false
           fetch-depth: 0
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        if: needs.roblox-plan.outputs.publish == 'true'
+        if: needs.roblox.outputs.publish == 'true'
         with:
           node-version: '24'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: needs.roblox-plan.outputs.publish == 'true'
+        if: needs.roblox.outputs.publish == 'true'
         with:
           repository: Kooraseru-Hub/CI-Packages
           ref: 74aa95a05a1be7688371e137e98d7420bce6f321
           path: build/ci-packages
           persist-credentials: false
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
-        if: needs.roblox-plan.outputs.publish == 'true'
+        if: needs.roblox.outputs.publish == 'true'
         with:
           repository: ${{ github.repository }}
-      - name: Resolve publication state
-        if: needs.roblox-plan.outputs.publish == 'true'
+      - name: resolve publication state
+        if: needs.roblox.outputs.publish == 'true'
         run: node .github/components/governance/state/resolve.cjs
-      - name: Reconcile verified public experience link
-        if: needs.roblox-plan.outputs.publish == 'true'
+      - name: reconcile verified public experience link
+        if: needs.roblox.outputs.publish == 'true'
         env:
           ROBLOX_ASSET_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
-          ASSET_ID: ${{ needs.roblox-plan.outputs.asset-id }}
-          ASSET_NAME: ${{ needs.roblox-plan.outputs.asset-name }}
+          ASSET_ID: ${{ needs.roblox.outputs.asset-id }}
+          ASSET_NAME: ${{ needs.roblox.outputs.asset-name }}
         run: |
           set -euo pipefail
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"

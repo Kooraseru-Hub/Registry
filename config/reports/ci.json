@@ -6,7 +6,8 @@
       "failure": "Inspect the failed validation step and push the corrected PR commit.",
       "dependsOn": [],
       "links": [],
-      "group": "Validation"
+      "group": "Validation",
+      "jobName": "Validate"
     },
     "releases": {
       "label": "Release rehearsal",
@@ -32,7 +33,8 @@
     "build": {
       "label": "Build and rehearsal",
       "group": "Build",
-      "failure": "Inspect the failing build, release, documentation or announcement rehearsal job."
+      "failure": "Inspect the failing build, release, documentation or announcement rehearsal job.",
+      "jobName": "Build"
     }
   },
   "quality": true
