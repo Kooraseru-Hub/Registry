@@ -6,7 +6,7 @@ on:
       target:
         description: Publication target (rehearse makes no external changes)
         type: choice
-        options: [rehearse, state, releases, branches, pages, roblox, experience]
+        options: [rehearse, state, releases, branches, pages, roblox, experience, benchmark]
         default: rehearse
       devforum_mode:
         description: DevForum topic delivery (draft makes no external writes)
@@ -15,6 +15,14 @@ on:
         default: draft
       approved_draft:
         description: Exact SHA-256 from a reviewed topic draft (required for post)
+        type: string
+        default: ''
+      benchmark_universe:
+        description: New private benchmark universe ID (first-time setup only)
+        type: string
+        default: ''
+      benchmark_place:
+        description: New private benchmark root place ID (first-time setup only)
         type: string
         default: ''
       benchmark_run:
@@ -183,10 +191,22 @@ jobs:
       id-token: write
     with:
       target: ${{ inputs.target || 'rehearse' }}
+  benchmark:
+    name: Benchmark
+    needs: [required, initialize-state]
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || inputs.target == 'benchmark')
+    uses: ./.github/workflows/benchmark.yml
+    permissions:
+      contents: write
+    with:
+      universe: ${{ inputs.benchmark_universe || '' }}
+      place: ${{ inputs.benchmark_place || '' }}
+    secrets:
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
   forum:
     name: DevForum
-    needs: [required, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches'))
+    needs: [required, initialize-state, benchmark]
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || inputs.target == 'branches' || (inputs.target == 'benchmark' && needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true')) }}
     uses: ./.github/workflows/forum.yml
     permissions:
       contents: write
@@ -197,12 +217,13 @@ jobs:
       approved_draft: ${{ inputs.approved_draft || '' }}
       benchmark_run: ${{ inputs.benchmark_run || '' }}
       benchmark_attempt: ${{ inputs.benchmark_attempt || '1' }}
+      measured: ${{ needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true' }}
     secrets:
       DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
   report:
     name: execution report
     if: ${{ always() }}
-    needs: [validate, build, required, shared-app, initialize-state, roblox, github, forum]
+    needs: [validate, build, required, shared-app, initialize-state, roblox, github, benchmark, forum]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

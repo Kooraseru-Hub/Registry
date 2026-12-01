@@ -82,7 +82,7 @@ async function main() {
     const log = path.join(output, "matrix.log");
     fs.writeFileSync(log, records.join("\n") + "\n");
     render(log, output);
-    fs.writeFileSync(path.join(output, "measurement.json"), JSON.stringify({ started, commit, version, runtime: "Roblox Open Cloud" }) + "\n");
+    fs.writeFileSync(path.join(output, "measurement.json"), JSON.stringify({ started, commit, version, runtime: "Roblox Open Cloud", benchmarkUniverseId: universe, benchmarkPlaceId: place }) + "\n");
 }
 
 if (!process.argv.includes("--check")) {

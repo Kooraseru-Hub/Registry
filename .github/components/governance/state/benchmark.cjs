@@ -1,0 +1,69 @@
+"use strict";
+const fs=require("node:fs"),path=require("node:path"),{execFileSync,spawnSync}=require("node:child_process");
+const identity=value=>typeof value==="string"&&/^[1-9]\d{0,19}$/.test(value);
+const sha=value=>typeof value==="string"&&/^[a-f0-9]{40}$/.test(value);
+const read=file=>JSON.parse(fs.readFileSync(file,"utf8"));
+function changed(before,after,paths,{cwd=process.cwd()}={}){
+ if(!sha(before)||!sha(after))throw Error("Invalid benchmark revision");
+ if(!Array.isArray(paths)||!paths.length||paths.some(p=>typeof p!=="string"||!p.split("/").filter(Boolean).every(x=>/^[\w.-]+$/.test(x)&&x!=="."&&x!=="..")||p.startsWith("/")))throw Error("Invalid benchmark paths");
+ const exists=spawnSync("git",["cat-file","-e",before+"^{commit}"],{cwd,stdio:"ignore"});
+ if(exists.status!==0)throw Error("Last measured revision is unavailable; run Benchmark manually");
+ const diff=spawnSync("git",["diff","--quiet",before,after,"--",...paths],{cwd,stdio:"ignore"});
+ if(diff.error||![0,1].includes(diff.status))throw Error("Could not compare benchmark inputs");
+ return diff.status===1;
+}
+function decide({testing,demo,last,commit,paths,manual=false,compare=changed}){
+ if(!testing)return {status:"setup-required"};
+ if(testing.schemaVersion!==1||![testing.universeId,testing.placeId].every(identity))throw Error("Invalid benchmark state");
+ if(testing.universeId===demo.universeId||testing.placeId===demo.placeId)throw Error("Benchmark must not target the demonstration experience");
+ if(manual||!last||last.benchmarkUniverseId!==testing.universeId||last.benchmarkPlaceId!==testing.placeId)return {status:"measure",...testing};
+ return {status:compare(last.commit,commit,paths)?"measure":"unchanged",...testing};
+}
+async function verifyPrivate(testing,demo,{key,request=fetch}={}){
+ if(!key||/[\r\n]/.test(key))throw Error("[CREDENTIAL_MISSING] Roblox key is absent");
+ if(![testing.universeId,testing.placeId].every(identity)||testing.universeId===demo.universeId||testing.placeId===demo.placeId)throw Error("[CONFIGURATION_ERROR] Benchmark must use a separate experience");
+ const base="universes/"+testing.universeId,root=base+"/places/"+testing.placeId;
+ async function get(p){
+  const res=await request("https://apis.roblox.com/cloud/v2/"+p,{headers:{"x-api-key":key,Accept:"application/json"},redirect:"error",credentials:"omit",signal:AbortSignal.timeout(20000)});
+  if(!res.ok)throw Error("["+(res.status===401?"AUTHENTICATION_FAILED":res.status===403?"ACCESS_DENIED":"REQUEST_REJECTED")+"] Test-place read HTTP "+res.status);
+  return res.json();
+ }
+ const universe=await get(base),place=await get(root);
+ if(universe.path!==base||universe.rootPlace!==root||place.path!==root||place.root!==true)throw Error("[CONFIGURATION_ERROR] Expected the root place of the supplied universe");
+ if(universe.visibility!=="PRIVATE")throw Error("[ACTION_REQUIRED] Benchmark experience must be private; keep the demonstration separate");
+ return testing;
+}
+async function main(){
+ const e=process.env;
+ if(e.GITHUB_ACTIONS!=="true"||e.ACT==="true"||!["push","workflow_dispatch"].includes(e.GITHUB_EVENT_NAME)||e.GITHUB_REF!=="refs/heads/"+e.CI_DEFAULT_BRANCH)throw Error("Trusted default branch required");
+ const demo=read("build/state/roblox/testing.json");
+ let testing=fs.existsSync("build/state/roblox/benchmark.json")?read("build/state/roblox/benchmark.json"):null;
+ const manual=e.GITHUB_EVENT_NAME==="workflow_dispatch";
+ const candidate={schemaVersion:1,universeId:e.BENCHMARK_UNIVERSE,placeId:e.BENCHMARK_PLACE};
+ if(candidate.universeId||candidate.placeId){
+  if(!manual||![candidate.universeId,candidate.placeId].every(identity))throw Error("Supply both new private experience IDs on a manual run");
+  if(testing&&(testing.universeId!==candidate.universeId||testing.placeId!==candidate.placeId))throw Error("Existing benchmark identity cannot be silently replaced");
+  if(!testing){
+   const ref=execFileSync("git",["ls-remote","origin",e.GITHUB_REF],{encoding:"utf8"}).trim().split(/\s/)[0];
+   if(ref!==e.GITHUB_SHA)throw Error("Stale source revision");
+   await verifyPrivate(candidate,demo,{key:e.ROBLOX_TEST_API_KEY});
+   const {store}=require(path.resolve("build/ci-packages/packages/state/store.cjs"));
+   const state=store({repository:e.GITHUB_REPOSITORY,name:"roblox/benchmark.json",token:e.GH_TOKEN});
+   await state.verify();
+   const existing=await state.read();
+   if(existing)throw Error("Test-place state changed concurrently; rerun without adoption inputs");
+   await state.write(candidate,null);
+   testing=candidate;
+  }
+ }
+ const last=read("build/state/benchmarks/latest.json"),{paths}=read("config/benchmarks.json");
+ const result=decide({testing,demo,last,commit:e.GITHUB_SHA,paths,manual});
+ if(result.status==="setup-required"){
+  console.log("::warning title=ACTION_REQUIRED - benchmark setup::Create a new PRIVATE Baseplate experience in Roblox Studio, grant the organization key access, then run Publish on source with target benchmark and its universe/place IDs. The old demo is not used for testing.");
+ }else if(result.status==="measure"){
+  await verifyPrivate(testing,demo,{key:e.ROBLOX_TEST_API_KEY});
+ }else console.log("Benchmark inputs match the last published measurement; no cloud writes.");
+ fs.appendFileSync(e.GITHUB_OUTPUT,"status="+result.status+"\n"+(result.status==="measure"?"universeId="+testing.universeId+"\nplaceId="+testing.placeId+"\n":""));
+}
+module.exports={changed,decide,verifyPrivate};
+if(require.main===module)main().catch(error=>{console.error(error.message);process.exitCode=1;});
