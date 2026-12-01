@@ -23,3 +23,26 @@ test("destination is declared once in source configuration, never a manual bench
  assert.deepEqual(destinationIdentity({universeId:"56",placeId:"78"}),testing);
  assert.throws(()=>destinationIdentity({universeId:"56",placeId:""}),/both destination IDs/);
 });
+
+test("cache identity, legacy migration and verified reuse preserve the measurement's original commit",async t=>{
+ const {matchesPublished,save,load,NAMES}=require("./benchmark-cache.cjs"),fs=require("node:fs/promises"),os=require("node:os"),path=require("node:path"),{createHash}=require("node:crypto");
+ const current={key:"e".repeat(64),methodology:1,universeId:"56",placeId:"78"};
+ const identify=(commit,testing,methodology)=>({key:commit==="a".repeat(40)&&methodology===1?current.key:"different"});
+ assert.equal(matchesPublished(last,current,{identify}),true);
+ assert.equal(matchesPublished({...last,fingerprint:"different"},current,{identify}),false);
+ assert.equal(matchesPublished(last,{...current,methodology:2},{identify}),false);
+ assert.equal(matchesPublished(last,{...current,placeId:"99"},{identify}),false);
+ const dir=await fs.mkdtemp(path.join(os.tmpdir(),"benchmark-cache-test-"));t.after(()=>fs.rm(dir,{recursive:true,force:true}));
+ const original=path.join(dir,"original"),restored=path.join(dir,"restored");await fs.mkdir(original);
+ const measurement={...last,started:"2026-12-01T00:00:00Z",runtime:"Roblox Open Cloud",version:"1"};
+ for(const name of NAMES)await fs.writeFile(path.join(original,name),name==="measurement.json"?JSON.stringify(measurement):name);
+ const objects=new Map(),hash=x=>createHash("sha256").update(x).digest("hex");
+ const store={list:async prefix=>[...objects].filter(([k])=>k.startsWith(prefix+"/")).map(([key,b])=>({key,bytes:b.length})),
+ put:async(prefix,file)=>{const bytes=await fs.readFile(file),sha256=hash(bytes),key=prefix+"/"+sha256+"/measurement.json";objects.set(key,bytes);return {key,sha256};},
+ get:async(key,file,expected)=>{const bytes=objects.get(key);assert.equal(hash(bytes),expected);await fs.writeFile(file,bytes);}};
+ assert.equal(await load(store,current,restored,{identify}),false);
+ await save(store,current,original,{identify});
+ assert.equal(await load(store,current,restored,{identify}),true);
+ for(const name of NAMES)assert.deepEqual(await fs.readFile(path.join(restored,name)),await fs.readFile(path.join(original,name)));
+ await assert.rejects(save(store,current,original,{identify}),/already exists/);
+});
