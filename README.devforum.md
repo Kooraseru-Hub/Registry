@@ -54,7 +54,7 @@ ServerScriptService
 
 Inside `Settings`, return the shared game configuration.
 
-```luau
+```
 -- ReplicatedStorage/Settings
 --!strict
 
@@ -68,7 +68,7 @@ return {
 
 Inside `Registrations`, import Registry and assign a path to each module you want to expose.
 
-```luau
+```
 -- ReplicatedStorage/Registrations
 --!strict
 
@@ -85,7 +85,7 @@ Registration stores the [`ModuleScript`](https://create.roblox.com/docs/referenc
 
 Inside `Example`, a [`Script`](https://create.roblox.com/docs/reference/engine/classes/Script) under [`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService), [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) your shared registration and retrieve the settings.
 
-```luau
+```
 -- ServerScriptService/Example
 --!strict
 
@@ -117,7 +117,7 @@ For a dependency you already know and can load once, keep a direct [`require`](h
 
 A shared registration is more useful when the dependency is selected at runtime. For example, register several game-mode modules under stable paths in a shared [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) named `Modes`:
 
-```luau
+```
 -- ReplicatedStorage/Modes
 --!strict
 
@@ -132,7 +132,7 @@ return Registry.Register({
 
 Each game-mode [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) can export a function with no arguments. In the server's round controller, choose a mode and load only that module.
 
-```luau
+```
 -- ServerScriptService/RoundController
 --!strict
 
@@ -162,17 +162,17 @@ Direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGl
 The benchmarks compare direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) and `Registry:Get` for first loads and repeated lookups. Each cell shows median latency per operation.
 
 [grid mode="carousel"]
-![Direct require – first loads|690x690](upload://56eMkKIZXwaTpyJwwyPSgu6UzAC.png)
-![Direct require – cached lookups|690x690](upload://nAVPp3zYNOzakqIrGKuNCCQoRu2.png)
-![Registry – first loads|690x690](upload://5zjtWUyDxKZJ9dbCFMWaoxyPEfG.png)
-![Registry – cached lookups|690x690](upload://r6bxGihsKr2rNvJ4amkvqKtfbgb.png)
+![Direct require – first loads|690x690](upload://pMdCWiY3Voc2Cae2cXyTrjthu1Y.png)
+![Direct require – cached lookups|690x690](upload://pl6kB0Exuz3sW5yRx04H85ZCaAc.png)
+![Registry – first loads|690x690](upload://aZ8BSQMgWVPKPQHM8zE5DWvRiGT.png)
+![Registry – cached lookups|690x690](upload://5gctcfDsZiK7zdS5wyWu6Tb5EUS.png)
 [/grid]
 
 <div align="center">
-  <p>Measured 2026-12-01 07:50:38 UTC</p>
+  <p>Measured 2026-12-01 08:58:47 UTC</p>
   <p>Roblox Open Cloud</p>
   <p>Test place version <code>6</code></p>
-  <p>Source commit <code>b500f00e08b975e41a0de374a69f32ade213db74</code></p>
+  <p>Source commit <code>1e15e3abcab7a3c50a21eef3016c66bb3dbea1d0</code></p>
 </div>
 
 <details>

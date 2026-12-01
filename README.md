@@ -160,23 +160,25 @@ Direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGl
 The benchmarks compare direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) and `Registry:Get` for first loads and repeated lookups. Each cell shows median latency per operation.
 
 <div align="center">
+
 <p align="center">
   <img width="49%" src="benchmarks/require-cold-matrix.svg" alt="Direct require first loads">
   <img width="49%" src="benchmarks/require-warm-matrix.svg" alt="Direct require cached lookups">
 </p>
+
 <p align="center">
   <img width="49%" src="benchmarks/registry-cold-matrix.svg" alt="Registry first loads">
   <img width="49%" src="benchmarks/registry-warm-matrix.svg" alt="Registry cached lookups">
 </p>
+
 </div>
 
 <div align="center">
-  <p>Measured 2026-12-01 07:50:38 UTC</p>
+  <p>Measured 2026-12-01 08:58:47 UTC</p>
   <p>Roblox Open Cloud</p>
   <p>Test place version <code>6</code></p>
-  <p>Source commit <code>b500f00e08b975e41a0de374a69f32ade213db74</code></p>
+  <p>Source commit <code>1e15e3abcab7a3c50a21eef3016c66bb3dbea1d0</code></p>
 </div>
-
 
 <details>
 <summary>Workloads and measurement details</summary>
