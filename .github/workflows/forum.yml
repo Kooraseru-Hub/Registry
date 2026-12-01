@@ -161,13 +161,28 @@ jobs:
         env:
           DEVFORUM_MODE: ${{ (github.event_name == 'push' || inputs.target == 'benchmark') && 'sync' || 'post' }}
           CI_BENCHMARK_SYNC: ${{ inputs.target == 'benchmark' && inputs.measured }}
+          GH_TOKEN: ${{ github.token }}
           DEVFORUM_APPROVAL: ${{ inputs.approved_draft }}
           DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
           DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/publish/run.luau
-      - name: preserve state and remove migrated paths
+      - name: preserve state and upload receipts
+        id: reconciled
+        env:
+          PRIOR_HEAD: ${{ steps.prior.outputs.head }}
         run: |
+          set -euo pipefail
+          git fetch --quiet --no-tags origin refs/heads/main
+          head=$(git rev-parse FETCH_HEAD)
+          git merge-base --is-ancestor "$PRIOR_HEAD" "$head"
+          while IFS= read -r changed; do
+            case "$changed" in state/devforum/uploads/*.json|'') ;; *) echo "::error::Generated branch changed outside upload receipts; reconcile before retrying"; exit 1 ;; esac
+          done < <(git diff --name-only "$PRIOR_HEAD" "$head")
+          if git cat-file -e "$head:state/devforum/uploads" 2>/dev/null; then
+            git archive "$head" state/devforum/uploads | tar -x -C build/github/branches/main
+          fi
+          printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
           node build/ci-packages/packages/state/state.cjs preserve build/state build/github/branches/main/state
           rm -rf build/github/branches/main/.ci-state build/github/branches/main/content/readme/devforum.json build/github/branches/main/content/readme/devforum-receipts build/github/branches/main/benchmarks/measurement.json
           rm -rf build/github/branches/main/.git
@@ -176,7 +191,7 @@ jobs:
           directory: build/github/branches
           repository: ${{ github.repository }}
           default-branch: ${{ github.event.repository.default_branch }}
-          expected-heads: '{"main":"${{ steps.prior.outputs.head }}"}'
+          expected-heads: '{"main":"${{ steps.reconciled.outputs.head }}"}'
           confirm: 'true'
         env:
           GH_TOKEN: ${{ github.token }}

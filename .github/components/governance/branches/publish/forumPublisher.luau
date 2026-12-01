@@ -96,6 +96,22 @@ printf 'User-Api-Key: %s\nUser-Api-Client-Id: %s\n' "$DEVFORUM_UPLOAD_KEY" "$DEV
 	error("DevForum upload attempts exhausted", 0)
 end
 
+--- Reserve the exact artwork before upload and persist the returned native reference.
+local function receipt(mode: string, file: string, name: string, reference: string?): { [string]: unknown }
+	const command = { "node", ".github/components/governance/branches/publish/upload-journal.cjs", mode, file, name }
+
+	if reference then
+		table.insert(command, reference)
+	end
+
+	const result = Process.run(command, { timeout = 90 })
+	if not result.ok then
+		error("DevForum artwork receipt failed: " .. result.stderr, 0)
+	end
+
+	return Json.record(Json.decode(result.stdout))
+end
+
 --- Return the Git blob fingerprint of exact source bytes.
 local function fingerprint(source: string): string
 	const hash = Process.run({ "git", "hash-object", source })
@@ -204,13 +220,20 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 			scale = AssetCache.PublicBadgeZoom(badgeScale, previousScale, accessible)
 		end
 
-		-- Always generate the actual bytes to be compared, independently of input identity.
+		-- Fingerprint the source and render policy before deciding whether to rasterize.
+		const input = Hash.sha256(Fs.readFileToString(source))
+		const policy = tostring(settings.policy) .. ":" .. tostring(scale) .. ":" .. tostring(font)
+		const published = if hasParent then previousBlob(directory, path) else nil
+		const canReuse = priorEntry and priorEntry.input == input and priorEntry.policy == policy and priorEntry.blob == published and published ~= nil
 		if Fs.exists(png) then
 			Fs.remove(png)
 		end
 
 		-- Rasterize SVG input or copy the original PNG without changing its bytes.
-		if scale then
+		if canReuse then
+			const result = Process.run({ "bash", "-c", 'git show "FETCH_HEAD:$1" > "$2"', "cache", path, PNG_ROOT .. "/" .. name .. ".png" }, { cwd = directory })
+			assert(result.ok and fingerprint(png) == published, "Cached artwork blob mismatch")
+		elseif scale then
 			SvgAssets.Rasterize(RENDERER, source, png, scale, font)
 		else
 			Fs.copy(source, png)
@@ -225,7 +248,6 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 
 		-- Compare the staged PNG fingerprint with the last verified publication.
 		const blob = fingerprint(png)
-		const published = if hasParent then previousBlob(directory, path) else nil
 		local existing: string? = nil
 
 		-- Reuse a prior upload only when its destination, path and content agree.
@@ -269,7 +291,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 			claimedUploads[existing] = true
 		end
 
-		pngs[name] = { path = path, blob = blob, scale = scale }
+		pngs[name] = { path = path, blob = blob, scale = scale, input = input, policy = tostring(settings.policy) .. ":" .. tostring(scale) .. ":" .. tostring(font) }
 
 		-- Reuse the verified reference without uploading another copy.
 		if existing then
@@ -446,10 +468,21 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 	for _, name in assetNames do
 		const file = pending[name]
 		if file then
-			uploads[name] = upload(file, name, key, client)
-			uploaded += 1
-			print(`DevForum asset {name}: uploaded`)
-			Task.wait(2)
+			const reserved = receipt("reserve", file, name, nil)
+			if reserved.status == "uploaded" then
+				assert(type(reserved.reference) == "string", "Missing recorded upload reference")
+				uploads[name] = reserved.reference
+				reused += 1
+				print(`DevForum asset {name}: recovered durable upload receipt`)
+			else
+				assert(reserved.status == "reserved", "Invalid upload reservation")
+				const reference = upload(file, name, key, client)
+				receipt("complete", file, name, reference)
+				uploads[name] = reference
+				uploaded += 1
+				print(`DevForum asset {name}: uploaded`)
+				Task.wait(2)
+			end
 		end
 	end
 

@@ -468,3 +468,5 @@ test("accepted source pushes reconcile releases; dispatch is an explicit retry",
   assert.ok(!drafts.includes("__no_release__"));
   assert.ok(drafts.includes("No new releases; no post changes required"));
 });
+
+require("../../.github/components/governance/branches/publish/upload-journal.test.cjs");
