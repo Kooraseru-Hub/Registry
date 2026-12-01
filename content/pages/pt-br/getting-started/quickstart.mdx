@@ -9,7 +9,7 @@ import Aside from "../../../../components/Aside.astro";
 
 ## 1. Configure os módulos
 
-Depois de [instalar Registry](../installation/), organize os módulos no Explorer do Studio da seguinte forma.
+Depois de [instalar Registry](../installation/), organize os módulos no **Explorer** do Studio da seguinte forma.
 
 ```text
 ReplicatedStorage
@@ -23,6 +23,7 @@ ServerScriptService
 Em `Settings`, retorne a configuração compartilhada do jogo.
 
 ```luau
+-- ReplicatedStorage/Settings
 --!strict
 
 return {
@@ -36,6 +37,7 @@ return {
 Em `Registrations`, importe Registry e atribua um caminho ao módulo.
 
 ```luau
+-- ReplicatedStorage/Registrations
 --!strict
 
 const Registry = require("@game/ReplicatedStorage/Registry")
@@ -45,13 +47,14 @@ return Registry.Register({
 })
 ```
 
-O registro guarda a referência ao ModuleScript sem executá-lo. Exportações bem-sucedidas são armazenadas em cache após a consulta.
+O registro guarda a referência ao [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) sem executá-lo. Exportações bem-sucedidas são armazenadas em cache após a consulta.
 
 ## 3. Consulte um módulo registrado
 
-Em `Example`, um Script de `ServerScriptService`, importe o registro compartilhado e consulte a configuração.
+Em `Example`, um [`Script`](https://create.roblox.com/docs/reference/engine/classes/Script) de [`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService), importe o registro compartilhado e consulte a configuração.
 
 ```luau
+-- ServerScriptService/Example
 --!strict
 
 const registry = require("@game/ReplicatedStorage/Registrations")
@@ -66,7 +69,7 @@ end
 print(settings)
 ```
 
-Execute a experiência. A configuração deve aparecer na janela Output. Luau infere os caminhos disponíveis a partir das chaves do registro.
+Execute a experiência. A configuração deve aparecer na janela **Output**. Luau infere os caminhos disponíveis a partir das chaves do registro.
 
 <Aside type="note">
 

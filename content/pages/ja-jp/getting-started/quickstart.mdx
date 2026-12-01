@@ -9,7 +9,7 @@ import Aside from "../../../../components/Aside.astro";
 
 ## 1. モジュールを配置する
 
-[Registry をインストール](../installation/)した後、Studio の Explorer で次のようにモジュールを配置します。
+[Registry をインストール](../installation/)した後、Studio の **Explorer** で次のようにモジュールを配置します。
 
 ```text
 ReplicatedStorage
@@ -23,6 +23,7 @@ ServerScriptService
 `Settings` では共有のゲーム設定を返します。
 
 ```luau
+-- ReplicatedStorage/Settings
 --!strict
 
 return {
@@ -36,6 +37,7 @@ return {
 `Registrations` で Registry を読み込み、モジュールにパスを割り当てます。
 
 ```luau
+-- ReplicatedStorage/Registrations
 --!strict
 
 const Registry = require("@game/ReplicatedStorage/Registry")
@@ -45,13 +47,14 @@ return Registry.Register({
 })
 ```
 
-登録時には ModuleScript の参照のみを保持し、実行しません。取得に成功したモジュールの戻り値はキャッシュされます。
+登録時には [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) の参照のみを保持し、実行しません。取得に成功したモジュールの戻り値はキャッシュされます。
 
 ## 3. 登録したモジュールを取得する
 
-`ServerScriptService` 内の Script である `Example` から共有の登録を読み込み、設定を取得します。
+[`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService) 内の [`Script`](https://create.roblox.com/docs/reference/engine/classes/Script) である `Example` から共有の登録を読み込み、設定を取得します。
 
 ```luau
+-- ServerScriptService/Example
 --!strict
 
 const registry = require("@game/ReplicatedStorage/Registrations")
@@ -66,7 +69,7 @@ end
 print(settings)
 ```
 
-体験を実行すると、設定が Output ウィンドウに表示されます。Luau は登録キーから使用可能なパスを推論します。
+体験を実行すると、設定が **Output** ウィンドウに表示されます。Luau は登録キーから使用可能なパスを推論します。
 
 <Aside type="note">
 
