@@ -14,7 +14,8 @@ const branch = Process.env.CI_DEFAULT_BRANCH
 const approved = Process.env.DEVFORUM_APPROVAL
 assert(mode == "draft" or mode == "post" or mode == "sync", "Invalid DevForum mode")
 
--- Only protected source pushes may synchronize automatically; manual delivery still requires approval.
+-- Synchronize protected source pushes or explicitly requested successful benchmark runs.
+-- Other manual delivery still requires approval.
 if mode ~= "draft" then
 	const event = if mode == "sync" and Process.env.CI_BENCHMARK_SYNC ~= "true" then "push" else "workflow_dispatch"
 
