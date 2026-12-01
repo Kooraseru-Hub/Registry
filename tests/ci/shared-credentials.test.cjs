@@ -105,3 +105,16 @@ test("manual storage migration preflight backs up immutable main without deletin
  assert.match(job,/github\.event_name == 'workflow_dispatch' && inputs\.target == 'storage'/);
  assert.doesNotMatch(job,/git push|rclone (?:delete|purge|sync)/);
 });
+
+test("accepted pushes archive previous main and measurements before pruning raw history",()=>{
+ const publish=workflow("publish"),forum=workflow("forum");
+ const caller=publish.split("\n  forum:\n")[1].split("\n  storage:\n")[0];
+ assert.match(caller,/needs: \[required, initialize-state, benchmark, storage\]/);
+ assert.match(caller,/needs\.storage\.result == 'success'/);
+ assert.match(forum,/test "\$head" = "\$BACKED_UP_MAIN"/);
+ assert.match(forum,/rm -rf build\/github\/branches\/main\/state\/benchmarks\/history/);
+ assert.match(publish,/state\/snapshots\/\$head/);
+ assert.match(publish,/name: publication-state-receipt/);
+ assert.doesNotMatch(fs.readFileSync(path.join(root,"content/devforum/main/replies/2.0.0.md"),"utf8"),/<img|shieldcn\.dev/);
+ assert.doesNotMatch(fs.readFileSync(path.join(root,"config/publishing/roblox/experiences/testing/description.txt"),"utf8"),/https?:\/\//);
+});
