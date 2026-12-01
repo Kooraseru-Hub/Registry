@@ -118,3 +118,18 @@ test("accepted pushes archive previous main and measurements before pruning raw 
  assert.doesNotMatch(fs.readFileSync(path.join(root,"content/devforum/main/replies/2.0.0.md"),"utf8"),/<img|shieldcn\.dev/);
  assert.doesNotMatch(fs.readFileSync(path.join(root,"config/publishing/roblox/experiences/testing/description.txt"),"utf8"),/https?:\/\//);
 });
+
+test("publication state cutover verifies backup before atomic migration; ordinary PR jobs remain read-only",()=>{
+ const p=workflow("publish"),migration=p.split("\n  initialize-state:\n")[1].split("\n  roblox:\n")[0];
+ assert.ok(migration.indexOf("verify immutable migration backup")<migration.indexOf("atomically migrate verified state"));
+ assert.match(migration,/ledger\.cjs cutover "\$\(cat build\/state\.head\)"/);
+ for(const name of ["build","validate","benchmark","github","roblox","devforum","forum"]){
+  const body=workflow(name);
+  assert.match(body,/select publication state ref/);
+  assert.match(body,/branch: \$\{\{ steps\.state-branch\.outputs\.name \}\}/);
+ }
+ assert.match(workflow("forum"),/mv build\/github\/branches\/main\/state build\/state-publication\/state/);
+ assert.match(workflow("forum"),/ledger\.cjs publish/);
+ assert.match(p.split("\n  state-backup:\n")[1],/refs\/heads\/ci-state/);
+ assert.doesNotMatch(workflow("build")+workflow("validate"),/RCLONE_OAUTH|RCLONE_CLIENT_SECRET/);
+});

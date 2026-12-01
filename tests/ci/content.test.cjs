@@ -398,9 +398,9 @@ test("automatic benchmark and DevForum synchronization require trusted source pu
   assert.doesNotMatch(workflow,/benchmark_universe:|benchmark_place:|inputs\.target == 'benchmark'/);
   assert.match(workflow,/benchmark:\n[\s\S]*?if: github\.ref_name == github\.event\.repository\.default_branch && github\.event_name == 'push'/);
   assert.doesNotMatch(delivery,/CI_BENCHMARK_SYNC|inputs\.target == 'benchmark'/);
-  assert.ok(delivery.includes('test "$head" = "$(cat build/state.head)"'));
-  assert.ok(delivery.includes('git diff --name-only "$PRIOR_HEAD" "$head"'));
-  assert.ok(delivery.includes("expected-heads:"));
+  assert.ok(delivery.includes('test "$(git ls-remote origin refs/heads/ci-state | cut -f1)" = "$(cat build/state.head)"'));
+  assert.ok(delivery.includes('git diff --name-only "$PRIOR_LEDGER" "$head"'));
+  assert.ok(delivery.includes("ledger.cjs publish"));
   assert.ok(entry.includes('if mode == "sync" then "push" else "workflow_dispatch"'));
   assert.ok(entry.includes('Process.env.GITHUB_EVENT_NAME ~= event'));
   assert.ok(entry.includes('Manual forum delivery requires exact draft approval'));
