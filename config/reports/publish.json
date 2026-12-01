@@ -37,6 +37,10 @@
     "forum": {
       "label": "DevForum",
       "jobName": "DevForum"
+    },
+    "storage": {
+      "label": "Persistent storage",
+      "jobName": "archive persistent artifacts"
     }
   },
   "repairs": {
@@ -115,6 +119,9 @@
           "target": "secrets"
         }
       ]
+    },
+    "archive persistent artifacts": {
+      "failure": "Check the storage policy, rclone credentials and API quota, then retry from the accepted source branch. No stored objects are deleted on failure."
     }
   },
   "benchmarkSetup": {

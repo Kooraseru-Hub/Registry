@@ -1,0 +1,9 @@
+## Persistent storage
+
+The accepted-source Publish workflow archives the current model, built documentation and any fresh private benchmark measurement as a verified immutable archive. The temporary GitHub artifacts remain in place for downstream jobs. Historical release staging, generated branch state and publication receipts remain on GitHub and are intentionally not copied wholesale.
+
+The archive includes source SHA, run ID and attempt metadata. Its key is `artifacts/<commit>/<run>/<attempt>/<sha256>/registry-artifacts.tar.gz` inside this repository's organization storage namespace. The workflow exposes a receipt artifact and step summary; the reusable package supports retrieving by receipt key and SHA-256. No public Drive links are generated.
+
+After merging the organization policy and reviewed storage package, merge this consumer. A trusted push runs the archive job automatically. To exercise only the storage publication path manually, dispatch Publish on `source` with target `storage`; validation and builds still run, but the other publication targets are not selected. No Roblox measurement is requested by this manual target. Failure does not alter existing remote objects.
+
+Required organization bindings: `RCLONE_OAUTH`, `RCLONE_CLIENT_SECRET` (secrets) and `RCLONE_CLIENT_ID` (variable). The storage job receives them only in its transfer step. Organization secrets remain accessible to repository workflows according to GitHub's secret policy; protect write access and do not run untrusted same-repository workflow changes. The folder is private and no billing is enabled. Retention is review-only and the per-object policy is not an aggregate quota limit.
