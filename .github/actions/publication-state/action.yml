@@ -1,0 +1,50 @@
+name: Load publication state
+description: Load fixture or authoritative storage state without granting PRs credentials
+inputs:
+  mode:
+    description: fixture, initialize, load or verify
+    required: true
+  oauth:
+    description: OAuth token JSON
+    required: false
+  client-secret:
+    description: OAuth client secret
+    required: false
+  client-id:
+    description: OAuth client identity
+    required: false
+runs:
+  using: composite
+  steps:
+    - name: prepare read-only fixture
+      if: inputs.mode == 'fixture'
+      shell: bash
+      run: node .github/components/governance/state/fixture.cjs
+    - name: install rclone on Linux
+      if: inputs.mode != 'fixture' && runner.os == 'Linux'
+      shell: bash
+      run: |
+        if ! command -v rclone >/dev/null; then
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rclone
+        fi
+    - name: install rclone on Windows
+      if: inputs.mode != 'fixture' && runner.os == 'Windows'
+      shell: pwsh
+      run: |
+        if (-not (Get-Command rclone -ErrorAction SilentlyContinue)) {
+          choco install rclone --yes --no-progress
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          Add-Content -Path $env:GITHUB_PATH -Value "$env:ChocolateyInstall\bin"
+        }
+    - name: access authoritative state
+      if: inputs.mode != 'fixture'
+      shell: bash
+      env:
+        STATE_MODE: ${{ inputs.mode }}
+        RCLONE_OAUTH: ${{ inputs.oauth }}
+        RCLONE_CLIENT_SECRET: ${{ inputs.client-secret }}
+        RCLONE_CLIENT_ID: ${{ inputs.client-id }}
+        STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        STATE_SINGLE_WRITER: 'true'
+      run: node .github/components/governance/state/drive.cjs "$STATE_MODE"
