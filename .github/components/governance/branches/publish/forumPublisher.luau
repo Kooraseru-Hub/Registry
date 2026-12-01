@@ -110,6 +110,7 @@ local function receipt(mode: string, file: string, name: string, reference: stri
 		error("DevForum artwork receipt failed: " .. result.stderr, 0)
 	end
 
+	if #result.stderr > 0 then print(result.stderr) end
 	return Json.record(Json.decode(result.stdout))
 end
 

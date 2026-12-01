@@ -106,12 +106,14 @@ test("manual storage migration preflight backs up immutable main without deletin
  assert.doesNotMatch(job,/git push|rclone (?:delete|purge|sync)/);
 });
 
-test("accepted pushes archive previous main and measurements before pruning raw history",()=>{
+test("accepted pushes archive measurements before pruning raw history; legacy backups are manual",()=>{
  const publish=workflow("publish"),forum=workflow("forum");
  const caller=publish.split("\n  forum:\n")[1].split("\n  storage:\n")[0];
  assert.match(caller,/needs: \[required, initialize-state, benchmark, storage\]/);
  assert.match(caller,/needs\.storage\.result == 'success'/);
- assert.match(forum,/test "\$head" = "\$BACKED_UP_MAIN"/);
+ assert.doesNotMatch(forum,/BACKED_UP_MAIN/);
+ assert.match(workflow("benchmark"),/if: needs\.plan\.outputs\.status == 'measure'/);
+ assert.match(workflow("benchmark"),/benchmark-cache\.cjs save/);
  assert.match(forum,/rm -rf build\/github\/branches\/main\/state\/benchmarks\/history/);
  assert.match(publish,/name: verify publication state/);
  assert.match(publish,/mode: verify/);

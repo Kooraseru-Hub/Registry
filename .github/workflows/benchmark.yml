@@ -10,25 +10,23 @@ on:
         required: false
     outputs:
       measured:
-        value: ${{ jobs.measure.outputs.measured }}
+        value: ${{ jobs.plan.outputs.status == 'cached' || jobs.measure.outputs.measured == 'true' }}
       status:
-        value: ${{ jobs.measure.outputs.status }}
+        value: ${{ jobs.plan.outputs.status }}
 permissions:
   contents: read
 jobs:
-  measure:
-    name: measure
-    runs-on: windows-latest
-    timeout-minutes: 45
+  plan:
+    name: plan
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
     environment: roblox-test
-    concurrency:
-      group: registry-cloud-benchmark
-      cancel-in-progress: false
     permissions:
-      contents: write
+      contents: read
     outputs:
-      measured: ${{ steps.measure.outputs.measured }}
       status: ${{ steps.testing.outputs.status }}
+      universeId: ${{ steps.testing.outputs.universeId }}
+      placeId: ${{ steps.testing.outputs.placeId }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -40,7 +38,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          ref: 84696ae66e379dbe2c0bca837c761a7b93d1c5da
           path: build/ci-packages
           persist-credentials: false
       - uses: ./.github/actions/publication-state
@@ -61,19 +59,70 @@ jobs:
           GH_TOKEN: ${{ github.token }}
           ROBLOX_TEST_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
         run: node .github/components/governance/state/benchmark.cjs
+      - name: retain cached measurement artifact
+        if: steps.testing.outputs.status == 'cached'
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: registry-benchmark-${{ github.sha }}-${{ github.run_attempt }}
+          path: build/artifacts/benchmarks/cloud/registry
+          if-no-files-found: error
+          retention-days: 14
+  measure:
+    name: measure
+    needs: plan
+    if: needs.plan.outputs.status == 'measure'
+    runs-on: windows-latest
+    timeout-minutes: 45
+    environment: roblox-test
+    concurrency:
+      group: registry-cloud-benchmark
+      cancel-in-progress: false
+    permissions:
+      contents: read
+    outputs:
+      measured: ${{ steps.measure.outputs.measured }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 84696ae66e379dbe2c0bca837c761a7b93d1c5da
+          path: build/ci-packages
+          persist-credentials: false
+      - uses: ./.github/actions/publication-state
+        with:
+          mode: load
+          oauth: ${{ secrets.RCLONE_OAUTH }}
+          client-secret: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          client-id: ${{ vars.RCLONE_CLIENT_ID }}
       - name: reconcile benchmark measurement
         id: measure
         shell: bash
         env:
-          BENCHMARK_STATUS: ${{ steps.testing.outputs.status }}
+          BENCHMARK_STATUS: ${{ needs.plan.outputs.status }}
           ROBLOX_TEST_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
-          ROBLOX_TEST_UNIVERSE_ID: ${{ steps.testing.outputs.universeId }}
-          ROBLOX_TEST_PLACE_ID: ${{ steps.testing.outputs.placeId }}
+          ROBLOX_TEST_UNIVERSE_ID: ${{ needs.plan.outputs.universeId }}
+          ROBLOX_TEST_PLACE_ID: ${{ needs.plan.outputs.placeId }}
         run: |
           if [ "$BENCHMARK_STATUS" != measure ]; then echo 'No measurement requested'; exit 0; fi
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
           node dependencies/packages/checks/testSuites/run.cjs registry cloud --benchmark
           echo 'measured=true' >> "$GITHUB_OUTPUT"
+      - name: persist successful measurement independently of publication
+        if: steps.measure.outputs.measured == 'true'
+        env:
+          RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+          RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          CI_STORAGE_TIMINGS: 'true'
+        run: node .github/components/governance/state/benchmark-cache.cjs save build/artifacts/benchmarks/cloud/registry
       - name: retain measurement artifact
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: steps.measure.outputs.measured == 'true'
