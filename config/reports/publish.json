@@ -44,13 +44,13 @@
       "failure": "Check the failed operation and provider response before retrying. Metadata rejection is not evidence of a bad API key or missing content ratings.",
       "links": [
         {
-          "label": "experiens",
-          "detail": "configure it",
+          "label": "experience",
+          "detail": "fix it",
           "logo": "roblox",
           "target": "experience"
         },
         {
-          "label": "publissh",
+          "label": "publish",
           "detail": "try again",
           "logo": "githubactions",
           "target": "publish"
@@ -61,7 +61,7 @@
       "failure": "Inspect the existing model, moderation status and operation receipt. Do not upload another revision until the previous operation is resolved.",
       "links": [
         {
-          "label": "creatr stor",
+          "label": "creator store",
           "detail": "the model",
           "logo": "roblox",
           "target": "model"
@@ -72,14 +72,14 @@
       "failure": "Check the public topic and durable artwork receipts. A pending receipt means the previous upload is unresolved; do not delete it or re-upload blindly.",
       "links": [
         {
-          "label": "devforom",
-          "detail": "inspect topic",
+          "label": "devforum",
+          "detail": "go look",
           "logo": "discourse",
           "target": "topic"
         },
         {
-          "label": "receepts",
-          "detail": "upload state",
+          "label": "receipts",
+          "detail": "where did the uploads go",
           "logo": "lu:FileCheck",
           "target": "receipts"
         }
@@ -89,14 +89,14 @@
       "failure": "Check whether the release already has a managed public reply or an existing private draft. Never create a second reply for the same release.",
       "links": [
         {
-          "label": "draffts",
-          "detail": "your drafts",
+          "label": "drafts",
+          "detail": "go finish it",
           "logo": "lu:FilePenLine",
           "target": "drafts"
         },
         {
-          "label": "devforom",
-          "detail": "inspect topic",
+          "label": "devforum",
+          "detail": "go look",
           "logo": "discourse",
           "target": "topic"
         }
@@ -106,8 +106,8 @@
       "failure": "Check private test-place identity, Open Cloud access and the failed measurement. The public demonstration is not a test destination.",
       "links": [
         {
-          "label": "benchmork",
-          "detail": "setup",
+          "label": "how to bench Mark",
+          "detail": "",
           "logo": "speedtest",
           "target": "setup"
         }
@@ -117,8 +117,8 @@
       "failure": "Check the actual rejected credential or permission in the failed step; do not replace unrelated credentials.",
       "links": [
         {
-          "label": "secrits",
-          "detail": "org settings",
+          "label": "secrets",
+          "detail": "check the key",
           "logo": "lu:KeyRound",
           "target": "secrets"
         }
@@ -130,20 +130,20 @@
     "text": "No private benchmark experience has been adopted. Create a new private Baseplate experience in Roblox Studio, grant the existing organization API key access, and run Publish on source with target `benchmark`, `benchmark_universe`, and `benchmark_place`. The old demonstration remains untouched. Roblox Open Cloud does not currently expose a supported create-experience/place operation.",
     "links": [
       {
-        "label": "creatr dashboard",
-        "detail": "make a private place",
+        "label": "creator dashboard",
+        "detail": "make a place",
         "logo": "roblox",
         "target": "dashboard"
       },
       {
-        "label": "benchmork",
-        "detail": "setup instructions",
+        "label": "how to bench Mark",
+        "detail": "",
         "logo": "speedtest",
         "target": "setup"
       },
       {
-        "label": "publissh",
-        "detail": "adopt it",
+        "label": "publish",
+        "detail": "tell me where it is",
         "logo": "githubactions",
         "target": "publish"
       }

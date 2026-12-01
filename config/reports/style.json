@@ -41,5 +41,6 @@
     "skipped": "lu:Minus",
     "cancelled": "lu:Ban",
     "info": "lu:Info"
-  }
+  },
+  "labelColor": "000000"
 }

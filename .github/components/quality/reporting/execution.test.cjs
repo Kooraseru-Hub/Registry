@@ -10,4 +10,10 @@ test("report fixture is produced by the actual renderer with isolated warnings a
  assert.match(result,/HTTP 400/);
  assert.match(result,/gradient=/);
  assert.match(result,/No post edit or upload was performed/);
+ assert.doesNotMatch(result,/[—·]/);
+ assert.doesNotMatch(result,/^>.*<a /m);
+ assert.equal((result.match(/<table align="center">/g)||[]).length,2);
+ assert.match(result,/<th align="center">Logs<\/th>/);
+ assert.match(result,/metadata<\/td><td align="center"><div align="center">/);
+ assert.match(result,/<\/div>\n\n> \[!WARNING\]/);
 });
