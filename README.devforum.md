@@ -75,17 +75,17 @@ For a dependency you already know and can load once, keep a direct `require` in 
 The benchmarks compare direct `require` and `Registry:Get` for first loads and repeated lookups. Each cell shows median latency per operation.
 
 [grid mode="carousel"]
-![Direct require – first loads|690x690](upload://u3Rmfh5DO5tVn971SXihoQJFrr5.png)
-![Direct require – cached lookups|690x690](upload://yUmruWuvAolYfqlL8Fq3909pLLO.png)
-![Registry – first loads|690x690](upload://viEQg2IRcoWGmL7z8ZYKfb7mXIC.png)
-![Registry – cached lookups|690x690](upload://wyiPrqA8B2jctZXL8ckM0VO1Guv.png)
+![Direct require – first loads|690x690](upload://56eMkKIZXwaTpyJwwyPSgu6UzAC.png)
+![Direct require – cached lookups|690x690](upload://nAVPp3zYNOzakqIrGKuNCCQoRu2.png)
+![Registry – first loads|690x690](upload://5zjtWUyDxKZJ9dbCFMWaoxyPEfG.png)
+![Registry – cached lookups|690x690](upload://r6bxGihsKr2rNvJ4amkvqKtfbgb.png)
 [/grid]
 
 <div align="center">
-  <p>Measured 2026-12-01 07:11:21 UTC</p>
+  <p>Measured 2026-12-01 07:50:38 UTC</p>
   <p>Roblox Open Cloud</p>
-  <p>Test place version <code>4</code></p>
-  <p>Source commit <code>7560469c63a77c5f9bf271ef02f6c801e486bcb1</code></p>
+  <p>Test place version <code>6</code></p>
+  <p>Source commit <code>b500f00e08b975e41a0de374a69f32ade213db74</code></p>
 </div>
 
 <details>
