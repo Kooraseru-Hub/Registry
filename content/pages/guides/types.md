@@ -24,8 +24,8 @@ A broad annotation such as `{[string]: unknown}` widens the key type and sacrifi
 
 ## Export types
 
-Registry intentionally returns `unknown`. It does not infer a separate value type for each path. For structured exports, validate the required fields before narrowing, or use a direct require when the ModuleScript is known and its export type is important.
+Registry intentionally returns `unknown`. It does not infer a separate value type for each path. For structured exports, validate the required fields before narrowing, or use a direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) when the [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) is known and its export type is important.
 
 ## Static and runtime behavior
 
-Type checking cannot guarantee that the registration still exists or that a ModuleScript loads successfully. Always handle the success flag. Avoid asserting a result to a specific type merely to silence the editor.
+Type checking cannot guarantee that the registration still exists or that a [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) loads successfully. Always handle the success flag. Avoid asserting a result to a specific type merely to silence the editor.
