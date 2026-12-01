@@ -477,3 +477,19 @@ test("accepted source pushes reconcile releases; dispatch is an explicit retry",
 });
 
 require("../../.github/components/governance/branches/publish/upload-journal.test.cjs");
+
+test("quickstart examples and type solver callouts are platform appropriate",()=>{
+ const read=p=>fs.readFileSync(path.join(root,p),"utf8");
+ const github=read("content/repo/README.md"),forum=read("content/devforum/main/topic.md");
+ assert.match(github,/> \[!IMPORTANT\]/);assert.match(forum,/> <mark>Important<\/mark>/);assert.doesNotMatch(forum,/\[!IMPORTANT\]|\[!NOTE\]/);
+ const examples=s=>[...s.matchAll(/```luau\n([\s\S]*?)```/g)].map(m=>m[1]);
+ const quick=s=>s.split("## Quick start\n")[1].split("## Why use Registry?")[0];
+ const reference=examples(quick(github));
+ assert.equal(reference.length,3);assert.deepEqual(examples(quick(forum)),reference);
+ for(const locale of ["","es-es/","ja-jp/","pt-br/"]){
+  const base="content/pages/"+locale+"getting-started/";
+  assert.deepEqual(examples(read(base+"quickstart.mdx")),reference);
+  assert.match(read(base+"installation.mdx"),/<Aside type="caution"/);
+  assert.doesNotMatch(read(base+"quickstart.mdx"),/@game\/ReplicatedFirst\/Registry/);
+ }
+});

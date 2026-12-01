@@ -28,41 +28,79 @@ Registry lets scripts share a named set of values and ModuleScripts. Register en
 Choose one installation method:
 
 1. **Creator Store:** add [Registry](https://create.roblox.com/store/asset/83203149398671/Registry) to your inventory and insert it in Studio.
-2. **Studio model:** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` ModuleScript under `ReplicatedFirst`.
-3. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a ModuleScript named `Registry` under `ReplicatedFirst`.
+2. **Studio model:** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` ModuleScript under `ReplicatedStorage`.
+3. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a ModuleScript named `Registry` under `ReplicatedStorage`.
 
-Use `ReplicatedFirst` for early client bootstrappers, or `ReplicatedStorage` for ordinary shared code; adjust the require path accordingly. Early replication of Registry does not make its registered dependencies replicate earlier. Wait for any dependencies outside ReplicatedFirst when necessary.
+Use `ReplicatedStorage` for ordinary shared code, or `ReplicatedFirst` for early client bootstrappers; adjust the require path accordingly. Early replication of Registry does not make its registered dependencies replicate earlier. Wait for any dependencies outside ReplicatedFirst when necessary.
 
-Enable the new Luau type solver under **Workspace > Scripting > UseNewLuauTypeSolver**.
+> [!IMPORTANT]
+> Enable the new Luau type solver under **Workspace > Scripting > UseNewLuauTypeSolver** if it is not already enabled. Registry relies on the new solver to infer valid lookup paths.
 
 ## Quick start
 
-In `ReplicatedStorage`, create a ModuleScript named `Settings` that returns your settings. Create a sibling ModuleScript named `Registrations` with the following source.
+### 1. Set up your modules
+
+After installing Registry, organize the modules in Studio's Explorer as follows.
+
+```text
+ReplicatedStorage
+├── Registry       (ModuleScript)
+├── Settings       (ModuleScript)
+└── Registrations  (ModuleScript)
+ServerScriptService
+└── Example        (Script)
+```
+
+Inside `Settings`, return the shared game configuration.
 
 ```luau
 --!strict
-const Registry = require("@game/ReplicatedFirst/Registry")
+
+return {
+    RoundDuration = 120,
+    MaxPlayers = 8,
+}
+```
+
+### 2. Register your modules
+
+Inside `Registrations`, import Registry and assign a path to each module you want to expose.
+
+```luau
+--!strict
+
+const Registry = require("@game/ReplicatedStorage/Registry")
 
 return Registry.Register({
     ["Game/Settings"] = script.Parent.Settings,
 })
 ```
 
-From a separate script, import the shared registration and look up the entry.
+Registration stores the ModuleScript references without executing them. Successful module exports are cached after lookup.
+
+### 3. Retrieve a registered module
+
+Inside `Example`, a Script under `ServerScriptService`, require your shared registration and retrieve the settings.
 
 ```luau
 --!strict
+
 const registry = require("@game/ReplicatedStorage/Registrations")
+
 const settings, ok = registry:Get("Game/Settings")
 
-if ok then
-    print(settings)
-else
+if not ok then
     warn(settings)
+    return
 end
+
+print(settings)
 ```
 
-`Get` returns `value, true` on success or `message, false` when a path is missing or a ModuleScript fails to load. The result is typed as `unknown`. Narrow it before accessing its fields.
+Run the experience. The contents of `Settings` should appear in the Output window. As you add entries to `Registrations`, Luau infers the available lookup paths.
+
+> [!NOTE]
+> `Get` returns an `unknown` value alongside a success flag. Check the success flag and narrow the returned value before accessing its fields.
 
 ## Why use Registry?
 

@@ -1,0 +1,75 @@
+---
+title: "Inicio rápido"
+description: "Crea un registro compartido y consulta sus valores."
+locale: es-ES
+translationKey: "getting-started/quickstart"
+---
+
+import Aside from "../../../../components/Aside.astro";
+
+## 1. Configura los módulos
+
+Después de [instalar Registry](../installation/), organiza los módulos en Explorer de Studio de la siguiente manera.
+
+```text
+ReplicatedStorage
+├── Registry       (ModuleScript)
+├── Settings       (ModuleScript)
+└── Registrations  (ModuleScript)
+ServerScriptService
+└── Example        (Script)
+```
+
+En `Settings`, devuelve la configuración compartida del juego.
+
+```luau
+--!strict
+
+return {
+    RoundDuration = 120,
+    MaxPlayers = 8,
+}
+```
+
+## 2. Registra los módulos
+
+En `Registrations`, importa Registry y asigna una ruta al módulo.
+
+```luau
+--!strict
+
+const Registry = require("@game/ReplicatedStorage/Registry")
+
+return Registry.Register({
+    ["Game/Settings"] = script.Parent.Settings,
+})
+```
+
+El registro conserva la referencia al ModuleScript sin ejecutarlo. Las exportaciones correctas se guardan en caché tras la consulta.
+
+## 3. Consulta un módulo registrado
+
+En `Example`, un Script de `ServerScriptService`, importa el registro compartido y consulta la configuración.
+
+```luau
+--!strict
+
+const registry = require("@game/ReplicatedStorage/Registrations")
+
+const settings, ok = registry:Get("Game/Settings")
+
+if not ok then
+    warn(settings)
+    return
+end
+
+print(settings)
+```
+
+Ejecuta la experiencia. La configuración aparecerá en la ventana Output. Luau infiere las rutas disponibles a partir de las claves del registro.
+
+<Aside type="note">
+
+`Get` devuelve un valor de tipo `unknown` y un indicador de éxito. Comprueba el indicador y estrecha el tipo antes de acceder a sus campos.
+
+</Aside>

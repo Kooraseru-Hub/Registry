@@ -5,6 +5,8 @@ locale: ja-JP
 translationKey: "getting-started/installation"
 ---
 
+import Aside from "../../../../components/Aside.astro";
+
 ## ダウンロード
 
 [最新リリース](https://github.com/Kooraseru-Hub/Registry/releases/latest) から Registry.rbxm をダウンロードし、Studio にインポートします。Registry.zip や Luau ソースを使用して ModuleScript を作成することもできます。
@@ -15,4 +17,10 @@ translationKey: "getting-started/installation"
 
 共有コードの場合は ReplicatedStorage、早期のクライアント処理では ReplicatedFirst、サーバー専用の場合は ServerScriptService に配置します。require のパスを配置先に合わせて変更してください。
 
-新しい Luau 型ソルバーが有効になっていることを確認します。次は [クイックスタート](../quickstart/) に進みます。
+<Aside type="caution" title="重要">
+
+新しい Luau 型ソルバーが無効な場合は、**Workspace > Scripting > UseNewLuauTypeSolver** で有効にしてください。Registry はこれを利用して有効なパスを推論します。
+
+</Aside>
+
+次は [クイックスタート](../quickstart/) に進みます。

@@ -1,0 +1,75 @@
+---
+title: "クイックスタート"
+description: "登録テーブルを作成して値を取得します。"
+locale: ja-JP
+translationKey: "getting-started/quickstart"
+---
+
+import Aside from "../../../../components/Aside.astro";
+
+## 1. モジュールを配置する
+
+[Registry をインストール](../installation/)した後、Studio の Explorer で次のようにモジュールを配置します。
+
+```text
+ReplicatedStorage
+├── Registry       (ModuleScript)
+├── Settings       (ModuleScript)
+└── Registrations  (ModuleScript)
+ServerScriptService
+└── Example        (Script)
+```
+
+`Settings` では共有のゲーム設定を返します。
+
+```luau
+--!strict
+
+return {
+    RoundDuration = 120,
+    MaxPlayers = 8,
+}
+```
+
+## 2. モジュールを登録する
+
+`Registrations` で Registry を読み込み、モジュールにパスを割り当てます。
+
+```luau
+--!strict
+
+const Registry = require("@game/ReplicatedStorage/Registry")
+
+return Registry.Register({
+    ["Game/Settings"] = script.Parent.Settings,
+})
+```
+
+登録時には ModuleScript の参照のみを保持し、実行しません。取得に成功したモジュールの戻り値はキャッシュされます。
+
+## 3. 登録したモジュールを取得する
+
+`ServerScriptService` 内の Script である `Example` から共有の登録を読み込み、設定を取得します。
+
+```luau
+--!strict
+
+const registry = require("@game/ReplicatedStorage/Registrations")
+
+const settings, ok = registry:Get("Game/Settings")
+
+if not ok then
+    warn(settings)
+    return
+end
+
+print(settings)
+```
+
+体験を実行すると、設定が Output ウィンドウに表示されます。Luau は登録キーから使用可能なパスを推論します。
+
+<Aside type="note">
+
+`Get` は `unknown` 型の値と成功フラグを返します。フラグを確認し、フィールドにアクセスする前に型を絞り込んでください。
+
+</Aside>

@@ -5,6 +5,8 @@ locale: es-ES
 translationKey: "getting-started/installation"
 ---
 
+import Aside from "../../../../components/Aside.astro";
+
 ## Descargar
 
 Descarga Registry.rbxm de la [última versión](https://github.com/Kooraseru-Hub/Registry/releases/latest) e impórtalo en Studio. También puedes usar Registry.zip o copiar el código Luau en un ModuleScript llamado Registry.
@@ -15,4 +17,10 @@ También puedes añadir [Registry desde Creator Store](https://create.roblox.com
 
 Utiliza ReplicatedStorage para código compartido, ReplicatedFirst para la inicialización temprana del cliente y ServerScriptService para código exclusivamente del servidor. Ajusta la ruta de require según la ubicación.
 
-Comprueba que el nuevo solucionador de tipos de Luau esté habilitado. Continúa con el [inicio rápido](../quickstart/).
+<Aside type="caution" title="Importante">
+
+Activa el nuevo solucionador de tipos de Luau en **Workspace > Scripting > UseNewLuauTypeSolver**, si aún no está activado. Registry lo utiliza para inferir las rutas válidas.
+
+</Aside>
+
+ Continúa con el [inicio rápido](../quickstart/).

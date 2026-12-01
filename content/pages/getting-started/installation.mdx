@@ -3,6 +3,8 @@ title: "Installation"
 description: "Install Registry in Roblox Studio."
 ---
 
+import Aside from "../../../components/Aside.astro";
+
 ## Download the library
 
 Download `Registry.rbxm` from the [latest GitHub release](https://github.com/Kooraseru-Hub/Registry/releases/latest) and import it into Studio. Alternatively, download `Registry.zip` or copy [the Luau source](https://github.com/Kooraseru-Hub/Registry/blob/source/source/Registry.luau) into a ModuleScript named `Registry`.
@@ -15,7 +17,11 @@ For ordinary shared code, place Registry in `ReplicatedStorage`. Use `Replicated
 
 ## Configure Luau
 
-Enable the new Luau type solver in Studio's Workspace scripting properties if it is not already enabled. Registry relies on generic key inference to determine valid lookup paths.
+<Aside type="caution" title="Important">
+
+Enable the new Luau type solver under **Workspace > Scripting > UseNewLuauTypeSolver** if it is not already enabled. Registry relies on the new solver to infer valid lookup paths.
+
+</Aside>
 
 
 ```luau
