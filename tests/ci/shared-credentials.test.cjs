@@ -76,3 +76,5 @@ test("previews consume the shared organization project without a repository-spec
 require("../../.github/components/quality/code-review/app-installation.test.cjs");
 
 require("../../.github/components/governance/state/benchmark.test.cjs");
+
+require("../../.github/components/quality/reporting/execution.test.cjs");

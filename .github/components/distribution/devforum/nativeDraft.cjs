@@ -70,6 +70,8 @@ async function main() {
   const config = JSON.parse(fs.readFileSync(configPath,"utf8"));
   if(!tag||!/^[-A-Za-z0-9_.]+$/.test(tag))throw Error("Invalid release tag");
   const result = await create(repository,tag,config,{render});
+  fs.mkdirSync("build/reporting/posts",{recursive:true});
+  fs.writeFileSync(path.join("build/reporting/posts",tag+".json"),JSON.stringify({tag,status:result.status,postId:result.postId??null,sequence:result.sequence??null})+"\n");
   const target=result.postId ? "public reply https://devforum.roblox.com/posts/"+result.postId+".json" : "private composer draft "+result.draftKey+" (sequence "+(result.sequence??"unknown")+")";
   console.log("DevForum post "+tag+": "+result.status+" - "+target);
   if(!result.postId&&result.status==="saved")console.log("::notice title=DevForum draft ready::Open the topic composer or your profile Drafts tab.");

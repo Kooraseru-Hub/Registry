@@ -1,3 +1,3 @@
 # Execution reports
 
-Edit `execution.md` for the shared layout, `responses.toml` for ShieldCN styling, and `ci.json` / `publish.json` for operation-specific messages, component groups and links. Internal Markdown fragments are supplied by CI-Packages. Only the final report writes the Actions summary; diagnostics remain in artifacts and annotations.
+`execution.md` is the layout, `style.json` owns ShieldCN labels, icons and gradients, and the workflow JSON files define operation-specific repair instructions. Reports use the shared CI-Packages collectors but render one repository-owned Markdown summary. Status and diagnostics come from job results and verified artifacts, not from inferred credential failures. `example.md` is generated from the renderer fixture.

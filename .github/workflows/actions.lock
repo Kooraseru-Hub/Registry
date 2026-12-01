@@ -19,11 +19,9 @@ workflows:
     '.github/workflows/ci.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
-        - 'kooraseru-hub/ci-packages@06dfa2b0c1d6e4fcba38277f96e9af4ccc93699b'
     '.github/workflows/close.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
-        - 'kooraseru-hub/ci-packages@149cd7f2159634802ea1ad2f57624c4d36c86978'
         - 'kooraseru-hub/ci-packages@741c63e247e59e24333a9345fe0dafec65b9d94b'
     '.github/workflows/devforum.yml':
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
@@ -63,7 +61,6 @@ workflows:
         - 'actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1'
         - 'actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc'
         - 'actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1'
-        - 'kooraseru-hub/ci-packages@06dfa2b0c1d6e4fcba38277f96e9af4ccc93699b'
         - 'kooraseru-hub/ci-packages@41ff5a092a080c3121fe6f6e66ea529534963544'
         - 'kooraseru-hub/ci-packages@74aa95a05a1be7688371e137e98d7420bce6f321'
     '.github/workflows/review.yml':

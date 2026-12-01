@@ -491,7 +491,14 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 	assert(not final:find("upload://DRAFT", 1, true), "Unresolved draft upload")
 	Fs.writeStringToFile(readme, final)
 	-- A generated reference is not a valid cache entry until the saved public post renders it.
-	print(postCommand({ "publish", readme, digest }, key, client))
+	const result = postCommand({ "publish", readme, digest }, key, client)
+	print(result)
+	Fs.createDirectory("build/reporting/topic", { makeParents = true })
+	Fs.writeStringToFile("build/reporting/topic/result.json", Json.encode({
+		changed = result:find("DevForum post: updated", 1, true) ~= nil,
+		uploaded = uploaded,
+		reused = reused,
+	}) .. "\n")
 	Fs.writeStringToFile(`{directory}/{MANIFEST}`, Json.encode(record) .. "\n")
 	print(`DevForum badge sources: {sourceReused} reused, {fetched} fetched`)
 	print(`DevForum assets: {reused} reused, {uploaded} uploaded`)

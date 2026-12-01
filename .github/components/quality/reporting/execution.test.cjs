@@ -1,0 +1,13 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs");
+const {render}=require("./execution.cjs");
+test("report fixture is produced by the actual renderer with isolated warnings and gradient navigation",()=>{
+ const config=require("../../../../config/reports/publish.json"),style=require("../../../../config/reports/style.json");
+ const template=fs.readFileSync("config/reports/execution.md","utf8");
+ const result=render(config,style,template,{"repository":"Kooraseru-Hub/Registry","runId":46569883595,"sha":"049b79276537a64c40440ba4707e6670ef57dc6c","example":true,"needs":{"validate":{"result":"success"},"build":{"result":"success"},"required":{"result":"success"},"roblox":{"result":"failure"},"benchmark":{"result":"success","outputs":{"status":"setup-required"}},"forum":{"result":"success"}},"jobs":[{"name":"Validate / code review","conclusion":"success"},{"name":"Build / documentation","conclusion":"success"},{"name":"Roblox / configure experience","conclusion":"failure","id":142378404208,"steps":[{"name":"reconcile experience metadata","conclusion":"failure"}]},{"name":"Roblox / publish model","conclusion":"success"},{"name":"Benchmark / measure","conclusion":"success"},{"name":"DevForum / topic","conclusion":"success"},{"name":"DevForum / posts","conclusion":"success"}],"quality":{"code-review-findings":{"version":1,"diagnostics":[]},"rules-audit-findings":{"version":1,"diagnostics":[]}},"details":{"experience":{"phase":"metadata","classification":"REQUEST_REJECTED","status":400,"fields":"displayName,description","details":["Provider details will appear here when supplied."]},"topic":{"changed":false,"uploaded":0,"reused":14},"posts":[]},"links":{"experience":"https://create.roblox.com/dashboard/creations/experiences/10271273607/overview","publish":"https://github.com/Kooraseru-Hub/Registry/actions/workflows/publish.yml","dashboard":"https://create.roblox.com/dashboard/creations","setup":"https://github.com/Kooraseru-Hub/Registry/blob/source/tests/registry/benchmarks/README.md","drafts":"https://devforum.roblox.com/my/activity/drafts"}});
+ assert.equal(result,fs.readFileSync("config/reports/example.md","utf8"));
+ assert.match(result,/\[!WARNING\]/);
+ assert.match(result,/HTTP 400/);
+ assert.match(result,/gradient=/);
+ assert.match(result,/No post edit or upload was performed/);
+});

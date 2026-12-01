@@ -167,6 +167,13 @@ jobs:
           DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/publish/run.luau
+      - name: retain topic reconciliation result
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: publication-topic-result
+          path: build/reporting/topic
+          if-no-files-found: ignore
       - name: preserve state and upload receipts
         id: reconciled
         env:
@@ -255,3 +262,10 @@ jobs:
             }
           })().catch(error=>{console.error(error.message);process.exitCode=1});
           NODE
+      - name: retain post reconciliation results
+        if: ${{ !cancelled() }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: publication-post-results
+          path: build/reporting/posts
+          if-no-files-found: ignore

@@ -1,7 +1,8 @@
-<h1 align="center">{{stage_title}}</h1>
+<div align="center">
+  <h1>{{title}}</h1>
+  <p>{{badges}}</p>
+</div>
 
-<p align="center">{{header_badges}}</p>
+---
 
-{{result_block}}
-
-{{children}}
+{{body}}

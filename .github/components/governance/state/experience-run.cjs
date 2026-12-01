@@ -26,5 +26,8 @@ async function request(url,options){
  const overview="https://create.roblox.com/dashboard/creations/experiences/"+config.universeId+"/overview";
  if(phase==="metadata"&&rejected?.status===400)annotate("Roblox rejected "+(rejected.fields||"metadata")+". Inspect the provider response above. Check name and description in "+overview+" and config/publishing/roblox/experiences/testing. Do not rotate the key or retry blindly.");
  if(phase==="visibility")annotate("Verify experience eligibility, genre and Audience > Content Ratings in "+overview+". Complete the questionnaire accurately before retrying Publish > experience.");
+ const classification=String(error.message).match(/^\[([A-Z_]+)\]/)?.[1]||"UNKNOWN";
+ fs.mkdirSync("build/reporting/experience",{recursive:true});
+ fs.writeFileSync("build/reporting/experience/result.json",JSON.stringify({phase,classification,...(rejected||{}),message:safe(error.message)})+"\n");
  console.error(safe(error.message));process.exitCode=1;
 });
