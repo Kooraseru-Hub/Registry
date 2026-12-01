@@ -26,6 +26,14 @@ async function journal(mode,io,record,reference){
  await io.write({...record,status:"uploaded",reference},existing.sha);
  return {status:"uploaded",reference};
 }
+// A stale run cannot reserve another upload, but must record an already
+// performed external side effect. The existing exact pending reservation
+// and receipt validation still apply to completion.
+function authorizeReceipt(mode,e,assertAccepted,fixtureExists){
+ if(!["reserve","complete"].includes(mode))throw Error("Unknown artwork receipt operation");
+ if(fixtureExists)throw Error("Rehearsal fixture cannot authorize publication");
+ if(mode==="reserve")assertAccepted(e);
+}
 async function main(){
  const e=process.env;
  if(e.GITHUB_ACTIONS!=="true"||e.ACT==="true"||!["push","workflow_dispatch"].includes(e.GITHUB_EVENT_NAME)||!e.CI_DEFAULT_BRANCH||e.GITHUB_REF!=="refs/heads/"+e.CI_DEFAULT_BRANCH)throw Error("Trusted default branch required");
@@ -33,12 +41,12 @@ async function main(){
  const config=JSON.parse(fs.readFileSync("build/resolved/devforum/main.json","utf8"));
  const {name:receipt,record}=identity(config.destination.topicId,name,fs.readFileSync(file));
  const {accepted}=require("../../state/drive.cjs");
- accepted(e);
+ authorizeReceipt(mode,e,accepted,fs.existsSync("build/state.fixture"));
  const {withJournal}=require(path.resolve("build/ci-packages/packages/storage/journal.cjs"));
  const result=await withJournal(e.GITHUB_REPOSITORY,async state=>{
   const io=state.file(receipt);await io.verify();return journal(mode,io,record,reference);
  });
  console.log(JSON.stringify(result));
 }
-module.exports={identity,journal};
+module.exports={identity,journal,authorizeReceipt};
 if(require.main===module)main().catch(error=>{console.error(error.message);process.exitCode=1;});

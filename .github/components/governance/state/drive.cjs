@@ -118,7 +118,8 @@ async function publish(mainDir,stagedState,before){
 }
 async function main(){
  const [mode,a,b,c]=process.argv.slice(2);
- if(["initialize","load","verify"].includes(mode))await state(mode,a);
+ if(mode==="check"){accepted();console.log("Accepted source revision");}
+ else if(["initialize","load","verify"].includes(mode))await state(mode,a);
  else if(mode==="publish"&&a&&b&&c)await publish(a,b,c);
  else throw Error("Unknown state operation");
 }
