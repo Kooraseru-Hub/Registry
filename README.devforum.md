@@ -5,16 +5,18 @@
 
 <div align="center">
   <!-- Sponsor -->
-  <a href="https://github.com/sponsors/Kooraseru"><img alt="Sponsor" width="143" height="24" src="upload://6gefAr0NYW6h68B0ZFPyMxRSDJo.png"></a>
+  <a href="https://github.com/sponsors/Kooraseru"><img alt="Sponsor" width="143" height="24" src="upload://6ApU5lSXWRLCEQQQot7sAYsQEkf.png"></a>
   <!-- Stars -->
-  <a href="https://github.com/kooraseru-hub/registry"><img alt="Stars" width="114" height="24" src="upload://7hFjRsWK40MQ4FX7PlWHsZ5WyVR.png"></a>
+  <a href="https://github.com/kooraseru-hub/registry"><img alt="Stars" width="114" height="24" src="upload://dORGYssJ8PKxQZMr1upfKbeAACp.png"></a>
   <!-- Forks -->
-  <a href="https://github.com/Kooraseru-Hub/registry/forks"><img alt="Forks" width="149" height="24" src="upload://h80HUQ6rGlehSnsk9ghecDwPqgt.png"></a>
+  <a href="https://github.com/Kooraseru-Hub/registry/forks"><img alt="Forks" width="149" height="24" src="upload://3lBOLrVp6Ii8xKjmziAxFrVioZk.png"></a>
 </div>
 
 <div align="center">
-  <!-- Robloxian patriots -->
-  <img alt="this project has been fact checked by TRUE robloxian patriots" width="345" height="24" src="upload://tjwSFDYApcsyiX4NsIO2x8tjTx.png">
+  <!-- Download -->
+  <a href="https://github.com/Kooraseru-Hub/Registry/releases/latest"><img alt="Download" width="124" height="24" src="upload://tjjNYPBxvi3f12pgTMX7TRejTKk.png"></a>
+  <!-- Creator Store -->
+  <a href="https://create.roblox.com/store/asset/83203149398671/Registry"><img alt="Creator Store" width="218" height="24" src="upload://8ICS3wUc2GgiHyIu8RVtVd6mQCr.png"></a>
 </div>
 
 ---
@@ -101,17 +103,13 @@ To reproduce, check out the revision of interest and run **Registry: Benchmark a
 ## More information
 
 <div align="center">
-  <!-- Creator Store -->
-  <a href="https://create.roblox.com/store/asset/83203149398671/Registry"><img alt="Creator Store" width="100" height="24" src="upload://c2dmksXcOHFYyeioa8aDDgSbH7M.png"></a>
   <!-- Documentation -->
-  <a href="https://kooraseru-hub.github.io/Registry/"><img alt="Documentation" width="335" height="24" src="upload://laTaP7Gcaduj26E02c4a3OgdPvZ.png"></a>
-  <!-- Benchmark -->
-  <a href="https://github.com/Kooraseru-Hub/Registry/tree/source/tests/registry/benchmarks"><img alt="How to benchmark" width="131" height="24" src="upload://bmTcHYWMNvcC7rqgHLa6gvxXUSy.png"></a>
+  <a href="https://kooraseru-hub.github.io/Registry/"><img alt="Documentation" width="335" height="24" src="upload://Aj0EaHXSrYIwuw6kPmEVISp2mLE.png"></a>
 </div>
 
 <div align="center">
   <!-- Contribute -->
-  <a href="https://github.com/Kooraseru-Hub/Registry/blob/main/CONTRIBUTING.md"><img alt="Contribute" width="107" height="24" src="upload://b9Kx5qSDMWUwPkVrA96s35ioJtm.png"></a>
+  <a href="https://github.com/Kooraseru-Hub/Registry/blob/main/CONTRIBUTING.md"><img alt="Contribute" width="107" height="24" src="upload://9S6htibEo4PgTm9hF9KH2FChBj7.png"></a>
   <!-- License -->
-  <a href="https://github.com/Kooraseru-Hub/Registry/blob/main/LICENSE"><img alt="CC0 1.0 license" width="128" height="24" src="upload://fdjMGqGkpyT25YFpeWVDABy8cMu.png"></a>
+  <a href="https://github.com/Kooraseru-Hub/Registry/blob/main/LICENSE"><img alt="CC0 1.0 license" width="115" height="24" src="upload://fJ2K041XYhK9D0hShtCaB8oHwxf.png"></a>
 </div>

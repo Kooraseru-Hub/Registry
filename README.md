@@ -5,16 +5,18 @@
 
 <div align="center">
   <!-- Sponsor -->
-  <a href="https://github.com/sponsors/Kooraseru"><img alt="Sponsor" src="https://shieldcn.dev/badge/sponsor-plz%20im%20broke.svg?variant=secondary&amp;logo=githubsponsors&amp;gradient=a64d92%2C+7955c7"></a>
+  <a href="https://github.com/sponsors/Kooraseru"><img alt="Sponsor" src="https://shieldcn.dev/badge/sponsor-plz%20im%20broke-d92f45.svg?variant=secondary&amp;color=d92f45&amp;logo=githubsponsors"></a>
   <!-- Stars -->
-  <a href="https://github.com/kooraseru-hub/registry"><img alt="Stars" src="https://shieldcn.dev/github/kooraseru-hub/registry/stars.svg?variant=secondary&amp;logo=lu%3AStar&amp;label=my+ego+has+been+validated+by&amp;gradient=b27b28%2C+bd623d"></a>
+  <a href="https://github.com/kooraseru-hub/registry"><img alt="Stars" src="https://shieldcn.dev/github/Kooraseru-Hub/Registry/stars.svg?variant=secondary&amp;color=d5a43a&amp;logo=lu%3AStar&amp;label=my+ego+has+been+validated+by"></a>
   <!-- Forks -->
-  <a href="https://github.com/Kooraseru-Hub/registry/forks"><img alt="Forks" src="https://shieldcn.dev/github/Kooraseru-Hub/registry/forks.svg?variant=secondary&amp;logo=ri%3APiGitFork&amp;label=stolen+by&amp;gradient=278c82%2C+376ca8"></a>
+  <a href="https://github.com/Kooraseru-Hub/registry/forks"><img alt="Forks" src="https://shieldcn.dev/github/Kooraseru-Hub/Registry/forks.svg?variant=secondary&amp;color=269653&amp;logo=ri%3APiGitFork&amp;label=stolen+by"></a>
 </div>
 
 <div align="center">
-  <!-- Robloxian patriots -->
-  <img alt="this project has been fact checked by TRUE robloxian patriots" src="https://shieldcn.dev/badge/this%20project%20has%20been%20fact%20checked%20by%20TRUE%20robloxian%20patriots-abcde3.svg?variant=secondary&amp;logo=roblox&amp;gradient=bd4854%2C+3f5da8">
+  <!-- Download -->
+  <a href="https://github.com/Kooraseru-Hub/Registry/releases/latest"><img alt="Download" src="https://shieldcn.dev/badge/download-its%20free-c94c46.svg?variant=secondary&amp;color=c94c46&amp;logo=lu%3ADownload"></a>
+  <!-- Creator Store -->
+  <a href="https://create.roblox.com/store/asset/83203149398671/Registry"><img alt="Creator Store" src="https://shieldcn.dev/badge/creator%20store-its%20literally%20one%20module-cda74c.svg?variant=secondary&amp;color=cda74c&amp;logo=roblox"></a>
 </div>
 
 ---
@@ -25,8 +27,9 @@ Registry lets scripts share a named set of values and ModuleScripts. Register en
 
 Choose one installation method:
 
-1. **Studio model (recommended):** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` ModuleScript under `ReplicatedFirst`.
-2. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a ModuleScript named `Registry` under `ReplicatedFirst`.
+1. **Creator Store:** add [Registry](https://create.roblox.com/store/asset/83203149398671/Registry) to your inventory and insert it in Studio.
+2. **Studio model:** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` ModuleScript under `ReplicatedFirst`.
+3. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a ModuleScript named `Registry` under `ReplicatedFirst`.
 
 Use `ReplicatedFirst` for early client bootstrappers, or `ReplicatedStorage` for ordinary shared code; adjust the require path accordingly. Early replication of Registry does not make its registered dependencies replicate earlier. Wait for any dependencies outside ReplicatedFirst when necessary.
 
@@ -72,17 +75,14 @@ For a dependency you already know and can load once, keep a direct `require` in 
 The benchmarks compare direct `require` and `Registry:Get` for first loads and repeated lookups. Each cell shows median latency per operation.
 
 <div align="center">
-
 <p align="center">
   <img width="49%" src="benchmarks/require-cold-matrix.svg" alt="Direct require first loads">
   <img width="49%" src="benchmarks/require-warm-matrix.svg" alt="Direct require cached lookups">
 </p>
-
 <p align="center">
   <img width="49%" src="benchmarks/registry-cold-matrix.svg" alt="Registry first loads">
   <img width="49%" src="benchmarks/registry-warm-matrix.svg" alt="Registry cached lookups">
 </p>
-
 </div>
 
 <div align="center">
@@ -91,6 +91,7 @@ The benchmarks compare direct `require` and `Registry:Get` for first loads and r
   <p>Test place version <code>603</code></p>
   <p>Source commit <code>317fef2e0b98a194698c1d75feec37b053623cc1</code></p>
 </div>
+
 
 <details>
 <summary>Workloads and measurement details</summary>
@@ -108,14 +109,12 @@ To reproduce, check out the revision of interest and run **Registry: Benchmark a
 
 <div align="center">
   <!-- Documentation -->
-  <a href="https://kooraseru-hub.github.io/Registry/"><img alt="Documentation" src="https://shieldcn.dev/badge/documentation-its%20a%20single%20script%20idfk%20why%20you%20need%20this%20bro.svg?variant=secondary&amp;logo=outline&amp;labelColor=000000&amp;gradient=2c6cbc%2C+195dba"></a>
-  <!-- Benchmark -->
-  <a href="https://github.com/Kooraseru-Hub/Registry/tree/source/tests/registry/benchmarks"><img alt="How to benchmark" src="https://shieldcn.dev/badge/how%20to%20bench%20Mark.svg?variant=secondary&amp;logo=speedtest&amp;labelColor=000000&amp;gradient=ffa585%2C+f68080"></a>
+  <a href="https://kooraseru-hub.github.io/Registry/"><img alt="Documentation" src="https://shieldcn.dev/badge/documentation-its%20a%20single%20script%20idfk%20why%20you%20need%20this%20bro-79a9d7.svg?variant=secondary&amp;color=79a9d7&amp;logo=outline"></a>
 </div>
 
 <div align="center">
   <!-- Contribute -->
-  <a href="CONTRIBUTING.md"><img alt="Contribute" src="https://shieldcn.dev/badge/contribute-plz.svg?variant=secondary&amp;logo=lu%3AHandHelping&amp;labelColor=000000&amp;gradient=5da92f%2C+9bd46a"></a>
+  <a href="CONTRIBUTING.md"><img alt="Contribute" src="https://shieldcn.dev/badge/contribute-plz-9572c9.svg?variant=secondary&amp;color=9572c9&amp;logo=lu%3AHandHelping"></a>
   <!-- License -->
-  <a href="LICENSE"><img alt="CC0 1.0 license" src="https://shieldcn.dev/badge/license-CC0%201.0.svg?variant=secondary&amp;split=true&amp;logo=unlicense"></a>
+  <a href="LICENSE"><img alt="CC0 1.0 license" src="https://shieldcn.dev/badge/license-CC0%201.0-484f58.svg?variant=secondary&amp;color=484f58&amp;logo=unlicense"></a>
 </div>
