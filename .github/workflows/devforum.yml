@@ -35,9 +35,13 @@ jobs:
         with:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
+      - name: select publication state ref
+        id: state-branch
+        run: node .github/components/governance/state/select.cjs
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
+          branch: ${{ steps.state-branch.outputs.name }}
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
@@ -80,9 +84,13 @@ jobs:
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
       - name: verify accepted source revision
         run: test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+      - name: select publication state ref
+        id: state-branch
+        run: node .github/components/governance/state/select.cjs
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
+          branch: ${{ steps.state-branch.outputs.name }}
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: save private composer draft
@@ -111,9 +119,13 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
+      - name: select publication state ref
+        id: state-branch
+        run: node .github/components/governance/state/select.cjs
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
+          branch: ${{ steps.state-branch.outputs.name }}
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: require committed state before live delivery

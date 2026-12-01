@@ -119,7 +119,7 @@ jobs:
     needs: required
     if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["rehearse","storage"]'), inputs.target)))
     runs-on: ubuntu-latest
-    timeout-minutes: 5
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -130,37 +130,64 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
+      - name: select publication state ref
+        id: state-branch
+        run: node .github/components/governance/state/select.cjs
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
+          branch: ${{ steps.state-branch.outputs.name }}
       - name: resolve and validate state
         run: node .github/components/governance/state/resolve.cjs
-      - name: persist initial adoption without external publication
-        id: adoption
+      - name: checkout verified storage capability for migration
+        if: steps.state-branch.outputs.name == 'main'
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 142e6f6065d450e57e4401c23ad889a5138d2f97
+          path: build/storage-package
+          persist-credentials: false
+      - name: prepare migration backup
+        if: steps.state-branch.outputs.name == 'main'
         run: |
           set -euo pipefail
-          if [ ! -f build/state.adoption ] && [ ! -f build/state.rename ]; then
-            echo 'Repository state already initialized'
-            exit 0
-          fi
-          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+          test ! -f build/state.adoption && test ! -f build/state.rename
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rclone
+          node build/storage-package/packages/storage/storage.cjs resolve > "$RUNNER_TEMP/storage-policy.json"
           head="$(cat build/state.head)"
-          mkdir -p build/state-initialization/main
-          git archive "$head" | tar -x -C build/state-initialization/main
-          rm -rf build/state-initialization/main/.ci-state
-          cp -a build/state build/state-initialization/main/state
-          printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
-          echo 'required=true' >> "$GITHUB_OUTPUT"
-      - uses: Kooraseru-Hub/CI-Packages/packages/repository/branches@41ff5a092a080c3121fe6f6e66ea529534963544
-        if: steps.adoption.outputs.required == 'true'
-        with:
-          directory: build/state-initialization
-          repository: ${{ github.repository }}
-          default-branch: ${{ github.event.repository.default_branch }}
-          expected-heads: '{"main":"${{ steps.adoption.outputs.head }}"}'
-          confirm: 'true'
+          [[ "$head" =~ ^[a-f0-9]{40}$ ]]
+          mkdir -p "$RUNNER_TEMP/legacy-main"
+          git archive "$head" | tar -x -C "$RUNNER_TEMP/legacy-main"
+          printf '%s\n' "$head" > "$RUNNER_TEMP/legacy-main/source-head"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$RUNNER_TEMP/legacy-main.tar.gz" -C "$RUNNER_TEMP/legacy-main" .
+      - name: verify immutable migration backup
+        if: steps.state-branch.outputs.name == 'main'
+        env:
+          RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+          RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          STORAGE_POLICY_FILE: ${{ runner.temp }}/storage-policy.json
+        run: |
+          set -euo pipefail
+          head="$(cat build/state.head)"
+          node build/storage-package/packages/storage/storage.cjs put "migration/main/$head" "$RUNNER_TEMP/legacy-main.tar.gz" > "$RUNNER_TEMP/migration-receipt.json"
+          jq -e '.result.key and .result.sha256 and .result.bytes > 0' "$RUNNER_TEMP/migration-receipt.json" >/dev/null
+      - name: atomically migrate verified state and clean public main
         env:
           GH_TOKEN: ${{ github.token }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          STATE_REF: ${{ steps.state-branch.outputs.name }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+          if [ "$STATE_REF" = main ]; then
+            test -s "$RUNNER_TEMP/migration-receipt.json"
+            node .github/components/governance/state/ledger.cjs cutover "$(cat build/state.head)"
+          else
+            node .github/components/governance/state/ledger.cjs cutover
+          fi
   roblox:
     name: Roblox
     needs: [required, initialize-state]
@@ -194,8 +221,8 @@ jobs:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
   forum:
     name: DevForum
-    needs: [required, initialize-state, benchmark]
-    if: ${{ !cancelled() && needs.required.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || inputs.target == 'branches') }}
+    needs: [required, initialize-state, benchmark, storage]
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.storage.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches')) }}
     uses: ./.github/workflows/forum.yml
     permissions:
       contents: write
@@ -207,16 +234,19 @@ jobs:
       benchmark_run: ${{ inputs.benchmark_run || '' }}
       benchmark_attempt: ${{ inputs.benchmark_attempt || '1' }}
       measured: ${{ needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true' }}
+      backed_up_main: ${{ needs.storage.outputs.backed-up-main || '' }}
     secrets:
       DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
   storage:
     name: archive persistent artifacts
-    needs: [required, benchmark]
-    if: ${{ !cancelled() && needs.required.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')) }}
+    needs: [required, benchmark, initialize-state]
+    if: ${{ !cancelled() && needs.required.result == 'success' && (github.event_name != 'push' || needs.initialize-state.result == 'success') && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
       contents: read
+    outputs:
+      backed-up-main: ${{ steps.backup.outputs.head }}
     concurrency:
       group: persistent-storage-${{ github.repository }}
       cancel-in-progress: false
@@ -257,20 +287,20 @@ jobs:
           jq -n --arg repository "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" '{repository:$repository,commit:$sha,run:$run,attempt:$attempt}' > build/storage-input/metadata.json
           tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$RUNNER_TEMP/registry-artifacts.tar.gz" -C build/storage-input .
       - name: prepare legacy main snapshot for migration
-        if: github.event_name == 'workflow_dispatch' && inputs.target == 'storage'
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')
         run: |
           set -euo pipefail
           git -C build/storage-package fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
           head="$(git -C build/storage-package rev-parse FETCH_HEAD)"
           [[ "$head" =~ ^[a-f0-9]{40}$ ]]
-          git -C build/storage-package cat-file -e "$head:state"
           mkdir -p "$RUNNER_TEMP/legacy-main"
           git -C build/storage-package archive "$head" | tar -x -C "$RUNNER_TEMP/legacy-main"
           printf '%s\n' "$head" > "$RUNNER_TEMP/legacy-main/source-head"
           tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$RUNNER_TEMP/legacy-main.tar.gz" -C "$RUNNER_TEMP/legacy-main" .
           printf '%s\n' "$head" > "$RUNNER_TEMP/legacy-main-head"
       - name: archive and verify legacy main snapshot
-        if: github.event_name == 'workflow_dispatch' && inputs.target == 'storage'
+        id: backup
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')
         env:
           RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
           RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
@@ -282,12 +312,13 @@ jobs:
           head="$(cat "$RUNNER_TEMP/legacy-main-head")"
           node build/storage-package/packages/storage/storage.cjs put "migration/main/$head" "$RUNNER_TEMP/legacy-main.tar.gz" > "$RUNNER_TEMP/legacy-main-receipt.json"
           jq -e '.result.key and .result.sha256 and .result.bytes > 0' "$RUNNER_TEMP/legacy-main-receipt.json" >/dev/null
+          printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
           {
             printf '## Main migration backup\n\nVerified snapshot of commit `%s`. No branch files were removed.\n\n' "$head"
             jq -r '"Object: `"+.result.key+"`\n\nSHA-256: `"+.result.sha256+"`"' "$RUNNER_TEMP/legacy-main-receipt.json"
           } >> "$GITHUB_STEP_SUMMARY"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: github.event_name == 'workflow_dispatch' && inputs.target == 'storage'
+        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')
         with:
           name: legacy-main-storage-receipt
           path: ${{ runner.temp }}/legacy-main-receipt.json
@@ -312,10 +343,62 @@ jobs:
           name: persistent-storage-receipt
           path: ${{ runner.temp }}/storage-receipt.json
           if-no-files-found: error
+  state-backup:
+    name: archive publication state
+    needs: [required, forum, storage, initialize-state]
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches')) }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 142e6f6065d450e57e4401c23ad889a5138d2f97
+          path: build/storage-package
+          persist-credentials: false
+      - run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends rclone
+      - name: resolve policy and snapshot publication state
+        run: |
+          set -euo pipefail
+          node build/storage-package/packages/storage/storage.cjs resolve > "$RUNNER_TEMP/storage-policy.json"
+          git -C build/storage-package fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/ci-state
+          head="$(git -C build/storage-package rev-parse FETCH_HEAD)"
+          [[ "$head" =~ ^[a-f0-9]{40}$ ]]
+          git -C build/storage-package cat-file -e "$head:state"
+          mkdir -p "$RUNNER_TEMP/publication-state"
+          git -C build/storage-package archive "$head" state | tar -x -C "$RUNNER_TEMP/publication-state"
+          printf '%s\n' "$head" > "$RUNNER_TEMP/publication-state/source-head"
+          tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$RUNNER_TEMP/publication-state.tar.gz" -C "$RUNNER_TEMP/publication-state" .
+          printf '%s\n' "$head" > "$RUNNER_TEMP/publication-state-head"
+      - name: verify persistent state snapshot
+        env:
+          RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+          RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          STORAGE_POLICY_FILE: ${{ runner.temp }}/storage-policy.json
+        run: |
+          set -euo pipefail
+          head="$(cat "$RUNNER_TEMP/publication-state-head")"
+          node build/storage-package/packages/storage/storage.cjs put "state/snapshots/$head" "$RUNNER_TEMP/publication-state.tar.gz" > "$RUNNER_TEMP/publication-state-receipt.json"
+          jq -e '.result.key and .result.sha256 and .result.bytes > 0' "$RUNNER_TEMP/publication-state-receipt.json" >/dev/null
+          jq -r '"Verified publication state: `"+.result.key+"`"' "$RUNNER_TEMP/publication-state-receipt.json" >> "$GITHUB_STEP_SUMMARY"
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: publication-state-receipt
+          path: ${{ runner.temp }}/publication-state-receipt.json
+          if-no-files-found: error
   report:
     name: execution report
     if: ${{ always() }}
-    needs: [validate, build, required, shared-app, initialize-state, roblox, github, benchmark, forum, storage]
+    needs: [validate, build, required, shared-app, initialize-state, roblox, github, benchmark, forum, storage, state-backup]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:

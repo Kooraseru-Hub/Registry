@@ -41,6 +41,10 @@
     "storage": {
       "label": "Persistent storage",
       "jobName": "archive persistent artifacts"
+    },
+    "state-backup": {
+      "label": "State archive",
+      "jobName": "archive publication state"
     }
   },
   "repairs": {

@@ -1,5 +1,3 @@
 Registry is a lightweight, type-safe module lookup system for Roblox Luau. Register named values and ModuleScripts once, then retrieve them through a shared registry with inferred paths and on-demand module loading.
 
 This experience is intended for testing and demonstrating Registry.
-
-Source code, documentation and releases: https://github.com/Kooraseru-Hub/Registry

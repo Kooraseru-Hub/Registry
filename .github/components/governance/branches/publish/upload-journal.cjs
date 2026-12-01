@@ -33,7 +33,7 @@ async function main(){
  const config=JSON.parse(fs.readFileSync("build/resolved/devforum/main.json","utf8"));
  const {name:receipt,record}=identity(config.destination.topicId,name,fs.readFileSync(file));
  const {store}=require(path.resolve("build/ci-packages/packages/state/store.cjs"));
- const io=store({repository:e.GITHUB_REPOSITORY,name:receipt,token:e.GH_TOKEN});
+ const io=store({repository:e.GITHUB_REPOSITORY,branch:"ci-state",name:receipt,token:e.GH_TOKEN});
  await io.verify();
  console.log(JSON.stringify(await journal(mode,io,record,reference)));
 }

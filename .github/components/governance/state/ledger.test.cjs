@@ -1,0 +1,40 @@
+"use strict";
+const test=require("node:test"),assert=require("node:assert/strict"),fs=require("node:fs"),os=require("node:os"),path=require("node:path"),{execFileSync}=require("node:child_process");
+const {repository}=require("./ledger.cjs"),{select}=require("./select.cjs");
+test("state selection remains anonymous and fails closed",()=>{
+ const main="a".repeat(40)+"\trefs/heads/main\n",ledger="b".repeat(40)+"\trefs/heads/ci-state\n";
+ assert.equal(select("owner/repo",()=>main),"main");
+ assert.equal(select("owner/repo",()=>main+ledger),"ci-state");
+ assert.throws(()=>select("owner/repo",()=>ledger),/Missing public main/);
+ assert.throws(()=>select("owner/repo",()=>{throw Error("network");}),/network/);
+});
+test("atomic cutover preserves public files and receipts, drops raw history, rejects stale publication",t=>{
+ const tmp=fs.mkdtempSync(path.join(os.tmpdir(),"ledger-test-"));t.after(()=>fs.rmSync(tmp,{recursive:true,force:true}));
+ const remote=path.join(tmp,"remote.git"),work=path.join(tmp,"work");
+ const git=(cwd,...args)=>execFileSync("git",args,{cwd,encoding:"utf8",stdio:["ignore","pipe","pipe"]}).trim();
+ git(tmp,"init","--bare",remote);git(tmp,"init",work);
+ function write(root,name,content){const file=path.join(root,name);fs.mkdirSync(path.dirname(file),{recursive:true});fs.writeFileSync(file,content);}
+ write(work,"README.md","public");write(work,"source/example.luau","return 1");
+ write(work,"state/devforum/uploads/a.json","pending");write(work,"state/benchmarks/history/a.log","raw");write(work,"state/benchmarks/latest.json","latest");
+ git(work,"add",".");git(work,"-c","user.name=Test","-c","user.email=test@example.invalid","commit","-m","initial");git(work,"remote","add","origin",remote);git(work,"push","origin","HEAD:refs/heads/main");
+ const api=repository({cwd:work}),before=api.heads().main;
+ assert.throws(()=>api.cutover("f".repeat(40)),/backup/);
+ assert.equal(api.heads()["ci-state"],undefined);
+ const cut=api.cutover(before);assert.equal(cut.changed,true);
+ assert.equal(git(work,"show",cut.main+":README.md"),"public");
+ assert.throws(()=>git(work,"show",cut.main+":state/devforum/uploads/a.json"));
+ assert.equal(git(work,"show",cut.ledger+":state/devforum/uploads/a.json"),"pending");
+ assert.throws(()=>git(work,"show",cut.ledger+":state/benchmarks/history/a.log"));
+ assert.equal(api.cutover().changed,false);
+ const mainDir=path.join(tmp,"public"),ledgerDir=path.join(tmp,"ledger");
+ write(mainDir,"README.md","updated");write(mainDir,"source/example.luau","return 2");write(ledgerDir,"state/devforum/uploads/a.json","uploaded");write(ledgerDir,"state/benchmarks/latest.json","new");
+ assert.throws(()=>api.publish({mainDir,ledgerDir,expectedMain:before,expectedLedger:cut.ledger}),/changed/);
+ assert.deepEqual(api.heads(),{main:cut.main,"ci-state":cut.ledger});
+ const next=api.publish({mainDir,ledgerDir,expectedMain:cut.main,expectedLedger:cut.ledger});
+ assert.equal(git(work,"show",next.main+":README.md"),"updated");
+ assert.equal(git(work,"show",next.ledger+":state/devforum/uploads/a.json"),"uploaded");
+ assert.equal(api.publish({mainDir,ledgerDir,expectedMain:next.main,expectedLedger:next.ledger}).changed,false);
+ write(mainDir,"state/invalid.json","invalid");
+ assert.throws(()=>api.publish({mainDir,ledgerDir,expectedMain:next.main,expectedLedger:next.ledger}),/Unexpected active state/);
+ assert.deepEqual(api.heads(),{main:next.main,"ci-state":next.ledger});
+});
