@@ -1,38 +1,11 @@
 {
-  "variant": "secondary",
-  "gradients": {
-    "success": [
-      "00b09b",
-      "96c93d"
-    ],
-    "failure": [
-      "ff416c",
-      "ff4b2b"
-    ],
-    "warning": [
-      "ff9a44",
-      "ffd166"
-    ],
-    "neutral": [
-      "64748b",
-      "a78bfa"
-    ],
-    "info": [
-      "00c6ff",
-      "7c4dff"
-    ],
-    "pending": [
-      "bc4e9c",
-      "7c4dff"
-    ]
-  },
   "labels": {
-    "success": "all good",
-    "failure": "oh no",
-    "warning": "yo bro",
+    "success": "passed",
+    "failure": "failed",
+    "warning": "setup required",
     "skipped": "not requested",
     "cancelled": "cancelled",
-    "info": "fyi"
+    "info": "info"
   },
   "icons": {
     "success": "lu:Check",
@@ -42,5 +15,23 @@
     "cancelled": "lu:Ban",
     "info": "lu:Info"
   },
-  "labelColor": "000000"
+  "slots": {
+    "success": "success.1",
+    "failure": "failure.1",
+    "warning": "warning.2",
+    "skipped": "warning.4",
+    "cancelled": "failure.4",
+    "info": "workflow.1",
+    "artifacts": "workflow.2",
+    "logs": "failure.3"
+  },
+  "targets": {
+    "experience": "failure.2",
+    "publish": "failure.4",
+    "model": "distribution.2",
+    "topic": "community.5",
+    "receipts": "workflow.3",
+    "drafts": "workflow.4",
+    "secrets": "warning.3"
+  }
 }

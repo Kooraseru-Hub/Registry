@@ -1,5 +1,6 @@
 <div align="center">
-  <h1>{{title}}</h1>
+  <h2>{{title}}</h2>
+  <p><strong>{{subtitle}}</strong></p>
 </div>
 
 <div align="center">

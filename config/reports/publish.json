@@ -1,5 +1,5 @@
 {
-  "title": "Publication execution report",
+  "title": "Action summary",
   "quality": true,
   "jobs": {
     "validate": {
@@ -103,15 +103,7 @@
       ]
     },
     "Benchmark / measure": {
-      "failure": "Check private test-place identity, Open Cloud access and the failed measurement. The public demonstration is not a test destination.",
-      "links": [
-        {
-          "label": "how to bench Mark",
-          "detail": "",
-          "logo": "speedtest",
-          "target": "setup"
-        }
-      ]
+      "failure": "Check private test-place identity, Open Cloud access and the failed measurement. The public demonstration is not a test destination."
     },
     "verify shared credentials": {
       "failure": "Check the actual rejected credential or permission in the failed step; do not replace unrelated credentials.",
@@ -128,33 +120,15 @@
   "benchmarkSetup": {
     "title": "where tf to publish",
     "text": "There is no destination for the automatically generated benchmark place. Publish an empty private experience once so CI knows where to put it. Never use the public demonstration.",
-    "links": [
-      {
-        "label": "creator dashboard",
-        "detail": "find your game",
-        "logo": "roblox",
-        "target": "dashboard"
-      },
-      {
-        "label": "how to bench Mark",
-        "detail": "",
-        "logo": "speedtest",
-        "target": "setup"
-      },
-      {
-        "label": "config",
-        "detail": "tell me where to publish",
-        "logo": "github",
-        "target": "benchmarkConfig"
-      }
-    ],
+    "links": [],
     "steps": [
       "Open Roblox Studio and create a new Baseplate.",
       "Select File > Publish to Roblox (or Publish As > Create new experience). Select the organization in the Creator field, not your personal account.",
       "Name the experience and publish it. Keep it private.",
-      "Open Creator Dashboard under the same group. Copy the Universe ID from the experience tile menu. Open Places and copy the start place ID from its configuration URL.",
+      "Open the [Creator Dashboard](https://create.roblox.com/dashboard/creations) under the same group. Copy the Universe ID from the experience tile menu. Open Places and copy the start place ID from its configuration URL.",
       "Check that the existing Open Cloud API key can read the new experience, publish place versions, and run Luau execution sessions. If the key is restricted to specific experiences, add this one.",
-      "Set `destination.universeId` and `destination.placeId` in `config/benchmarks.json` as strings and merge the change to the source branch. CI will automatically publish the benchmark place, run the measurements and update the results."
+      "Set `destination.universeId` and `destination.placeId` in [`config/benchmarks.json`](https://github.com/Kooraseru-Hub/Registry/edit/source/config/benchmarks.json) as strings and merge the change to the source branch. CI will automatically publish the benchmark place, run the measurements and update the results."
     ]
-  }
+  },
+  "subtitle": "Registry publication"
 }

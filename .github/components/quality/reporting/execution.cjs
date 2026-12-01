@@ -4,11 +4,10 @@ function esc(v){return String(v??"").replace(/—/g,"–").replace(/ · /g,", ")
 
 function attr(v){return String(v??"").replace(/—/g,"–").replace(/ · /g,", ").replace(/·/g,",").replace(/[&<>"']/g,c=>"&#"+c.charCodeAt(0)+";");}
 
+const Badge=require("./badges.cjs");
 function badge(style,label,detail,kind,icon,href){
- const segment=v=>String(v).replace(/_/g,"__").replace(/-/g,"--");
- const slug=[label,detail].filter(Boolean).map(segment).join("-");
- const gradient=style.gradients[kind]||style.gradients.info;
- const url="https://shieldcn.dev/badge/"+encodeURIComponent(slug)+".svg?variant="+encodeURIComponent(style.variant)+(icon?"&logo="+encodeURIComponent(icon):"")+(style.labelColor?"&labelColor="+encodeURIComponent(style.labelColor):"")+"&gradient="+encodeURIComponent(gradient.join(", "));
+ const slot=style.slots[kind]||kind;
+ const url=Badge.url(style.organization,{label,value:detail,slot,icon});
  const image='<img alt="'+attr([label,detail].filter(Boolean).join(": "))+'" src="'+attr(url)+'">';
  if(!href)return image;
  if(!/^https:\/\/(?:github\.com|create\.roblox\.com|devforum\.roblox\.com)(?:\/|$)/.test(href))throw Error("Unsafe report URL");
@@ -25,9 +24,9 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
  const base="https://github.com/"+repository+"/actions/runs/"+runId;
  const states=new Set(["success","failure","skipped","cancelled"]);
  const rows=[],alerts=[],notes=[];
- const nav=(items=[],kind="info")=>items.map(x=>links[x.target]?badge(style,x.label,x.detail,kind,x.logo,links[x.target]):"").filter(Boolean).join(" ");
- const status=(kind,detail)=>badge(style,style.labels[kind]||kind,detail,kind,style.icons[kind]);
- const jobLink=j=>Number.isSafeInteger(j.id)?badge(style,"logs","go look",j.conclusion==="failure"?"failure":"info","githubactions",base+"/job/"+j.id):"";
+ const nav=(items=[],kind="info")=>items.map(x=>links[x.target]?badge(style,x.label,x.detail,style.targets[x.target]||kind,x.logo,links[x.target]):"").filter(Boolean).join(" ");
+ const status=(kind,detail)=>badge(style,"status",style.labels[kind]||kind,kind,style.icons[kind]);
+ const jobLink=j=>Number.isSafeInteger(j.id)?badge(style,"logs","what happened",j.conclusion==="failure"?"logs":"info","githubactions",base+"/job/"+j.id):"";
  for(const [id,entry] of Object.entries(needs)){
   if(!states.has(entry.result))throw Error("Unknown job result");
   const spec=config.jobs?.[id]||{label:id,jobName:id};
@@ -44,7 +43,7 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
    if(job.name==="DevForum / topic"&&details.topic&&kind==="success")detail=(details.topic.changed?"topic updated":"topic unchanged")+"; "+details.topic.uploaded+" uploaded, "+details.topic.reused+" reused";
    if(job.name==="DevForum / posts"&&Array.isArray(details.posts)&&kind==="success")detail=details.posts.map(p=>p.tag+": "+(p.postId?"public reply":"private draft")+" ("+p.status+")").join("; ")||"no release posts to reconcile";
    const log=jobLink(job);
-   rows.push([esc(job.name),status(kind),esc(detail||"–"),log?centered(log):"–"]);
+   rows.push([esc(job.name),status(kind),esc(detail||"–")]);
    if(job.conclusion==="failure"||job.conclusion==="cancelled"){
     const spec=config.repairs?.[job.name]||{};
     let message=spec.failure||"Inspect the failed step and correct its cause before retrying.";
@@ -72,7 +71,7 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
   else if(p.status==="existing-untracked")alerts.push("> [!WARNING]\n> Release `"+esc(p.tag)+"` has an older untracked composer draft. Review it before replacing it.");
  }
  const qrows=[];
- if(config.quality)for(const [name,label] of [["code-review-findings","code review"],["rules-audit-findings","rules audit"]]){
+ if(config.quality)for(const [name,label] of [["code-review-findings","Code review"],["rules-audit-findings","Rules audit"]]){
    const q=quality[name];
    if(!q||q.version!==1||!Array.isArray(q.diagnostics)){qrows.push([label,"unavailable","–","–"]);continue;}
    const actual=q.diagnostics.filter(x=>x&&!x.fixture),count=s=>actual.filter(x=>x.severity===s).length;
@@ -82,9 +81,9 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
  const failed=Object.values(needs).some(x=>x.result==="failure"),cancelled=Object.values(needs).some(x=>x.result==="cancelled");
  const warn=alerts.some(a=>a.startsWith("> [!WARNING]"));
  const outcome=failed?"failure":cancelled?"cancelled":warn?"warning":"success";
- const header=[badge(style,style.labels[outcome],failed?"execution failed":cancelled?"cancelled":warn?"needs attention":"completed",outcome,style.icons[outcome]),badge(style,"github","the logs","info","github",base),badge(style,"artifacts",String(artifacts.length),"pending","lu:Package",base+"#artifacts")].join("\n  ");
- const body=[example?"> [!NOTE]\n> Illustrative report (not a live publication result).":"","> Source: [`"+esc(sha.slice(0,12))+"`](https://github.com/"+repository+"/commit/"+sha+")","",alerts.length?"## what needs attention\n\n"+alerts.join("\n\n"):"## what needs attention\n\nNothing. splendid.","","## execution","",table(["Job","Status","Details","Logs"],rows),"",config.quality?"## code review\n\n"+table(["Check","Errors","Warnings","Info"],qrows)+"\n":"",...notes.map(x=>"\n"+x),"",artifacts.length?"<details>\n<summary>artifacts</summary>\n\n"+artifacts.filter(x=>Number.isSafeInteger(x.id)&&!x.expired).map(x=>"- ["+esc(x.name)+"]("+base+"/artifacts/"+x.id+")").join("\n")+"\n\n</details>":""].join("\n").trim();
- return template.replace(/\{\{(title|badges|body)\}\}/g,(_,k)=>({title:attr(config.title),badges:header,body})[k]).replace(/—/g,"–").replace(/ · /g,", ").replace(/·/g,",");
+ const header=[badge(style,"status",style.labels[outcome],outcome,style.icons[outcome]),badge(style,"actions","what happened","info","githubactions",base),badge(style,"artifacts","the evidence","artifacts","lu:Package",base+"#artifacts")].join("\n  ");
+ const body=[example?"> [!NOTE]\n> Layout example (not a live publication result).":"","> Source: [`"+esc(sha.slice(0,12))+"`](https://github.com/"+repository+"/commit/"+sha+")","","## Execution","",table(["Job","Status","Details"],rows),"",alerts.length?"## Required actions\n\n"+alerts.join("\n\n"):"","",config.quality?"## Code review\n\n"+table(["Check","Errors","Warnings","Info"],qrows)+"\n":"",...notes.map(x=>"\n"+x)].join("\n").trim();
+ return template.replace(/\{\{(title|subtitle|badges|body)\}\}/g,(_,k)=>({title:attr(config.title),subtitle:attr(config.subtitle||"Registry"),badges:header,body})[k]).replace(/—/g,"–").replace(/ · /g,", ").replace(/·/g,",");
 }
 function resourceLinks(repository){
  const base="https://github.com/"+repository,dashboard="https://create.roblox.com/dashboard/creations";
@@ -115,7 +114,7 @@ function diagnosticArtifacts(inventory,env){
 }
 async function main(){
  const e=process.env,config=JSON.parse(fs.readFileSync(e.REPORT_CONFIG,"utf8")),needs=JSON.parse(e.REPORT_RESULTS);
- const style=JSON.parse(fs.readFileSync("config/reports/style.json","utf8")),template=fs.readFileSync("config/reports/execution.md","utf8");
+ const style=JSON.parse(fs.readFileSync("config/reports/style.json","utf8"));style.organization=await Badge.load(e.GITHUB_REPOSITORY);const template=fs.readFileSync("config/reports/execution.md","utf8");
  const {collect,collectArtifacts,readQuality}=require(path.resolve("build/ci-packages/packages/reporting/report.cjs"));
  const context={repository:e.GITHUB_REPOSITORY,runId:e.GITHUB_RUN_ID,attempt:e.GITHUB_RUN_ATTEMPT,sha:e.GITHUB_SHA,api:e.GITHUB_API_URL,token:e.GH_TOKEN};
  let jobs=[],artifacts=[];

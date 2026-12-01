@@ -1,5 +1,3 @@
-# Execution reports
+## Summaries
 
-`execution.md` is the layout, `style.json` owns ShieldCN labels, icons and gradients, and the workflow JSON files define operation-specific repair instructions. Reports use the shared CI-Packages collectors but render one repository-owned Markdown summary. Status and diagnostics come from job results and verified artifacts, not from inferred credential failures. `example.md` is generated from the renderer fixture.
-
-Tables use centered HTML with separate Logs cells. Remediation badges are centered outside Markdown alerts. Badge labels favor blunt commentary over forced misspellings; report punctuation uses no em dashes or middle-dot separators.
+Pull request comments and Action summaries use the organization styling resolver. Content, icon selection, destinations and stable slot references belong to this repository. The organization owns provider settings and visual properties. The report fixture pins a theme only for deterministic tests; live renders resolve the current organization configuration. Artifacts appear once in the header. The setup warning links to the benchmark configuration without offering a manual benchmark button.

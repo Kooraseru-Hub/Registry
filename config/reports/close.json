@@ -1,5 +1,5 @@
 {
-  "title": "Close pull request",
+  "title": "Action summary",
   "jobs": {
     "retire": {
       "label": "Retire preview",
@@ -10,5 +10,6 @@
     "retire preview": {
       "failure": "Inspect the preview retirement logs; reconcile only the closed pull request."
     }
-  }
+  },
+  "subtitle": "Registry preview retirement"
 }
