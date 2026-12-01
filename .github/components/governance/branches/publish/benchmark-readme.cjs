@@ -37,7 +37,7 @@ try {
         `registry-benchmark-${commit}-${attempt}`, "--dir", temporary], { stdio: "inherit" });
     const { started, commit: measuredCommit, version, runtime, benchmarkUniverseId, benchmarkPlaceId } =
         JSON.parse(fs.readFileSync(path.join(temporary, "measurement.json"), "utf8"));
-    if (measuredCommit !== commit || typeof version !== "string" || !/^[1-9]\d*$/.test(version) ||
+    if ((!current && measuredCommit !== commit) || typeof version !== "string" || !/^[1-9]\d*$/.test(version) ||
         typeof started !== "string" || !/^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}Z$/.test(started) ||
         Number.isNaN(Date.parse(started)) || runtime !== "Roblox Open Cloud") {
         throw new Error("Invalid benchmark measurement metadata");
@@ -55,11 +55,15 @@ try {
     });
     const testing = JSON.parse(fs.readFileSync("build/state/roblox/benchmark.json","utf8"));
     if (testing.universeId !== benchmarkUniverseId || testing.placeId !== benchmarkPlaceId) throw Error("Measurement belongs to a different benchmark place");
+    const cache = require("../../state/benchmark-cache.cjs");
+    const methodology = JSON.parse(fs.readFileSync("config/benchmarks.json")).methodology;
+    const identity = cache.inputs(commit, testing, methodology);
+    cache.validateMeasurement({started,commit:measuredCommit,version,runtime,benchmarkUniverseId,benchmarkPlaceId},identity);
     const metadata = {
         started: started.replace("T", " ").replace("Z", " UTC"),
         runtime,
         version,
-        commit, benchmarkUniverseId, benchmarkPlaceId,
+        commit: measuredCommit, benchmarkUniverseId, benchmarkPlaceId, fingerprint: identity.key,
     };
     const state = path.join(path.dirname(readme), "state", "benchmarks");
     const history = path.join(state, "history", run + "-" + attempt);

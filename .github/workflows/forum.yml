@@ -14,9 +14,6 @@ on:
       measured:
         type: boolean
         default: false
-      backed_up_main:
-        type: string
-        default: ''
       benchmark_run:
         type: string
         default: ''
@@ -56,7 +53,7 @@ jobs:
         if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          ref: 84696ae66e379dbe2c0bca837c761a7b93d1c5da
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts
@@ -126,7 +123,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          ref: 84696ae66e379dbe2c0bca837c761a7b93d1c5da
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts
@@ -144,16 +141,11 @@ jobs:
         run: node .github/components/governance/state/resolve.cjs
       - name: fetch previous published cache and preserve durable release receipts
         id: prior
-        env:
-          BACKED_UP_MAIN: ${{ inputs.backed_up_main }}
         run: |
           git -C build/github/branches/main init --quiet
           git -C build/github/branches/main fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
           head=$(git -C build/github/branches/main rev-parse FETCH_HEAD)
           printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            test "$head" = "$BACKED_UP_MAIN"
-          fi
           # Generated source stays staged. Prior benchmark data is restored by the renderer only when no new measurement exists.
       - name: download current benchmark measurement
         if: inputs.measured
@@ -181,6 +173,7 @@ jobs:
           RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
           STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           STATE_SINGLE_WRITER: 'true'
+          CI_STORAGE_TIMINGS: 'true'
           DEVFORUM_MODE: ${{ github.event_name == 'push' && 'sync' || 'post' }}
           GH_TOKEN: ${{ github.token }}
           DEVFORUM_APPROVAL: ${{ inputs.approved_draft }}
@@ -202,6 +195,7 @@ jobs:
           RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
           STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           STATE_SINGLE_WRITER: 'true'
+          CI_STORAGE_TIMINGS: 'true'
           PRIOR_MAIN: ${{ steps.prior.outputs.head }}
           GH_TOKEN: ${{ github.token }}
         run: |
@@ -236,7 +230,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          ref: 84696ae66e379dbe2c0bca837c761a7b93d1c5da
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version

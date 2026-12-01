@@ -133,7 +133,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          ref: 84696ae66e379dbe2c0bca837c761a7b93d1c5da
           path: build/ci-packages
           persist-credentials: false
       - uses: ./.github/actions/publication-state
@@ -197,21 +197,18 @@ jobs:
       benchmark_run: ${{ inputs.benchmark_run || '' }}
       benchmark_attempt: ${{ inputs.benchmark_attempt || '1' }}
       measured: ${{ needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true' }}
-      backed_up_main: ${{ needs.storage.outputs.backed-up-main || '' }}
     secrets:
       RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
       RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
       DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
   storage:
     name: archive persistent artifacts
-    needs: [required, benchmark, initialize-state]
+    needs: [required, initialize-state]
     if: ${{ !cancelled() && needs.required.result == 'success' && (github.event_name != 'push' || needs.initialize-state.result == 'success') && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
       contents: read
-    outputs:
-      backed-up-main: ${{ steps.backup.outputs.head }}
     concurrency:
       group: persistent-storage-${{ github.repository }}
       cancel-in-progress: false
@@ -222,7 +219,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 142e6f6065d450e57e4401c23ad889a5138d2f97
+          ref: 84696ae66e379dbe2c0bca837c761a7b93d1c5da
           path: build/storage-package
           persist-credentials: false
       - name: install rclone
@@ -239,11 +236,6 @@ jobs:
         with:
           name: documentation
           path: build/storage-input/documentation
-      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
-        if: needs.benchmark.result == 'success' && needs.benchmark.outputs.measured == 'true'
-        with:
-          name: registry-benchmark-${{ github.sha }}-${{ github.run_attempt }}
-          path: build/storage-input/benchmarks
       - name: prepare archive
         run: |
           set -euo pipefail
@@ -252,7 +244,7 @@ jobs:
           jq -n --arg repository "$GITHUB_REPOSITORY" --arg sha "$GITHUB_SHA" --arg run "$GITHUB_RUN_ID" --arg attempt "$GITHUB_RUN_ATTEMPT" '{repository:$repository,commit:$sha,run:$run,attempt:$attempt}' > build/storage-input/metadata.json
           tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$RUNNER_TEMP/registry-artifacts.tar.gz" -C build/storage-input .
       - name: prepare legacy main snapshot for migration
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'storage'
         run: |
           set -euo pipefail
           git -C build/storage-package fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
@@ -265,7 +257,7 @@ jobs:
           printf '%s\n' "$head" > "$RUNNER_TEMP/legacy-main-head"
       - name: archive and verify legacy main snapshot
         id: backup
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'storage'
         env:
           RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
           RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
@@ -278,12 +270,9 @@ jobs:
           node build/storage-package/packages/storage/storage.cjs put "migration/main/$head" "$RUNNER_TEMP/legacy-main.tar.gz" > "$RUNNER_TEMP/legacy-main-receipt.json"
           jq -e '.result.key and .result.sha256 and .result.bytes > 0' "$RUNNER_TEMP/legacy-main-receipt.json" >/dev/null
           printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
-          {
-            printf '## Main migration backup\n\nVerified snapshot of commit `%s`. No branch files were removed.\n\n' "$head"
-            jq -r '"Object: `"+.result.key+"`\n\nSHA-256: `"+.result.sha256+"`"' "$RUNNER_TEMP/legacy-main-receipt.json"
-          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/legacy-main-receipt.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')
+        if: github.event_name == 'workflow_dispatch' && inputs.target == 'storage'
         with:
           name: legacy-main-storage-receipt
           path: ${{ runner.temp }}/legacy-main-receipt.json
@@ -299,10 +288,7 @@ jobs:
           set -euo pipefail
           node build/storage-package/packages/storage/storage.cjs put "artifacts/$GITHUB_SHA/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" "$RUNNER_TEMP/registry-artifacts.tar.gz" > "$RUNNER_TEMP/storage-receipt.json"
           jq -e '.result.key and .result.sha256 and .result.bytes > 0' "$RUNNER_TEMP/storage-receipt.json" >/dev/null
-          {
-            printf '## Persistent storage\n\nVerified an immutable archive.\n\n'
-            jq -r '"Object: `"+.result.key+"`\n\nSHA-256: `"+.result.sha256+"`\n\nBytes: "+(.result.bytes|tostring)+"\n\nPolicy revision: `"+.policyRevision+"`"' "$RUNNER_TEMP/storage-receipt.json"
-          } >> "$GITHUB_STEP_SUMMARY"
+          cat "$RUNNER_TEMP/storage-receipt.json"
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: persistent-storage-receipt
@@ -326,7 +312,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          ref: 84696ae66e379dbe2c0bca837c761a7b93d1c5da
           path: build/ci-packages
           persist-credentials: false
       - uses: ./.github/actions/publication-state

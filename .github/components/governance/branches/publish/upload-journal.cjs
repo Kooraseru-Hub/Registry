@@ -43,9 +43,11 @@ async function main(){
  const {accepted}=require("../../state/drive.cjs");
  authorizeReceipt(mode,e,accepted,fs.existsSync("build/state.fixture"));
  const {withJournal}=require(path.resolve("build/ci-packages/packages/storage/journal.cjs"));
+ const started=Date.now();
  const result=await withJournal(e.GITHUB_REPOSITORY,async state=>{
-  const io=state.file(receipt);await io.verify();return journal(mode,io,record,reference);
+  const io=state.file(receipt);return journal(mode,io,record,reference);
  });
+ if(e.CI_STORAGE_TIMINGS==="true")console.error("Artwork receipt "+mode+" "+name+": "+(Date.now()-started)+"ms");
  console.log(JSON.stringify(result));
 }
 module.exports={identity,journal,authorizeReceipt};
