@@ -8,6 +8,7 @@ const Json = require("@formats/json")
 const Hash = require("@formats/hash")
 const AssetCache = require("./assetCache")
 const ForumReadme = require("@components/governance/branches/build/forumReadme")
+const ReadmeTemplate = require("@components/governance/branches/build/readmeTemplate")
 const SvgAssets = require("@components/governance/branches/build/svgAssets")
 
 const Publisher = {}
@@ -188,7 +189,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 
 	const adoption = if type(seed.adopt) == "table" then Json.record(seed.adopt) else {}
 	const oldSources: { [string]: unknown } = if type(record.badgeSources) == "table" then Json.record(record.badgeSources) else {}
-	const badgeSources = Json.record(Json.decode(Fs.readFileToString("content/images/badges/sources.json")))
+	const badgeSources = Json.record(ReadmeTemplate.Badges().static)
 	const settings = Json.record(seed.render)
 	const badgeZoom, chartZoom = settings.badgeZoom, settings.chartZoom
 	assert(type(badgeZoom) == "number" and type(chartZoom) == "number")
@@ -309,7 +310,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 	end
 
 	-- Fetch ShieldCN only for a new source URL or absent cached SVG.
-	SvgAssets.StageBadges(`{directory}/content/images/badges`, function(name: string, url: string): string?
+	SvgAssets.StageBadges(`{directory}/content/images/badges`, badgeSources, function(name: string, url: string): string?
 		const data = if hasParent then previousFile(directory, `content/images/badges/{name}.svg`) else nil
 		const cached = AssetCache.Source(url, oldSources[name], data, priorDigests[name])
 		if cached then

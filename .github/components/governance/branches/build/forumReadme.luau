@@ -71,7 +71,7 @@ function ForumReadme.Render(record: { [string]: unknown }, directory: string): s
 
 	-- Read image dimensions before entering the non-yieldable string substitution callback.
 	for name in source:gmatch('src="{{readme%.image%.([%w%-]+)}}"') do
-		if name == "banner" or (name == "patriots" and uploads[name] == nil) or widths[name] then
+		if name == "banner" or widths[name] then
 			continue
 		end
 
@@ -79,7 +79,7 @@ function ForumReadme.Render(record: { [string]: unknown }, directory: string): s
 	end
 
 	-- Resolve native uploads in the independently authored forum topic.
-	const content = ReadmeTemplate.Images(source, uploads, height, "patriots", widths)
+	const content = ReadmeTemplate.Images(source, uploads, height, nil, widths)
 	return (content:gsub("{{([%w_.-]+)}}", function(key: string): string
 		return values[key] or error(`Unknown forum template value: {key}`, 0)
 	end))

@@ -3,13 +3,21 @@
 
 const Fs = require("@std/fs")
 const Json = require("@formats/json")
+const Process = require("@lute/process")
 
 const ReadmeTemplate = {}
+
+--- Resolve organization styling and consumer-owned badge content once for this render.
+function ReadmeTemplate.Badges(): { [string]: unknown }
+	const result = Process.run({ "node", ".github/components/quality/reporting/badges.cjs" }, { timeout = 90 })
+	assert(result.ok, "Badge styling resolution failed: " .. result.stderr)
+	return Json.record(Json.decode(result.stdout))
+end
 
 --- Load the canonical asset inventory, including GitHub-only live image overrides.
 function ReadmeTemplate.Github(): { [string]: string }
 	const config = Json.record(Json.decode(Fs.readFileToString("config/branches/images.json")))
-	const assets = Json.record(Json.decode(Fs.readFileToString("content/images/badges/sources.json")))
+	const assets = Json.record(ReadmeTemplate.Badges().github)
 	const images: { [string]: string } = {}
 
 	for name, url in assets do

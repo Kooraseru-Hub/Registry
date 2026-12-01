@@ -4,10 +4,8 @@
 const Fs = require("@std/fs")
 const Net = require("@std/net")
 const Process = require("@lute/process")
-const Json = require("@formats/json")
 
 const MAX_BYTES = 8 * 1024 * 1024
-const SOURCE = "content/images/badges"
 const SvgAssets = {}
 
 --- Validate a deliberately restricted, static SVG profile without rewriting artwork.
@@ -138,13 +136,12 @@ function SvgAssets.Sanitize(data: string): string
 end
 
 --- Stage static ShieldCN artwork using the existing Lute HTTP and filesystem libraries.
-function SvgAssets.StageBadges(destination: string, cached: ((string, string) -> string?)?): ()
-	const manifest = Json.record(Json.decode(Fs.readFileToString(SOURCE .. "/sources.json")))
+function SvgAssets.StageBadges(destination: string, manifest: { [string]: unknown }, cached: ((string, string) -> string?)?): ()
 	Fs.createDirectory(destination, { makeParents = true })
 
 	-- Resolve each source independently before staging the validated artwork.
 	for name, url in manifest do
-		if not name:match("^[a-z]+$") or type(url) ~= "string" or not url:match("^https://shieldcn%.dev/badge/") then
+		if not name:match("^[a-z]+$") or type(url) ~= "string" or not url:match("^https://[^%s/]+/") or url:find('[<>"%c]') then
 			error("Invalid static badge source", 0)
 		end
 		local data = if cached then cached(name, url) else nil

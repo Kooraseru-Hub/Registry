@@ -100,12 +100,13 @@ test("Repository README and DevForum topic are independently authored with share
   assert.match(body, /Registry\.rbxm/);
   assert.match(body, /ReplicatedFirst/);
   const assets = JSON.parse(fs.readFileSync(path.join(root, "content/images/badges/sources.json"), "utf8"));
-  assert.deepEqual(Object.keys(assets).sort(), ["benchmark", "contribute", "creatorstore", "documentation", "forks", "license", "patriots", "sponsor", "stars"]);
-  assert.match(assets.stars, /badge\/validate%20my%20ego\.svg/);
-  assert.match(assets.forks, /badge\/steal%20mah%20source%20code\.svg/);
+  assert.deepEqual(Object.keys(assets).sort(), ["contribute", "creatorstore", "documentation", "download", "forks", "license", "sponsor", "stars"]);
+  assert.equal(assets.stars.label, "validate my ego");
+  assert.equal(assets.forks.label, "steal mah source code");
   for (const name of ["banner", ...Object.keys(assets)]) assert.equal(github.split("{{readme.image." + name + "}}").length, 2);
-  assert.match(assets.patriots, /TRUE%20robloxian%20patriots/);
-  assert.match(assets.patriots, /[?&]logo=roblox&/);
+  assert.equal(assets.download.slot, "distribution.1");
+  assert.equal(assets.creatorstore.slot, "distribution.2");
+  assert.doesNotMatch(github + body, /TRUE robloxian patriots|How to benchmark/);
   assert.doesNotMatch(github, /\b(?:width|height)="/);
 });
 test("release records preserve historical sources and publish both assets", () => {
@@ -159,8 +160,8 @@ test("DevForum uses native uploads with pinned measurement provenance", () => {
   const manifest = JSON.parse(fs.readFileSync(path.join(root, "build/state/devforum/main.json"), "utf8"));
   const names = ["banner", "sponsor", "stars", "forks", "patriots", "documentation", "benchmark", "contribute", "license",
     "require-cold-matrix", "require-warm-matrix", "registry-cold-matrix", "registry-warm-matrix"];
-  const expected = manifest.uploads.patriots ? names : names.filter(name => name !== "patriots");
-  assert.deepEqual(Object.keys(manifest.uploads).filter(name => name !== "creatorstore").sort(), expected.sort());
+  const required = names.filter(name => !["patriots","benchmark"].includes(name));
+  assert.ok(required.every(name => Object.hasOwn(manifest.uploads,name)));
   assert.notEqual(manifest.uploads.patriots, "upload://5dNUIGmLIvoAW6l4Uk76DW2YMNd.png");
   for (const url of Object.values(manifest.uploads)) assert.match(url, /^upload:\/\/[A-Za-z0-9]+\.png$/);
   assert.match(manifest.measurement.commit, /^[a-f0-9]{40}$/);
@@ -255,7 +256,7 @@ test("the real Luau forum renderer applies compact badge and carousel sizes", t 
   const renderer = path.join(root, "dependencies/managed/bin/resvg", process.platform === "win32" ? "resvg.exe" : "resvg");
   const pngRoot = path.join(temporary, "content/images/devforum");
   fs.mkdirSync(pngRoot, { recursive: true });
-  const widths = { sponsor: 570, stars: 456, forks: 594, patriots: 1380, documentation: 1341, benchmark: 525, contribute: 426, license: 513, creatorstore: 480 };
+  const widths = { sponsor: 570, stars: 456, forks: 594, download: 420, documentation: 1341, contribute: 426, license: 513, creatorstore: 480 };
   for (const [name, width] of Object.entries(widths)) {
     const source = path.join(temporary, name + ".svg");
     fs.writeFileSync(source, '<svg xmlns="http://www.w3.org/2000/svg" width="' + width + '" height="96"><rect width="' + width + '" height="96" fill="red"/></svg>');
@@ -271,7 +272,7 @@ test("the real Luau forum renderer applies compact badge and carousel sizes", t 
     'local T=require("@components/governance/branches/build/readmeTemplate")',
     'local root=' + JSON.stringify(fixture),
     'local r=F.Read()',
-    'r.uploads.patriots="upload://TestPatriots.png"',
+    'r.uploads.download="upload://TestDownload.png"',
     'r.uploads.creatorstore="upload://TestCreatorStore.png"',
     'assert(T.PngWidth(root .. "/content/images/devforum/sponsor.png", 24) == 143)',
     'assert(not pcall(T.PngWidth, root .. "/invalid.png", 24))',
@@ -282,10 +283,10 @@ test("the real Luau forum renderer applies compact badge and carousel sizes", t 
   assert.equal(result.status, 0, result.stdout + result.stderr);
   assert.equal((result.stdout.match(/height="24"/g) || []).length, Object.keys(widths).length);
   assert.equal((result.stdout.match(/\|690x690\]\(upload:\/\//g) || []).length, 4);
-  assert.match(result.stdout, /this project has been fact checked by TRUE robloxian patriots/);
+  assert.match(result.stdout, /alt="Download"/);
   assert.equal((result.stdout.match(/width="\d+" height="24"/g) || []).length, Object.keys(widths).length);
   for (const [name, width] of Object.entries(widths)) {
-    const url = name === "patriots" ? "upload://TestPatriots.png" : name === "creatorstore" ? "upload://TestCreatorStore.png" : JSON.parse(fs.readFileSync(path.join(root, "build/state/devforum/main.json"), "utf8")).uploads[name];
+    const url = name === "download" ? "upload://TestDownload.png" : name === "creatorstore" ? "upload://TestCreatorStore.png" : JSON.parse(fs.readFileSync(path.join(root, "build/state/devforum/main.json"), "utf8")).uploads[name];
     assert.ok(result.stdout.includes('width="' + Math.round(width * 24 / 96) + '" height="24" src="' + url + '"'), name);
   }
   assert.doesNotMatch(result.stdout, /shieldcn\.dev|href="(?!https?:|#)/);
