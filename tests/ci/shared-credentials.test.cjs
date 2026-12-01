@@ -96,3 +96,12 @@ test("persistent storage is isolated to trusted publication and does not replace
  assert.doesNotMatch(workflow("ci")+workflow("validate")+workflow("build")+workflow("review"),/RCLONE_OAUTH|RCLONE_CLIENT_SECRET/);
  assert.doesNotMatch(job,/rclone (?:sync|purge|delete)/);
 });
+
+test("manual storage migration preflight backs up immutable main without deleting state",()=>{
+ const job=workflow("publish").split("\n  storage:\n")[1].split("\n  report:\n")[0];
+ assert.match(job,/git -C build\/storage-package archive "\$head"/);
+ assert.match(job,/migration\/main\/\$head/);
+ assert.match(job,/legacy-main-storage-receipt/);
+ assert.match(job,/github\.event_name == 'workflow_dispatch' && inputs\.target == 'storage'/);
+ assert.doesNotMatch(job,/git push|rclone (?:delete|purge|sync)/);
+});
