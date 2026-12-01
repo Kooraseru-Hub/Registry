@@ -122,7 +122,7 @@ function summary(findings, checked, base) {
 		"| " + source.replaceAll("|", "\\|") + " | " + counts.error + " | " + counts.warning + " | " + counts.information + " |");
 	return [
 		"## Code review", "",
-		"Checked TypeScript and Luau without VS Code. Repository Rules have a separate audit.",
+		"Checked TypeScript and Luau without VS Code. Provider contracts are checked when configured. Repository Rules have a separate audit.",
 		"Scope for blocking findings: " + (base ? "changed files in this PR" : "whole repository"),
 		"Full repository: " + count("error") + " errors, " + count("warning") + " warnings, " + count("information") + " informational.",
 		"Blocking errors: " + checked.blocking.length + ". Inline annotations: " + checked.annotations.length +
@@ -159,6 +159,7 @@ function main() {
 	try { base = reviewBase(); changed = changedFiles(base); }
 	catch (error) { baseFailure = String(error.message || error); }
 	const findings = execute("Preflight", ["dependencies/packages/checks/preflightChecker/index.ts", "--ci"]);
+	if (process.env.CI_PROVIDER_CONTRACTS === "true") findings.push(...execute("Roblox API contract", [".github/components/quality/code-review/provider-contract.cjs"]));
 	if (baseFailure) findings.push({ file: ".github/components/quality/code-review/review.cjs", line: 1, column: 1, severity: "error",
 		source: "Code review", message: baseFailure, infrastructure: true });
 	const result = review(findings, changed);

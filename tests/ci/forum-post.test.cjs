@@ -19,7 +19,7 @@ const json = (data, status = 200) => new Response(JSON.stringify(data), { status
 function fixture({ privateTopic = false, editable = true, broken = false } = {}) {
   let raw = old, puts = 0;
   const request = async (url, options) => {
-    assert.equal(options.redirect, "error");
+    assert.equal(options.redirect, url.startsWith(storage) ? "manual" : "error");
     if (url.startsWith(storage)) {
       assert.equal(options.headers["User-Api-Key"], undefined);
       assert.equal(options.headers.Range, "bytes=0-7");
