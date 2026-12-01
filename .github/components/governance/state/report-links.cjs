@@ -6,7 +6,7 @@ const git=args=>execFileSync("git",args,{encoding:"utf8",timeout:15000,stdio:["i
 const read=(head,file)=>JSON.parse(git(["show",head+":state/"+file]));
 const id=value=>/^[1-9]\d{0,19}$/.test(String(value??""));
 try{
- git(["fetch","--quiet","--no-tags","origin","refs/heads/main"]);
+ git(["fetch","--quiet","--no-tags","origin","refs/heads/ci-state"]);
  const head=git(["rev-parse","FETCH_HEAD"]).trim();
  try{
   const {universeId}=read(head,"roblox/testing.json");
