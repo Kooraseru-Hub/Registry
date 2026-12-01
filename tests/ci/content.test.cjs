@@ -481,7 +481,7 @@ require("../../.github/components/governance/branches/publish/upload-journal.tes
 test("quickstart examples and type solver callouts are platform appropriate",()=>{
  const read=p=>fs.readFileSync(path.join(root,p),"utf8");
  const github=read("content/repo/README.md"),forum=read("content/devforum/main/topic.md");
- assert.match(github,/> \[!IMPORTANT\]/);assert.match(forum,/> <mark>Important<\/mark>/);assert.doesNotMatch(forum,/\[!IMPORTANT\]|\[!NOTE\]/);
+ assert.match(github,/> \[!IMPORTANT\]/);assert.match(forum,/> \*\*Important\*\*/);assert.match(forum,/<mark>new Luau type solver<\/mark>/);assert.match(forum,/<mark>narrow the returned value<\/mark>/);assert.doesNotMatch(forum,/<mark>(?:Important|Note)<\/mark>/);assert.doesNotMatch(forum,/\[!IMPORTANT\]|\[!NOTE\]/);
  const examples=s=>[...s.matchAll(/```luau\n([\s\S]*?)```/g)].map(m=>m[1]);
  const quick=s=>s.split("## Quick start\n")[1].split("## Why use Registry?")[0];
  const reference=examples(quick(github));
@@ -492,4 +492,16 @@ test("quickstart examples and type solver callouts are platform appropriate",()=
   assert.match(read(base+"installation.mdx"),/<Aside type="caution"/);
   assert.doesNotMatch(read(base+"quickstart.mdx"),/@game\/ReplicatedFirst\/Registry/);
  }
+});
+
+test("README placement and runtime dispatch examples stay consistent",()=>{
+ const github=fs.readFileSync(path.join(root,"content/repo/README.md"),"utf8");
+ const forum=fs.readFileSync(path.join(root,"content/devforum/main/topic.md"),"utf8");
+ for(const text of [github,forum]){
+  assert.match(text,/outside `ReplicatedFirst`/);
+  assert.match(text,/Modes:Get\(path\)/);
+  assert.match(text,/type\(mode\) == "function"/);
+ }
+ const example=text=>text.split("### Selecting modules at runtime")[1].split("## Benchmarks")[0];
+ assert.equal(example(github),example(forum));
 });

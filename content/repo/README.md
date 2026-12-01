@@ -31,7 +31,7 @@ Choose one installation method:
 2. **Studio model:** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` ModuleScript under `ReplicatedStorage`.
 3. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a ModuleScript named `Registry` under `ReplicatedStorage`.
 
-Use `ReplicatedStorage` for ordinary shared code, or `ReplicatedFirst` for early client bootstrappers; adjust the require path accordingly. Early replication of Registry does not make its registered dependencies replicate earlier. Wait for any dependencies outside ReplicatedFirst when necessary.
+Use `ReplicatedStorage` for ordinary shared code, or `ReplicatedFirst` for early client bootstrappers; adjust the require path accordingly. Early replication of Registry does not make its registered dependencies replicate earlier. Wait for any dependencies outside `ReplicatedFirst` when necessary.
 
 > [!IMPORTANT]
 > Enable the new Luau type solver under **Workspace > Scripting > UseNewLuauTypeSolver** if it is not already enabled. Registry relies on the new solver to infer valid lookup paths.
@@ -107,6 +107,48 @@ Run the experience. The contents of `Settings` should appear in the Output windo
 Use Registry when several scripts need a shared set of named modules. Consumers get autocomplete for registered names, and moving or swapping a ModuleScript takes one edit in the registration table. Modules load on first use, and callers can handle a failed load through the success flag.
 
 For a dependency you already know and can load once, keep a direct `require` in a local binding. It gives Luau the module's export type and avoids doing a lookup on each use.
+
+### Selecting modules at runtime
+
+A shared registration is more useful when the dependency is selected at runtime. For example, register several game-mode modules under stable paths in a shared ModuleScript named `Modes`:
+
+```luau
+--!strict
+
+const Registry = require("@game/ReplicatedStorage/Registry")
+
+return Registry.Register({
+    ["Modes/Classic"] = script.Parent.GameModes.Classic,
+    ["Modes/Survival"] = script.Parent.GameModes.Survival,
+    ["Modes/Practice"] = script.Parent.GameModes.Practice,
+})
+```
+
+Each game-mode ModuleScript can export a function with no arguments. In the server's round controller, choose a mode and load only that module.
+
+```luau
+--!strict
+
+const Modes = require("@game/ReplicatedStorage/Modes")
+
+const path = if #game:GetService("Players"):GetPlayers() >= 4
+    then "Modes/Survival"
+    else "Modes/Classic"
+
+const mode, ok = Modes:Get(path)
+if not ok then
+    warn(mode)
+    return
+end
+
+if type(mode) == "function" then
+    mode()
+end
+```
+
+The caller chooses a logical path rather than locating a ModuleScript in Explorer. Luau checks the registered paths, only the selected module loads, and a failed load is returned to the caller. Moving a mode or replacing its implementation changes the registration, not every consumer.
+
+Direct `require` can implement the same dispatch with a typed table and protected loads. Registry provides that lookup, error handling and caching in one reusable interface.
 
 ## Benchmarks
 
