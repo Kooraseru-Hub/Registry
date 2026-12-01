@@ -23,13 +23,9 @@ jobs:
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: fixture
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: validate publication configuration and schemas

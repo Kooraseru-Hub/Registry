@@ -24,6 +24,10 @@ on:
         type: string
         default: '1'
     secrets:
+      RCLONE_OAUTH:
+        required: false
+      RCLONE_CLIENT_SECRET:
+        required: false
       DEVFORUM_USER_API_KEY:
         required: false
 permissions:
@@ -62,15 +66,13 @@ jobs:
         with:
           name: generated-branches
           path: build/github/branches
-      - name: select publication state ref
-        id: state-branch
-        if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: load
+          oauth: ${{ secrets.RCLONE_OAUTH }}
+          client-secret: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          client-id: ${{ vars.RCLONE_CLIENT_ID }}
       - name: resolve publication state
         if: github.event_name == 'workflow_dispatch' && github.ref_name == github.event.repository.default_branch && inputs.target == 'branches' && inputs.devforum_mode == 'draft'
         run: node .github/components/governance/state/resolve.cjs
@@ -132,13 +134,12 @@ jobs:
         with:
           name: generated-branches
           path: build/github/branches
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: load
+          oauth: ${{ secrets.RCLONE_OAUTH }}
+          client-secret: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          client-id: ${{ vars.RCLONE_CLIENT_ID }}
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: fetch previous published cache and preserve durable release receipts
@@ -150,8 +151,6 @@ jobs:
           git -C build/github/branches/main fetch --quiet --no-tags "https://github.com/$GITHUB_REPOSITORY.git" refs/heads/main
           head=$(git -C build/github/branches/main rev-parse FETCH_HEAD)
           printf 'head=%s\n' "$head" >> "$GITHUB_OUTPUT"
-          printf 'ledger=%s\n' "$(cat build/state.head)" >> "$GITHUB_OUTPUT"
-          test "$(git ls-remote origin refs/heads/ci-state | cut -f1)" = "$(cat build/state.head)"
           if [ "$GITHUB_EVENT_NAME" = push ]; then
             test "$head" = "$BACKED_UP_MAIN"
           fi
@@ -177,6 +176,11 @@ jobs:
         run: node .github/components/governance/state/inspect-forum-images.cjs
       - name: synchronize devforum topic and cached artwork
         env:
+          RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+          RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          STATE_SINGLE_WRITER: 'true'
           DEVFORUM_MODE: ${{ github.event_name == 'push' && 'sync' || 'post' }}
           GH_TOKEN: ${{ github.token }}
           DEVFORUM_APPROVAL: ${{ inputs.approved_draft }}
@@ -191,33 +195,26 @@ jobs:
           name: publication-topic-result
           path: build/reporting/topic
           if-no-files-found: ignore
-      - name: reconcile ledger and public trees
+      - name: reconcile authoritative state and public tree
         env:
+          RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+          RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          STATE_SINGLE_WRITER: 'true'
           PRIOR_MAIN: ${{ steps.prior.outputs.head }}
-          PRIOR_LEDGER: ${{ steps.prior.outputs.ledger }}
           GH_TOKEN: ${{ github.token }}
-          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: |
           set -euo pipefail
-          git fetch --quiet --no-tags origin refs/heads/ci-state
-          head=$(git rev-parse FETCH_HEAD)
-          git merge-base --is-ancestor "$PRIOR_LEDGER" "$head"
-          while IFS= read -r changed; do
-            case "$changed" in state/devforum/uploads/*.json|'') ;; *) echo "::error::Publication ledger changed outside upload receipts; reconcile before retrying"; exit 1 ;; esac
-          done < <(git diff --name-only "$PRIOR_LEDGER" "$head")
-          if git cat-file -e "$head:state/devforum/uploads" 2>/dev/null; then
-            git archive "$head" state/devforum/uploads | tar -x -C build/github/branches/main
-          fi
-          node build/ci-packages/packages/state/state.cjs preserve build/state build/github/branches/main/state
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
+          if [ -d build/github/branches/main/state/benchmarks/history ]; then
+            tar --sort=name --mtime=@0 --owner=0 --group=0 --numeric-owner -czf "$RUNNER_TEMP/benchmark-history.tar.gz" -C build/github/branches/main/state/benchmarks history
+            node build/ci-packages/packages/storage/storage.cjs put "benchmarks/$GITHUB_SHA/$GITHUB_RUN_ID/$GITHUB_RUN_ATTEMPT" "$RUNNER_TEMP/benchmark-history.tar.gz"
             rm -rf build/github/branches/main/state/benchmarks/history
           fi
           rm -rf build/github/branches/main/.ci-state build/github/branches/main/content/readme/devforum.json build/github/branches/main/content/readme/devforum-receipts build/github/branches/main/benchmarks/measurement.json
           rm -rf build/github/branches/main/.git
-          mkdir -p build/state-publication
-          mv build/github/branches/main/state build/state-publication/state
-          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
-          node .github/components/governance/state/ledger.cjs publish build/github/branches/main build/state-publication "$PRIOR_MAIN" "$head"
+          mv build/github/branches/main/state build/state-publication
+          node .github/components/governance/state/drive.cjs publish build/github/branches/main build/state-publication "$PRIOR_MAIN"
   posts:
     name: posts
     runs-on: ubuntu-latest
@@ -245,13 +242,12 @@ jobs:
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
       - name: verify accepted source revision
         run: test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: load
+          oauth: ${{ secrets.RCLONE_OAUTH }}
+          client-secret: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          client-id: ${{ vars.RCLONE_CLIENT_ID }}
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: reconcile release posts

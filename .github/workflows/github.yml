@@ -1,6 +1,11 @@
 name: GitHub
 on:
   workflow_call:
+    secrets:
+      RCLONE_OAUTH:
+        required: false
+      RCLONE_CLIENT_SECRET:
+        required: false
     inputs:
       target:
         type: string
@@ -50,21 +55,20 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
-        with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
-      - name: resolve publication state
-        run: node .github/components/governance/state/resolve.cjs
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
           ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
           path: build/ci-packages
           persist-credentials: false
+      - uses: ./.github/actions/publication-state
+        with:
+          mode: load
+          oauth: ${{ secrets.RCLONE_OAUTH }}
+          client-secret: ${{ secrets.RCLONE_CLIENT_SECRET }}
+          client-id: ${{ vars.RCLONE_CLIENT_ID }}
+      - name: resolve publication state
+        run: node .github/components/governance/state/resolve.cjs
       - name: reconcile release post inventory
         env:
           TAGS: ${{ needs.releases.outputs.tags }}

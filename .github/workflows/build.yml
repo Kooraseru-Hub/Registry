@@ -27,13 +27,9 @@ jobs:
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
       - name: build current model and archive
         run: bash .github/components/source/build/archive.sh
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: fixture
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: rehearse roblox model publication
@@ -121,13 +117,9 @@ jobs:
         with:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
-      - name: select publication state ref
-        id: state-branch
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: fixture
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/build/run.luau
@@ -213,15 +205,10 @@ jobs:
           node-version: '24'
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
         if: steps.changes.outputs.required == 'true'
-      - name: select publication state ref
-        id: state-branch
-        if: steps.changes.outputs.required == 'true'
-        run: node .github/components/governance/state/select.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
+      - uses: ./.github/actions/publication-state
         if: steps.changes.outputs.required == 'true'
         with:
-          repository: ${{ github.repository }}
-          branch: ${{ steps.state-branch.outputs.name }}
+          mode: fixture
       - name: resolve publication state
         if: steps.changes.outputs.required == 'true'
         run: node .github/components/governance/state/resolve.cjs
