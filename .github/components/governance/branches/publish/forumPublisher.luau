@@ -34,7 +34,7 @@ local function previousBlob(directory: string, path: string): string?
 end
 
 --- Read the previous upload snapshot if it exists.
-local function previousManifest(_directory: string): { [string]: unknown }?
+local function previousManifest(_: string): { [string]: unknown }?
 	const data = Fs.readFileToString("build/state/devforum/main.json")
 
 	return if data then Json.record(Json.decode(data)) else nil
