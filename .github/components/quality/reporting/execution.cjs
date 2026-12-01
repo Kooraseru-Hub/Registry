@@ -81,7 +81,7 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
  const failed=Object.values(needs).some(x=>x.result==="failure"),cancelled=Object.values(needs).some(x=>x.result==="cancelled");
  const warn=alerts.some(a=>a.startsWith("> [!WARNING]"));
  const outcome=failed?"failure":cancelled?"cancelled":warn?"warning":"success";
- const header=[badge(style,"status",style.labels[outcome],outcome,style.icons[outcome]),badge(style,"actions","what happened","info","githubactions",base),badge(style,"artifacts","the evidence","artifacts","lu:Package",base+"#artifacts")].join("\n  ");
+ const header=[badge(style,"status",style.labels[outcome],outcome,style.icons[outcome]),badge(style,"actions","what happened","info","githubactions",base),...(artifacts.some(a=>a&&!a.expired)?[badge(style,"artifacts","the evidence","artifacts","lu:Package",base+"#artifacts")]:[])].join("\n  ");
  const body=[example?"> [!NOTE]\n> Layout example (not a live publication result).":"","> Source: [`"+esc(sha.slice(0,12))+"`](https://github.com/"+repository+"/commit/"+sha+")","","## Execution","",table(["Job","Status","Details"],rows),"",alerts.length?"## Required actions\n\n"+alerts.join("\n\n"):"","",config.quality?"## Code review\n\n"+table(["Check","Errors","Warnings","Info"],qrows)+"\n":"",...notes.map(x=>"\n"+x)].join("\n").trim();
  return template.replace(/\{\{(title|subtitle|badges|body)\}\}/g,(_,k)=>({title:attr(config.title),subtitle:attr(config.subtitle||"Registry"),badges:header,body})[k]).replace(/—/g,"–").replace(/ · /g,", ").replace(/·/g,",");
 }

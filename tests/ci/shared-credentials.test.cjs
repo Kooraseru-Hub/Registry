@@ -57,7 +57,7 @@ test("automatic workflow graph has only the isolated PR feedback handoff",()=>{
  assert.match(workflow("close"),/ref: \$\{\{ github\.sha \}\}/);
  assert.doesNotMatch(workflow("close"),/ref: \$\{\{ github\.event\.pull_request\.head/);
  assert.doesNotMatch(workflow("devforum"),/^  (push|pull_request):/m);
- assert.match(workflow("roblox"),/experience-link:\n    name: link experience\n    needs: \[experience, roblox\]/);
+ assert.doesNotMatch(workflow("roblox"),/configure experience|experience-link|experience-run\.cjs|tryPlaceId/);
  assert.doesNotMatch(workflow("roblox"),/^  roblox-plan:/m);
  assert.match(workflow("roblox"),/name: compare model revision/);
 });
@@ -116,7 +116,7 @@ test("accepted pushes archive previous main and measurements before pruning raw 
  assert.match(publish,/state\/snapshots\/\$head/);
  assert.match(publish,/name: publication-state-receipt/);
  assert.doesNotMatch(fs.readFileSync(path.join(root,"content/devforum/main/replies/2.0.0.md"),"utf8"),/<img|shieldcn\.dev/);
- assert.doesNotMatch(fs.readFileSync(path.join(root,"config/publishing/roblox/experiences/testing/description.txt"),"utf8"),/https?:\/\//);
+ assert.equal(fs.existsSync(path.join(root,"config/publishing/roblox/experiences")),false);
 });
 
 test("publication state cutover verifies backup before atomic migration; ordinary PR jobs remain read-only",()=>{

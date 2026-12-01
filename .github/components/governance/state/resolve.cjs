@@ -36,10 +36,7 @@ function resolve({directory=path.join(root,"build/state"), configRoot=root, outp
   const model=readModel(filesystem(configRoot),"registry");
   const topic=read(path.join(configRoot,"config/publishing/devforum/main.json"));
   if(Object.hasOwn(model,"assetId")||["destination","delivery","adopt"].some(k=>Object.hasOwn(topic,k)))throw Error("Runtime state must not be authored in config");
-  const {tryExperience,...authoredModel}=model;
-  if(tryExperience && (tryExperience.mode!=="custom"||tryExperience.place!=="testing"||tryExperience.visibility!=="public"))throw Error("Unknown experience policy or reference");
-  if(tryExperience)write(path.join(output,"roblox/experience.json"),{universeId:testing.universeId,placeId:testing.placeId,visibility:tryExperience.visibility,...(tryExperience.name===undefined?{}:{name:tryExperience.name}),...(tryExperience.description===undefined?{}:{description:tryExperience.description})});
-  write(path.join(output,"roblox/registry.json"),{...authoredModel,assetId:asset.assetId,...(tryExperience?{tryPlaceId:testing.placeId}:{})});
+  write(path.join(output,"roblox/registry.json"),{...model,assetId:asset.assetId});
   write(path.join(output,"devforum/main.json"),{...topic,destination:forum.destination,delivery:{receiptBranch:"ci-state",receiptDirectory:"state/devforum/releases"}});
   return {adopted,testing};
 }
