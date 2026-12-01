@@ -227,7 +227,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: d602dfc88116a74612d1bd492ea57f8393ec4b27
+          ref: 142e6f6065d450e57e4401c23ad889a5138d2f97
           path: build/storage-package
           persist-credentials: false
       - name: install rclone
