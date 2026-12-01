@@ -6,7 +6,7 @@ on:
       target:
         description: Publication target (rehearse makes no external changes)
         type: choice
-        options: [rehearse, state, releases, branches, pages, roblox, experience, storage]
+        options: [rehearse, state, releases, branches, pages, roblox, storage]
         default: rehearse
       devforum_mode:
         description: DevForum topic delivery (draft makes no external writes)
@@ -191,7 +191,7 @@ jobs:
   roblox:
     name: Roblox
     needs: [required, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["roblox","experience"]'), inputs.target)))
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
     uses: ./.github/workflows/roblox.yml
     permissions:
       contents: read

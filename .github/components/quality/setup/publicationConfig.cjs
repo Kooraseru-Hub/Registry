@@ -2,7 +2,7 @@
 const fs=require("node:fs");
 const path=require("node:path");
 const ROOT=path.resolve(__dirname,"../../../..");
-const {filesystem,model,experience,base}=require("../../governance/state/roblox-config.cjs");
+const {filesystem,model,base}=require("../../governance/state/roblox-config.cjs");
 const Ajv=require(path.join(ROOT,"dependencies/managed/npm/node_modules/ajv/dist/2020")).default;
 const contracts=[
   ["config/publishing/devforum",()=>"devforum"],
@@ -26,8 +26,8 @@ function validate(root=ROOT) {
     const check=compiled.get(kind);
     if(!check(value))throw Error(file+": "+ajv.errorsText(check.errors,{separator:"; "}));
   }
+  if(io.exists(base+"/experiences"))throw Error("Experience metadata and visibility are managed manually");
   for(const [folder,kind,read,allowed] of [
-    ["experiences","roblox-experience-settings",experience,["settings.json","name.txt","description.txt"]],
     ["assets","roblox-asset-settings",model,["settings.json","name.txt","description.txt","social-links.json","icon.json","previews.json"]]
   ]){
     const directory=base+"/"+folder;
