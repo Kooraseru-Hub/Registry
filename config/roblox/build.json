@@ -1,0 +1,9 @@
+{
+  "name": "Registry",
+  "sources": [
+    "source/Registry.luau",
+    "src/Registry",
+    "Source Code/Registry.lua",
+    "Registry.lua"
+  ]
+}

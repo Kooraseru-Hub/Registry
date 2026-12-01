@@ -1,5 +1,7 @@
 # Contributing to Registry
 
+Registry's immediate upstream scaffold is [Roblox-Scaffold](https://github.com/Kooraseru-Hub/Roblox-Scaffold), which itself tracks Template. Model paths and DataModel mounts are configured under `config/roblox/`. The upstream revision remains unset until the initial scaffold PR is merged and verified.
+
 Use the `source` branch to propose changes. The `main` branch is generated from this checkout for distribution.
 
 - [Public README](content/repo/README.md) is the editable source for the README published on `main`.

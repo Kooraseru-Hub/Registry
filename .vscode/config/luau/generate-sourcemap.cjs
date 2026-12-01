@@ -33,7 +33,7 @@ function mapEntry(relativePath, name) {
     };
 }
 
-const aliases = require("../../../tests/registry/Studio/aliases.json");
+const aliases = require("../../../config/roblox/sourcemap.json");
 const storage = { name: "ReplicatedStorage", className: "ReplicatedStorage", children: [] };
 for (const [alias, source] of Object.entries(aliases)) {
     const segments = alias.split("/");
