@@ -43,14 +43,17 @@ jobs:
           mode: fixture
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: ${{ github.repository }}
-          tag: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
-          config: build/resolved/devforum/main.json
-          output: build/devforum-release
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          path: build/ci-packages
+          persist-credentials: false
+      - name: prepare release announcement
         env:
           GH_TOKEN: ${{ github.token }}
+          TAG: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
+        run: node build/ci-packages/packages/devforum/announcement.cjs draft "$GITHUB_REPOSITORY" "$TAG" build/resolved/devforum/main.json build/devforum-release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: devforum-release-draft

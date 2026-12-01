@@ -398,9 +398,9 @@ test("automatic benchmark and DevForum synchronization require trusted source pu
   assert.doesNotMatch(workflow,/benchmark_universe:|benchmark_place:|inputs\.target == 'benchmark'/);
   assert.match(workflow,/benchmark:\n[\s\S]*?if: github\.ref_name == github\.event\.repository\.default_branch && github\.event_name == 'push'/);
   assert.doesNotMatch(delivery,/CI_BENCHMARK_SYNC|inputs\.target == 'benchmark'/);
-  assert.ok(delivery.includes('test "$(git ls-remote origin refs/heads/ci-state | cut -f1)" = "$(cat build/state.head)"'));
-  assert.ok(delivery.includes('git diff --name-only "$PRIOR_LEDGER" "$head"'));
-  assert.ok(delivery.includes("ledger.cjs publish"));
+  assert.ok(delivery.includes("drive.cjs publish"));
+  assert.ok(delivery.includes("mode: load"));
+  assert.doesNotMatch(delivery,/refs\/heads\/ci-state/);
   assert.ok(entry.includes('if mode == "sync" then "push" else "workflow_dispatch"'));
   assert.ok(entry.includes('Process.env.GITHUB_EVENT_NAME ~= event'));
   assert.ok(entry.includes('Manual forum delivery requires exact draft approval'));
@@ -482,7 +482,7 @@ test("quickstart examples and type solver callouts are platform appropriate",()=
  const read=p=>fs.readFileSync(path.join(root,p),"utf8");
  const github=read("content/repo/README.md"),forum=read("content/devforum/main/topic.md");
  assert.match(github,/> \[!IMPORTANT\]/);assert.match(forum,/> \*\*Important\*\*/);assert.match(forum,/<mark>new Luau type solver<\/mark>/);assert.match(forum,/<mark>narrow the returned value<\/mark>/);assert.doesNotMatch(forum,/<mark>(?:Important|Note)<\/mark>/);assert.doesNotMatch(forum,/\[!IMPORTANT\]|\[!NOTE\]/);
- const examples=s=>[...s.matchAll(/```(?:luau)?\n([\s\S]*?)```/g)].map(m=>m[1]);
+ const examples=s=>[...s.matchAll(/^```([^\r\n]*)\r?\n([\s\S]*?)^```[ \t]*$/gm)].filter(m=>m[1]==="luau"||m[1]==="").map(m=>m[2]);
  const quick=s=>s.split("## Quick start\n")[1].split("## Why use Registry?")[0];
  const reference=examples(quick(github));
  assert.equal(reference.length,3);assert.deepEqual(reference.map(code=>code.split('\n')[0]),['-- ReplicatedStorage/Settings','-- ReplicatedStorage/Registrations','-- ServerScriptService/Example']);assert.deepEqual(examples(quick(forum)),reference);

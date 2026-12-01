@@ -74,7 +74,6 @@ async function publicCommit(directory,before){
  if(!sha(before)||remoteHead("main")!==before)throw Error("Public branch changed after preparation");
  git(["fetch","--quiet","--no-tags","origin","refs/heads/main"]);
  if(git(["rev-parse","FETCH_HEAD"])!==before)throw Error("Public branch moved during preparation");
- const {collect}=journalPackage();
  // Reject state, symlinks and other unsafe entries without interpreting file contents.
  async function validate(dir){for(const entry of await fs.readdir(dir,{withFileTypes:true})){if(entry.name.toLowerCase()===".git"||entry.isSymbolicLink())throw Error("Unsafe staged public entry");if(entry.isDirectory())await validate(path.join(dir,entry.name));else if(!entry.isFile())throw Error("Unsafe staged public file");}}
  await validate(directory);
