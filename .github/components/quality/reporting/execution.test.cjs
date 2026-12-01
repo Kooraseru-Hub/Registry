@@ -14,6 +14,9 @@ test("report fixture is produced by the actual renderer with isolated warnings a
  assert.doesNotMatch(result,/^>.*<a /m);
  assert.equal((result.match(/<table align="center">/g)||[]).length,2);
  assert.match(result,/<th align="center">Logs<\/th>/);
+ assert.match(result,/yo bro, publish the game yourself/);
+ assert.match(result,/^> 2\. .*Creator field/m);
+ assert.match(result,/^> 6\. .*benchmark_universe.*benchmark_place/m);
  assert.match(result,/metadata<\/td><td align="center"><div align="center">/);
  assert.match(result,/<\/div>\n\n> \[!WARNING\]/);
 });

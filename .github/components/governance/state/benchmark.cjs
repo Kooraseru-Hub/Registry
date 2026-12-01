@@ -59,7 +59,7 @@ async function main(){
  const last=read("build/state/benchmarks/latest.json"),{paths}=read("config/benchmarks.json");
  const result=decide({testing,demo,last,commit:e.GITHUB_SHA,paths,manual});
  if(result.status==="setup-required"){
-  console.log("::warning title=ACTION_REQUIRED - benchmark setup::Create a new PRIVATE Baseplate experience in Roblox Studio, grant the organization key access, then run Publish on source with target benchmark and its universe/place IDs. The old demo is not used for testing.");
+  console.log("::warning title=ACTION_REQUIRED - benchmark setup::Publish a new PRIVATE Baseplate experience under the project organization in Roblox Studio, verify Open Cloud access, then run Publish on source with target benchmark and benchmark_universe / benchmark_place. See tests/registry/benchmarks/README.md for step-by-step setup. Never use the demo.");
  }else if(result.status==="measure"){
   await verifyPrivate(testing,demo,{key:e.ROBLOX_TEST_API_KEY});
  }else console.log("Benchmark inputs match the last published measurement; no cloud writes.");

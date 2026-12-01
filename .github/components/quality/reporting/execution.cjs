@@ -63,7 +63,7 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
   }
  }
  if(needs.benchmark?.outputs?.status==="setup-required"&&config.benchmarkSetup){
-  const s=config.benchmarkSetup;alerts.push("> [!WARNING]\n> **"+esc(s.title)+"**\n>\n> "+s.text+actions([nav(s.links,"warning")]));
+  const s=config.benchmarkSetup;alerts.push("> [!WARNING]\n> **"+esc(s.title)+"**\n>\n> "+s.text+(s.steps?.length?"\n>\n"+s.steps.map((step,i)=>"> "+(i+1)+". "+step).join("\n"):"")+actions([nav(s.links,"warning")]));
  }
  if(details.topic&&!details.topic.changed&&details.topic.uploaded===0)notes.push("> [!NOTE]\n> Topic and native artwork matched the desired content. No post edit or upload was performed.");
  if(Array.isArray(details.posts))for(const p of details.posts){

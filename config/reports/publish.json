@@ -126,12 +126,12 @@
     }
   },
   "benchmarkSetup": {
-    "title": "yo bro, the benchmark needs a place",
-    "text": "No private benchmark experience has been adopted. Create a new private Baseplate experience in Roblox Studio, grant the existing organization API key access, and run Publish on source with target `benchmark`, `benchmark_universe`, and `benchmark_place`. The old demonstration remains untouched. Roblox Open Cloud does not currently expose a supported create-experience/place operation.",
+    "title": "yo bro, publish the game yourself",
+    "text": "No private benchmark experience has been adopted. Roblox requires the first publication to be done manually. The existing demonstration is not the benchmark place.",
     "links": [
       {
         "label": "creator dashboard",
-        "detail": "make a place",
+        "detail": "find your game",
         "logo": "roblox",
         "target": "dashboard"
       },
@@ -147,6 +147,14 @@
         "logo": "githubactions",
         "target": "publish"
       }
+    ],
+    "steps": [
+      "Open Roblox Studio and create a new Baseplate.",
+      "Select File > Publish to Roblox (or Publish As > Create new experience). Select the organization in the Creator field, not your personal account.",
+      "Name the experience and publish it. Keep it private.",
+      "Open Creator Dashboard under the same group. Copy the Universe ID from the experience tile menu. Open Places and copy the start place ID from its configuration URL.",
+      "Check that the existing Open Cloud API key can read the new experience, publish place versions, and run Luau execution sessions. If the key is restricted to specific experiences, add this one.",
+      "Open Publish on the default source branch, select target `benchmark`, enter the IDs in `benchmark_universe` and `benchmark_place`, and run the workflow."
     ]
   }
 }
