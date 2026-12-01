@@ -2,11 +2,9 @@
 repository = "current"
 
 [github.previews]
-# Enable when Registry's own Cloudflare Pages Direct Upload project is available.
-# Do not share Template's project: PR aliases are scoped by project, not repository.
-enabled = false
+# Use the organization's shared Direct Upload project; no per-repository host.
+enabled = true
+shared = true
 pull_requests = true
 branches = true
 retention_days = 14
-# cloudflare_project = "registry"
-# cloudflare_domain = "<assigned-project-hostname>.pages.dev"
