@@ -492,6 +492,12 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 	assert(not final:find("upload://DRAFT", 1, true), "Unresolved draft upload")
 	Fs.writeStringToFile(readme, final)
 	-- A generated reference is not a valid cache entry until the saved public post renders it.
+	-- Recheck source after potentially slow external uploads. Completed receipts
+	-- remain durable even if a newer source revision has superseded this run.
+	const current = Process.run({ "node", ".github/components/governance/state/drive.cjs", "check" }, { timeout = 30 })
+	if not current.ok then
+		error("DevForum topic publication superseded: " .. current.stderr, 0)
+	end
 	const result = postCommand({ "publish", readme, digest }, key, client)
 	print(result)
 	Fs.createDirectory("build/reporting/topic", { makeParents = true })
