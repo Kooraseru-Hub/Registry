@@ -20,9 +20,9 @@ A registered value of `false` is successful. The first result alone cannot disti
 | Situation | First result | Success |
 | --- | --- | --- |
 | Ordinary value | Registered value | true |
-| ModuleScript loads | Its export | true |
-| Missing or nil entry | Error message | false |
-| ModuleScript throws | Error and traceback | false |
+| [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) loads | Its export | true |
+| Missing or `nil` entry | Error message | false |
+| [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) throws | Error and traceback | false |
 
 The first result is typed as `unknown` in all cases. Check the boolean before narrowing or validating the value.
 

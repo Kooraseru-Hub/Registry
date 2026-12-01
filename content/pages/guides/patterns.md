@@ -22,7 +22,7 @@ end
 
 ## Services and controllers
 
-Register ModuleScript Instances by stable logical name, then resolve dependencies at the point they are needed. Keep explicit startup and shutdown in a bootstrap module. Loading a service does not imply its initialization function has been called.
+Register [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) [`Instances`](https://create.roblox.com/docs/reference/engine/classes/Instance) by stable logical name, then resolve dependencies at the point they are needed. Keep explicit startup and shutdown in a bootstrap module. Loading a service does not imply its initialization function has been called.
 
 ## Substitution in tests
 
@@ -30,4 +30,4 @@ Construct a separate registry containing test doubles rather than changing the a
 
 ## Avoid unnecessary lookups
 
-If a module is known statically, a direct require keeps its exported type and is usually clearer. Do not use Registry to conceal circular require dependencies or to replace an explicit lifecycle. Prefer local bindings for hot-loop operations.
+If a module is known statically, a direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) keeps its exported type and is usually clearer. Do not use Registry to conceal circular [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) dependencies or to replace an explicit lifecycle. Prefer local bindings for hot-loop operations.

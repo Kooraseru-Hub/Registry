@@ -1,0 +1,26 @@
+---
+title: "Instalação"
+description: "Instale Registry no Roblox Studio."
+locale: pt-BR
+translationKey: "getting-started/installation"
+---
+
+import Aside from "../../../../components/Aside.astro";
+
+## Download
+
+Baixe Registry.rbxm da [versão mais recente](https://github.com/Kooraseru-Hub/Registry/releases/latest) e importe no Studio. Também é possível usar Registry.zip ou copiar o código Luau para um [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) chamado Registry.
+
+Você também pode adicionar [Registry pelo Creator Store](https://create.roblox.com/store/asset/83203149398671/Registry) ao inventário e inseri-lo no Studio.
+
+## Localização
+
+Use [`ReplicatedStorage`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedStorage) para código compartilhado, [`ReplicatedFirst`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedFirst) para inicialização antecipada do cliente ou [`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService) para código exclusivo do servidor. Ajuste o caminho de [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require).
+
+<Aside type="caution" title="Importante">
+
+Ative o novo solucionador de tipos de Luau em **Workspace > Scripting** > `UseNewLuauTypeSolver`, caso ainda não esteja ativado. Registry depende dele para inferir os caminhos válidos.
+
+</Aside>
+
+ Continue para o [início rápido](../quickstart/).

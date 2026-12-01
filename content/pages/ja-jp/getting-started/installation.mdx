@@ -1,0 +1,26 @@
+---
+title: "インストール"
+description: "Roblox Studio に Registry を導入します。"
+locale: ja-JP
+translationKey: "getting-started/installation"
+---
+
+import Aside from "../../../../components/Aside.astro";
+
+## ダウンロード
+
+[最新リリース](https://github.com/Kooraseru-Hub/Registry/releases/latest) から Registry.rbxm をダウンロードし、Studio にインポートします。Registry.zip や Luau ソースを使用して [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) を作成することもできます。
+
+[Creator Store の Registry](https://create.roblox.com/store/asset/83203149398671/Registry) をインベントリに追加して Studio に挿入することもできます。
+
+## 配置
+
+共有コードの場合は [`ReplicatedStorage`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedStorage)、早期のクライアント処理では [`ReplicatedFirst`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedFirst)、サーバー専用の場合は [`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService) に配置します。[`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) のパスを配置先に合わせて変更してください。
+
+<Aside type="caution" title="重要">
+
+新しい Luau 型ソルバーが無効な場合は、**Workspace > Scripting** > `UseNewLuauTypeSolver` で有効にしてください。Registry はこれを利用して有効なパスを推論します。
+
+</Aside>
+
+次は [クイックスタート](../quickstart/) に進みます。

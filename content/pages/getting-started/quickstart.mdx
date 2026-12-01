@@ -1,0 +1,78 @@
+---
+title: "Quickstart"
+description: "Create and consume a shared registration."
+---
+
+import Aside from "../../../components/Aside.astro";
+
+## 1. Set up your modules
+
+After [installing Registry](../installation/), organize the modules in Studio's **Explorer** as follows.
+
+```text
+ReplicatedStorage
+├── Registry       (ModuleScript)
+├── Settings       (ModuleScript)
+└── Registrations  (ModuleScript)
+ServerScriptService
+└── Example        (Script)
+```
+
+Inside `Settings`, return the shared game configuration.
+
+```luau
+-- ReplicatedStorage/Settings
+--!strict
+
+return {
+    RoundDuration = 120,
+    MaxPlayers = 8,
+}
+```
+
+## 2. Register your modules
+
+Inside `Registrations`, import Registry and assign a path to each module you want to expose.
+
+```luau
+-- ReplicatedStorage/Registrations
+--!strict
+
+const Registry = require("@game/ReplicatedStorage/Registry")
+
+return Registry.Register({
+    ["Game/Settings"] = script.Parent.Settings,
+})
+```
+
+Registration stores the [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) references without executing them. Successful module exports are cached after lookup.
+
+## 3. Retrieve a registered module
+
+Inside `Example`, a [`Script`](https://create.roblox.com/docs/reference/engine/classes/Script) under [`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService), [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) your shared registration and retrieve the settings.
+
+```luau
+-- ServerScriptService/Example
+--!strict
+
+const registry = require("@game/ReplicatedStorage/Registrations")
+
+const settings, ok = registry:Get("Game/Settings")
+
+if not ok then
+    warn(settings)
+    return
+end
+
+print(settings)
+```
+
+Run the experience. The contents of `Settings` should appear in the **Output** window. As you add entries to `Registrations`, Luau infers the available lookup paths.
+
+<Aside type="note">
+
+`Get` returns an `unknown` value alongside a success flag. Check the success flag and narrow the returned value before accessing its fields.
+
+</Aside>
+
+Next: [Registration](../../guides/registration/) and [Resolving entries](../../guides/resolution/).

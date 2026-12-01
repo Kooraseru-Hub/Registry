@@ -21,65 +21,152 @@
 
 ---
 
-Registry lets scripts share a named set of values and ModuleScripts. Register entries once, then look them up from any script that imports the registration. Luau infers the valid paths from the registration keys. ModuleScripts load on demand, and successful exports are cached.
+Registry lets scripts share a named set of values and [`ModuleScripts`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript). Register entries once, then look them up from any script that imports the registration. Luau infers the valid paths from the registration keys. [`ModuleScripts`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) load on demand, and successful exports are cached.
 
 ## Installation
 
 Choose one installation method:
 
 1. **Creator Store:** add [Registry](https://create.roblox.com/store/asset/83203149398671/Registry) to your inventory and insert it in Studio.
-2. **Studio model:** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` ModuleScript under `ReplicatedFirst`.
-3. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a ModuleScript named `Registry` under `ReplicatedFirst`.
+2. **Studio model:** download `Registry.rbxm` from the [latest release](https://github.com/Kooraseru-Hub/Registry/releases/latest). Import the model into Studio and place the resulting `Registry` [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) under [`ReplicatedStorage`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedStorage).
+3. **Source:** copy [`source/Registry.luau`](https://github.com/Kooraseru-Hub/Registry/blob/main/source/Registry.luau) (also included in `Registry.zip`) into a [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) named `Registry` under [`ReplicatedStorage`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedStorage).
 
-Use `ReplicatedFirst` for early client bootstrappers, or `ReplicatedStorage` for ordinary shared code; adjust the require path accordingly. Early replication of Registry does not make its registered dependencies replicate earlier. Wait for any dependencies outside ReplicatedFirst when necessary.
+Use [`ReplicatedStorage`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedStorage) for ordinary shared code, or [`ReplicatedFirst`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedFirst) for early client bootstrappers; adjust the [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) path accordingly. Early replication of Registry does not make its registered dependencies replicate earlier. Wait for any dependencies outside [`ReplicatedFirst`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedFirst) when necessary.
 
-Enable the new Luau type solver under **Workspace > Scripting > UseNewLuauTypeSolver**.
+> **Important**
+>
+> Enable the <mark>new Luau type solver</mark> under **Workspace > Scripting** > `UseNewLuauTypeSolver` if it is not already enabled. Registry relies on the new solver to infer valid lookup paths.
 
 ## Quick start
 
-In `ReplicatedStorage`, create a ModuleScript named `Settings` that returns your settings. Create a sibling ModuleScript named `Registrations` with the following source.
+### 1. Set up your modules
+
+After installing Registry, organize the modules in Studio's **Explorer** as follows.
+
+```text
+ReplicatedStorage
+├── Registry       (ModuleScript)
+├── Settings       (ModuleScript)
+└── Registrations  (ModuleScript)
+ServerScriptService
+└── Example        (Script)
+```
+
+Inside `Settings`, return the shared game configuration.
 
 ```luau
+-- ReplicatedStorage/Settings
 --!strict
-const Registry = require("@game/ReplicatedFirst/Registry")
+
+return {
+    RoundDuration = 120,
+    MaxPlayers = 8,
+}
+```
+
+### 2. Register your modules
+
+Inside `Registrations`, import Registry and assign a path to each module you want to expose.
+
+```luau
+-- ReplicatedStorage/Registrations
+--!strict
+
+const Registry = require("@game/ReplicatedStorage/Registry")
 
 return Registry.Register({
     ["Game/Settings"] = script.Parent.Settings,
 })
 ```
 
-From a separate script, import the shared registration and look up the entry.
+Registration stores the [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) references without executing them. Successful module exports are cached after lookup.
+
+### 3. Retrieve a registered module
+
+Inside `Example`, a [`Script`](https://create.roblox.com/docs/reference/engine/classes/Script) under [`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService), [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) your shared registration and retrieve the settings.
 
 ```luau
+-- ServerScriptService/Example
 --!strict
+
 const registry = require("@game/ReplicatedStorage/Registrations")
+
 const settings, ok = registry:Get("Game/Settings")
 
-if ok then
-    print(settings)
-else
+if not ok then
     warn(settings)
+    return
 end
+
+print(settings)
 ```
 
-`Get` returns `value, true` on success or `message, false` when a path is missing or a ModuleScript fails to load. The result is typed as `unknown`. Narrow it before accessing its fields.
+Run the experience. The contents of `Settings` should appear in the **Output** window. As you add entries to `Registrations`, Luau infers the available lookup paths.
+
+> **Note**
+>
+> `Get` returns an `unknown` value alongside a success flag. Check the success flag and <mark>narrow the returned value</mark> before accessing its fields.
 
 ## Why use Registry?
 
-Use Registry when several scripts need a shared set of named modules. Consumers get autocomplete for registered names, and moving or swapping a ModuleScript takes one edit in the registration table. Modules load on first use, and callers can handle a failed load through the success flag.
+Use Registry when several scripts need a shared set of named modules. Consumers get autocomplete for registered names, and moving or swapping a [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) takes one edit in the registration table. Modules load on first use, and callers can handle a failed load through the success flag.
 
-For a dependency you already know and can load once, keep a direct `require` in a local binding. It gives Luau the module's export type and avoids doing a lookup on each use.
+For a dependency you already know and can load once, keep a direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) in a local binding. It gives Luau the module's export type and avoids doing a lookup on each use.
+
+### Selecting modules at runtime
+
+A shared registration is more useful when the dependency is selected at runtime. For example, register several game-mode modules under stable paths in a shared [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) named `Modes`:
+
+```luau
+-- ReplicatedStorage/Modes
+--!strict
+
+const Registry = require("@game/ReplicatedStorage/Registry")
+
+return Registry.Register({
+    ["Modes/Classic"] = script.Parent.GameModes.Classic,
+    ["Modes/Survival"] = script.Parent.GameModes.Survival,
+    ["Modes/Practice"] = script.Parent.GameModes.Practice,
+})
+```
+
+Each game-mode [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) can export a function with no arguments. In the server's round controller, choose a mode and load only that module.
+
+```luau
+-- ServerScriptService/RoundController
+--!strict
+
+const Modes = require("@game/ReplicatedStorage/Modes")
+
+const path = if #game:GetService("Players"):GetPlayers() >= 4
+    then "Modes/Survival"
+    else "Modes/Classic"
+
+const mode, ok = Modes:Get(path)
+if not ok then
+    warn(mode)
+    return
+end
+
+if type(mode) == "function" then
+    mode()
+end
+```
+
+The caller chooses a logical path rather than locating a [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) in **Explorer**. Luau checks the registered paths, only the selected module loads, and a failed load is returned to the caller. Moving a mode or replacing its implementation changes the registration, not every consumer.
+
+Direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) can implement the same dispatch with a typed table and protected loads. Registry provides that lookup, error handling and caching in one reusable interface.
 
 ## Benchmarks
 
-The benchmarks compare direct `require` and `Registry:Get` for first loads and repeated lookups. Each cell shows median latency per operation.
+The benchmarks compare direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) and `Registry:Get` for first loads and repeated lookups. Each cell shows median latency per operation.
 
 {{registry.benchmarks}}
 
 <details>
 <summary>Workloads and measurement details</summary>
 
-Each phase is a 30 × 30 matrix. In the first-load phase, row `r` uses `floor(16 × 1.16^(r − 1))` calls, each to a distinct ModuleScript. Columns combine arithmetic, table writes, or mixed initialization with ten work levels from 0 to 512 steps. Each method receives its own fresh clones for every trial. In the repeated-lookup phase, rows use `floor(256 × 1.33^(r − 1))` calls and columns combine ten registry sizes from 1 to 2,048 modules with sequential access, a shuffle seeded with 42, or a hot subset containing the first eighth of the modules, with a minimum of one. Both methods run an untimed warmup before sampling.
+Each phase is a 30 × 30 matrix. In the first-load phase, row `r` uses `floor(16 × 1.16^(r − 1))` calls, each to a distinct [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript). Columns combine arithmetic, table writes, or mixed initialization with ten work levels from 0 to 512 steps. Each method receives its own fresh clones for every trial. In the repeated-lookup phase, rows use `floor(256 × 1.33^(r − 1))` calls and columns combine ten registry sizes from 1 to 2,048 modules with sequential access, a shuffle seeded with 42, or a hot subset containing the first eighth of the modules, with a minimum of one. Both methods run an untimed warmup before sampling.
 
 Each cell records four paired trials. Both methods walk the same index sequence, and the order alternates so each method goes first twice. The harness uses `os.clock()` around the full lookup loop, including index traversal and checksum accumulation. Clone setup, registration, warmup, and checksum comparison happen outside the timer. The harness rejects unequal or zero checksums. For each method it divides elapsed seconds by the operation count and takes the median of the four values. Both heatmaps in a phase share a logarithmic color scale.
 

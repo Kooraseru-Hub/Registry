@@ -5,11 +5,11 @@ description: "Handle missing paths and protected module loads."
 
 ## Missing registrations
 
-A missing path returns a descriptive error and false. A path might be valid in the inferred type but absent at runtime if the original entry table is mutated. Values of nil are treated as missing.
+A missing path returns a descriptive error and false. A path might be valid in the inferred type but absent at runtime if the original entry table is mutated. Values of `nil` are treated as missing.
 
 ## Module loading errors
 
-Registry wraps ModuleScript require calls in xpcall. A failed require returns an error string with the available traceback; Registry does not cache the failed result.
+Registry wraps [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) calls in [`xpcall`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#xpcall). A failed [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) returns an error string with the available traceback; Registry does not cache the failed result.
 
 
 ```luau
@@ -26,7 +26,7 @@ end
 ```
 
 
-Roblox may itself retain failure state for a ModuleScript; a subsequent lookup is not a promise that a failed module will execute again. Correct the underlying module or use an appropriate fresh Instance in tests.
+Roblox may itself retain failure state for a [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript); a subsequent lookup is not a promise that a failed module will execute again. Correct the underlying module or use an appropriate fresh [`Instance`](https://create.roblox.com/docs/reference/engine/classes/Instance) in tests.
 
 ## Application policy
 

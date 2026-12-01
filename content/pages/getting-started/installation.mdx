@@ -1,0 +1,38 @@
+---
+title: "Installation"
+description: "Install Registry in Roblox Studio."
+---
+
+import Aside from "../../../components/Aside.astro";
+
+## Download the library
+
+Download `Registry.rbxm` from the [latest GitHub release](https://github.com/Kooraseru-Hub/Registry/releases/latest) and import it into Studio. Alternatively, download `Registry.zip` or copy [the Luau source](https://github.com/Kooraseru-Hub/Registry/blob/source/source/Registry.luau) into a [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) named `Registry`.
+
+Alternatively, add [Registry from the Creator Store](https://create.roblox.com/store/asset/83203149398671/Registry) to your inventory and insert the model in Studio. The listing is configured to receive updates from accepted source changes; check the listing's moderation and version status.
+
+## Choose the module location
+
+For ordinary shared code, place Registry in [`ReplicatedStorage`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedStorage). Use [`ReplicatedFirst`](https://create.roblox.com/docs/reference/engine/classes/ReplicatedFirst) when the registry itself must be available to an early client bootstrapper, or [`ServerScriptService`](https://create.roblox.com/docs/reference/engine/classes/ServerScriptService) when the entire application is server-only. Adjust the [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) path to match the chosen location.
+
+## Configure Luau
+
+<Aside type="caution" title="Important">
+
+Enable the new Luau type solver under **Workspace > Scripting** > `UseNewLuauTypeSolver` if it is not already enabled. Registry relies on the new solver to infer valid lookup paths.
+
+</Aside>
+
+
+```luau
+-- ServerScriptService/SetupCheck
+--!strict
+const Registry = require("@game/ReplicatedStorage/Registry")
+const registry = Registry.Register({
+    Greeting = "hello",
+})
+print(registry:Get("Greeting"))
+```
+
+
+If Studio reports an unresolved [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require), verify the [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) name and the path in **Explorer**. Continue with the [quickstart](../quickstart/).
