@@ -9,7 +9,7 @@ env:
   CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
 jobs:
   retire:
-    name: Retire preview
+    name: retire preview
     concurrency:
       group: ci-pr-${{ github.event.pull_request.number }}
       cancel-in-progress: true
@@ -41,7 +41,7 @@ jobs:
           CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
   report:
-    name: Execution report
+    name: execution report
     if: ${{ always() }}
     needs: retire
     runs-on: ubuntu-latest

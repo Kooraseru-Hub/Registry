@@ -23,12 +23,12 @@ jobs:
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
         with:
           repository: ${{ github.repository }}
-      - name: Resolve publication state
+      - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
-      - name: Resolve test place
+      - name: resolve test place
         id: testing
         run: node .github/components/governance/state/resolve.cjs testing
-      - name: Run Roblox Open Cloud benchmark
+      - name: run roblox open cloud benchmark
         env:
           ROBLOX_TEST_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           ROBLOX_TEST_UNIVERSE_ID: ${{ steps.testing.outputs.universeId }}

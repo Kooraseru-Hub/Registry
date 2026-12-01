@@ -1,4 +1,4 @@
-name: Github stage
+name: GitHub
 on:
   workflow_call:
     inputs:
@@ -9,6 +9,7 @@ permissions:
   contents: read
 jobs:
   releases:
+    name: releases
     outputs:
       tags: ${{ steps.release-publisher.outputs.published-tags }}
     if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'releases'))
@@ -24,7 +25,7 @@ jobs:
         with:
           name: releases
           path: build/github/releases
-      - name: Verify accepted source revision
+      - name: verify accepted source revision
         run: |
           set -euo pipefail
           test "$(git ls-remote "https://github.com/$GITHUB_REPOSITORY.git" "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
@@ -37,48 +38,59 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
   release-drafts:
+    name: prepare release posts
     needs: releases
     runs-on: ubuntu-latest
     permissions:
       contents: read
-    strategy:
-      fail-fast: false
-      matrix:
-        tag: ${{ fromJSON(needs.releases.outputs.tags != '' && needs.releases.outputs.tags != '[]' && needs.releases.outputs.tags || '["__no_release__"]') }}
     steps:
-      - name: Check release announcement inventory
-        run: echo 'Release inventory reconciled; draft only newly published tags.'
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        if: matrix.tag != '__no_release__'
         with:
           persist-credentials: false
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
-        if: matrix.tag != '__no_release__'
         with:
           node-version: '24'
       - uses: Kooraseru-Hub/CI-Packages/packages/state@74aa95a05a1be7688371e137e98d7420bce6f321
-        if: matrix.tag != '__no_release__'
         with:
           repository: ${{ github.repository }}
-      - name: Resolve publication state
-        if: matrix.tag != '__no_release__'
+      - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
-        if: matrix.tag != '__no_release__'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
-          repository: ${{ github.repository }}
-          tag: ${{ matrix.tag }}
-          config: build/resolved/devforum/main.json
-          output: build/devforum-release
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 06dfa2b0c1d6e4fcba38277f96e9af4ccc93699b
+          path: build/ci-packages
+          persist-credentials: false
+      - name: reconcile release post inventory
         env:
+          TAGS: ${{ needs.releases.outputs.tags }}
           GH_TOKEN: ${{ github.token }}
+        run: |
+          mkdir -p build/devforum-release
+          node <<'NODE'
+          const fs=require('node:fs'),path=require('node:path');
+          const {prepare}=require('./build/ci-packages/packages/devforum/announcement.cjs');
+          (async()=>{
+            const tags=JSON.parse(process.env.TAGS||'[]');
+            if(!Array.isArray(tags)||!tags.every(t=>typeof t==='string'))throw Error('Invalid release inventory');
+            const config=JSON.parse(fs.readFileSync('build/resolved/devforum/main.json'));
+            for(const [i,tag] of tags.entries()){
+              const plan=await prepare(process.env.GITHUB_REPOSITORY,tag,config,{token:process.env.GH_TOKEN});
+              const dir=path.join('build/devforum-release',String(i));fs.mkdirSync(dir,{recursive:true});
+              fs.writeFileSync(path.join(dir,'announcement.json'),JSON.stringify(plan,null,2)+'\n');
+              fs.writeFileSync(path.join(dir,'announcement.md'),plan.raw);
+            }
+            fs.writeFileSync('build/devforum-release/inventory.json',JSON.stringify(tags)+'\n');
+            console.log(tags.length ? 'Prepared '+tags.length+' release post plans' : 'No new releases; no post changes required');
+          })().catch(e=>{console.error(e.message);process.exitCode=1});
+          NODE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
-        if: matrix.tag != '__no_release__'
         with:
-          name: devforum-release-draft-${{ strategy.job-index }}
+          name: devforum-release-plans
           path: build/devforum-release
           if-no-files-found: error
   pages-artifact:
+    name: prepare pages
     if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pages'))
     runs-on: ubuntu-latest
     steps:
@@ -90,6 +102,7 @@ jobs:
         with:
           path: build/github/pages
   pages:
+    name: deploy pages
     needs: pages-artifact
     if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'pages'))
     runs-on: ubuntu-latest

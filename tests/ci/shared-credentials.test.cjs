@@ -10,7 +10,7 @@ test("App authentication is restricted to trusted follow-up jobs",()=>{
  const review=workflow("review"),publish=workflow("publish"),job=publish.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];
  assert.match(review,/workflows: \[CI\]/);
  assert.doesNotMatch(review,/workflow_run\.name == 'Publish'|\n  shared-app:/);
- assert.match(job,/needs: build/);
+ assert.match(job,/needs: required/);
  assert.match(job,/github.event_name == 'push' && github.ref_name == github.event.repository.default_branch/);
  assert.match(review,/workflow_run.event == 'pull_request'/);
  assert.match(job,/permission-metadata: read/);
@@ -55,8 +55,9 @@ test("automatic workflow graph has only the isolated PR feedback handoff",()=>{
  assert.match(workflow("close"),/ref: \$\{\{ github\.sha \}\}/);
  assert.doesNotMatch(workflow("close"),/ref: \$\{\{ github\.event\.pull_request\.head/);
  assert.doesNotMatch(workflow("devforum"),/^  (push|pull_request):/m);
- assert.match(workflow("roblox"),/experience-link:\n    needs: \[experience, roblox-plan, roblox\]/);
- assert.doesNotMatch(workflow("roblox").split("\n  roblox-plan:\n")[1].split("\n  roblox:\n")[0],/needs: experience/);
+ assert.match(workflow("roblox"),/experience-link:\n    name: link experience\n    needs: \[experience, roblox\]/);
+ assert.doesNotMatch(workflow("roblox"),/^  roblox-plan:/m);
+ assert.match(workflow("roblox"),/name: compare model revision/);
 });
 
 test("previews consume the shared organization project without a repository-specific hostname",()=>{

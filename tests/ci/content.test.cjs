@@ -410,7 +410,9 @@ test("PR validation and source publication have disjoint top-level triggers", ()
   assert.doesNotMatch(ci, /^  (push|workflow_dispatch):$/m);
   assert.match(publish, /^  push:\n    branches: \[source\]$/m);
   assert.doesNotMatch(publish, /^  pull_request:$/m);
-  assert.ok(publish.includes("uses: ./.github/workflows/ci.yml"));
+  assert.ok(publish.includes("uses: ./.github/workflows/validate.yml"));
+  assert.ok(publish.includes("uses: ./.github/workflows/build.yml"));
+  assert.ok(!publish.includes("uses: ./.github/workflows/ci.yml"));
   assert.ok(read("build.yml").includes("name: devforum-topic-draft"));
   assert.ok(review.includes("workflows: [CI]"));
   assert.doesNotMatch(review, /workflows:.*Publish|\n  shared-app:/);
@@ -418,7 +420,7 @@ test("PR validation and source publication have disjoint top-level triggers", ()
   const verify = publish.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];
   assert.ok(resolve.includes("resolve.cjs open"));
   assert.ok(resolve.includes("workflow_run.event == 'pull_request'"));
-  assert.ok(verify.includes("needs: build"));
+  assert.ok(verify.includes("needs: required"));
   assert.ok(verify.includes("github.event_name == 'push'"));
   assert.ok(verify.includes("github.ref_name == github.event.repository.default_branch"));
 });
@@ -455,13 +457,14 @@ test("accepted source pushes reconcile releases; dispatch is an explicit retry",
   const job = workflow.split("\n  releases:\n")[1].split("\n  release-drafts:\n")[0];
   assert.ok(job.includes("github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'releases'))"));
   assert.ok(job.includes("environment: ci-publication"));
-  assert.ok(job.includes("Verify accepted source revision"));
+  assert.ok(job.includes("verify accepted source revision"));
   assert.ok(job.includes("git ls-remote"));
   assert.ok(job.includes("confirm: 'true'"));
   assert.ok(job.includes("index: build/github/releases/index.json"));
   const config = JSON.parse(fs.readFileSync(path.join(root, "config/publishing/releases/settings.json"), "utf8"));
   assert.equal(config.release.on_existing, "skip");
   const drafts = workflow.split("\n  release-drafts:\n")[1].split("\n  pages-artifact:\n")[0];
-  assert.ok(drafts.includes("needs.releases.outputs.tags != '[]'"));
-  assert.ok(drafts.includes("__no_release__"));
+  assert.ok(drafts.includes("needs.releases.outputs.tags"));
+  assert.ok(!drafts.includes("__no_release__"));
+  assert.ok(drafts.includes("No new releases; no post changes required"));
 });
