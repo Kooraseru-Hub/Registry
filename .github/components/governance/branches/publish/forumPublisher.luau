@@ -196,6 +196,7 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 		const priorEntry = if type(prior) == "table" then Json.record(prior) else nil
 		const badgeScale = if scale and not font then scale else nil
 
+		-- Preserve a verified badge scale; new public artwork uses its dedicated variant.
 		if badgeScale then
 			const reference = uploads[name]
 			const accessible = type(reference) == "string" and validUploads[reference] == true

@@ -9,7 +9,7 @@ async function main(){
  if(post.id!==destination.postId||post.topic_id!==destination.topicId||post.post_number!==1)throw Error("Unexpected public topic identity");
  for(const [ref,urls] of cookedImages(post.raw,post.cooked)){
   for(const value of urls){
-   try{const url=new URL(publicImageURL(value));if(url.pathname.startsWith('/secure-uploads/'))console.log(JSON.stringify({reference:ref,category:'secure-uploads',anonymous:await imageAvailable(url.href)}));}
+   try{const url=new URL(publicImageURL(value));if(url.pathname.startsWith('/secure-uploads/'))console.log(JSON.stringify({reference:ref,category:url.pathname.split('/').filter(Boolean).slice(0,3).map(x=>/^(secure-uploads|uploads|original|optimized)$/.test(x)?x:'[other]').join('/'),anonymous:await imageAvailable(url.href)}));}
    catch{
     let url;
     try{url=new URL(value,"https://devforum.roblox.com");}catch{console.log(ref+": malformed image URL");continue;}

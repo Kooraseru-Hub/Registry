@@ -32,11 +32,13 @@ async function main(){
  if(!io.exists(dir))return;
  for(const name of io.list(dir)){
   const file=dir+"/"+name+"/settings.json";
+  let config;
+  try{config={...experience(io,name),universeId:"12",placeId:"34"};}
+  catch(error){diagnostic(file,1,"error",error.message);continue;}
   try{
-   const config={...experience(io,name),universeId:"12",placeId:"34"};
    const expected=plan(config);
    const universe={path:"universes/12",rootPlace:"universes/12/places/34",visibility:"PRIVATE"};
-   const place={path:universe.rootPlace,root:true,displayName:"Different",description:"Different"};
+   const place={path:universe.rootPlace,root:true,displayName:expected.displayName+"-fixture",description:expected.description+"-fixture"};
    let patches=0;
    const request=async(url,opts)=>{
     const u=new URL(url);
@@ -62,7 +64,7 @@ async function main(){
    if(patches!==1||place.displayName!==expected.displayName||place.description!==expected.description)throw Error("Metadata rehearsal did not update the root place");
    await reconcile(config,{key:"offline-contract-fixture",confirm:true,phase:"metadata",request,wait:async()=>{}});
    if(patches!==1)throw Error("Matching metadata must not perform a second PATCH");
-  }catch(error){diagnostic(file,1,"error",error.message);}
+  }catch(error){diagnostic(workflow,line,"error",error.message,true);}
  }
  // A pinned spec is the reproducible baseline; upstream drift is visible but
  // does not prevent unrelated changes when the provider is unavailable.
