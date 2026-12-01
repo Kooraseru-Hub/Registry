@@ -225,7 +225,7 @@ jobs:
       - name: resolve publication state
         if: steps.changes.outputs.required == 'true'
         run: node .github/components/governance/state/resolve.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
+      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
         if: steps.changes.outputs.required == 'true'
         with:
           repository: ${{ github.repository }}

@@ -62,7 +62,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 06dfa2b0c1d6e4fcba38277f96e9af4ccc93699b
+          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
           path: build/ci-packages
           persist-credentials: false
       - name: reconcile release post inventory

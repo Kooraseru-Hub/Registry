@@ -44,7 +44,7 @@ jobs:
           branch: ${{ steps.state-branch.outputs.name }}
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@25fb03feb677e0039d95e93d54b318a6e7d04feb
+      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/announcement@5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
         with:
           repository: ${{ github.repository }}
           tag: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
@@ -78,7 +78,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 2b5b4485f526fa39904a99176bcceb07e9971da9
+          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
           path: build/ci-packages
           persist-credentials: false
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
@@ -130,7 +130,7 @@ jobs:
         run: node .github/components/governance/state/resolve.cjs
       - name: require committed state before live delivery
         run: test ! -f build/state.adoption && test ! -f build/state.rename
-      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@5a7b17c6ac3f49990ffa4851ef65a12807210f43
+      - uses: Kooraseru-Hub/CI-Packages/packages/devforum/deliver@5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
         with:
           repository: ${{ github.repository }}
           tag: ${{ inputs.tag }}
