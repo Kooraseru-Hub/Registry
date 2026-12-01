@@ -5,9 +5,24 @@ const path = require("node:path");
 const { execFileSync } = require("node:child_process");
 const packageRoot = path.resolve(process.env.CI_PACKAGES_DIR || "build/ci-packages");
 const { create } = require(path.join(packageRoot,"packages/devforum/draft.cjs"));
-const { upload } = require(path.join(packageRoot,"packages/devforum/upload.cjs"));
+const { upload, fingerprint } = require(path.join(packageRoot,"packages/devforum/upload.cjs"));
+const { digest } = require(path.join(packageRoot,"packages/devforum/post.cjs"));
+const nativeReference = /^upload:\/\/[A-Za-z0-9]+\.png$/;
 
-async function render(raw, {key,client,request=fetch}) {
+// The previous content comes only from a fingerprint-verified managed draft or reply.
+function previousArtwork(raw){
+  if(typeof raw!=="string")return {};
+  const match=raw.match(/\n<!-- ci-artwork:([A-Za-z0-9_-]+) -->$/);
+  if(!match||match[1].length>16000)return {};
+  try{
+    const parsed=JSON.parse(Buffer.from(match[1],"base64url").toString("utf8"));
+    if(!parsed||typeof parsed!=="object"||Array.isArray(parsed))return {};
+    return Object.fromEntries(Object.entries(parsed).filter(([id,entry])=>/^[a-f0-9]{64}$/.test(id)&&entry&&/^[a-f0-9]{64}$/.test(entry.digest)&&nativeReference.test(entry.url)&&raw.includes('src="'+entry.url+'"')));
+  }catch{return {};}
+}
+async function render(raw, {key,client,request=fetch,previousRaw,verified}) {
+  const previous=previousArtwork(previousRaw), next={};
+  if(raw.includes("<!-- ci-artwork:"))throw Error("Authored post contains reserved artwork metadata");
   const directory = fs.mkdtempSync(path.join(os.tmpdir(),"forum-draft-"));
   try {
     const tags = [...raw.matchAll(/<img\b[^>]*>/gi)];
@@ -38,20 +53,25 @@ async function render(raw, {key,client,request=fetch}) {
       images.push({tag,source:source[1],name,png,width:Math.max(1,Math.round(png.readUInt32BE(16)*24/png.readUInt32BE(20)))});
     }
     for (const image of images) {
-      const saved = await upload(image.png,image.name+".png",{key,client,request,confirm:true});
+      const identity=digest(image.source), hash=fingerprint(image.png), prior=previous[identity];
+      const reusable=prior?.digest===hash&&(verified===undefined||verified[prior.url]===true);
+      const saved=reusable?prior:await upload(image.png,image.name+".png",{key,client,request,confirm:true});
+      next[identity]={digest:hash,url:saved.url};
       const replacement = image.tag.replace(/\s(?:width|height)="[^"]*"/gi,"")
         .replace('src="'+image.source+'"','width="'+image.width+'" height="24" src="'+saved.url+'"');
       raw = raw.replace(image.tag,()=>replacement);
     }
-    return raw;
+    return Object.keys(next).length?raw+"\n<!-- ci-artwork:"+Buffer.from(JSON.stringify(next)).toString("base64url")+" -->":raw;
   } finally { fs.rmSync(directory,{recursive:true,force:true}); }
 }
 
 async function main() {
   const [repository,tag,configPath] = process.argv.slice(2);
   const config = JSON.parse(fs.readFileSync(configPath,"utf8"));
+  if(!tag||!/^[-A-Za-z0-9_.]+$/.test(tag))throw Error("Invalid release tag");
   const result = await create(repository,tag,config,{render});
-  console.log("Native DevForum draft: "+result.status+" ("+result.draftKey+")");
+  console.log("DevForum post "+tag+": "+result.status+" ("+result.draftKey+")");
+  if(result.status==="existing-untracked")console.warn("::warning::Existing composer draft predates managed fingerprints; preserve it until reviewed");
 }
 if (require.main === module) main().catch(error=>{console.error("Native draft: "+error.message);process.exitCode=1});
-module.exports={render};
+module.exports={render,previousArtwork};
