@@ -1,0 +1,5 @@
+{
+  "description": "Registry 2.1.0: key-dependent lookup types and investigation of lazy ModuleScript export inference.",
+  "version": "2.1.0",
+  "status": "planned"
+}

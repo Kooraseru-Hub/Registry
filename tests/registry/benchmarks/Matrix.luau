@@ -29,7 +29,7 @@ end
 local function measure(
 	modules: { ModuleScript },
 	paths: { string },
-	registry: Registry.Registry<string>,
+	registry: Registry.TypedRegistry<{ [string]: ModuleScript }>,
 	order: { number },
 	calls: number,
 	useRegistry: boolean

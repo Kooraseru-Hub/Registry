@@ -5,8 +5,9 @@ summary: |
   Registers named values and ModuleScripts for typed, on-demand lookup.
 description: |
   Registry exports `Register`, which returns a frozen registry object with a
-  `Get` method. Registration keys determine the valid lookup paths. Values
-  are returned as `unknown` and must be narrowed before use.
+  `Get` method. Registration keys determine the valid lookup paths. Ordinary values
+  have key-dependent result types that include `string` for failure messages.
+  ModuleScript exports and other unclassified types remain `unknown`.
 
   The exported Luau types are:
 
@@ -16,7 +17,14 @@ description: |
   export type Registry<Path> = {
       read Get: (self: Registry<Path>, path: Path) -> (unknown, boolean),
   }
+  export type TypedRegistry<Entries> = {
+      read Get: <Path>(self: unknown, path: Path & Resolvable<Entries>) -> (Resolved<index<Entries, Path>>, boolean),
+  }
   ```
+
+  `Resolved<Value>` preserves ordinary value types with `string` for errors;
+  unclassified types remain `unknown`. `Registry<Path>` remains available as
+  the legacy path-only type.
 
   `Resolvable<Entries>` derives the valid keys from the entry table. A broad
   string dictionary weakens autocomplete and static path checking.
@@ -29,7 +37,7 @@ functions:
       Creates a registry from a table of named values and ModuleScripts.
     description: |
       The generic signature is
-      `Register<Entries>(entries: Entries): Registry<Resolvable<Entries>>`.
+      `Register<Entries>(entries: Entries): TypedRegistry<Entries>`.
       The original entries table is retained, not copied or frozen. The
       returned registry object is frozen. Each registry has its own export
       cache, and ModuleScripts are not required until lookup.
@@ -41,7 +49,7 @@ functions:
           A table whose keys are the exact lookup paths and whose values
           are ordinary values or ModuleScripts.
     returns:
-      - type: Registry<Resolvable<Entries>>
+      - type: TypedRegistry<Entries>
         summary: |
           A frozen registry object exposing the Get method.
     tags: []
@@ -64,8 +72,9 @@ methods:
       path returns an error message and a false success flag. A failed
       ModuleScript load returns its error message and available traceback.
 
-      The path type is inferred from the registration keys, but the returned
-      value remains `unknown`.
+      The path type is inferred from the registration keys. The returned
+      value type depends on the selected path for ordinary values, and
+      remains `unknown` for unresolved ModuleScript exports.
     parameters:
       - name: path
         type: Path
@@ -73,7 +82,7 @@ methods:
         summary: |
           An exact key of the entries supplied to Register.
     returns:
-      - type: unknown
+      - type: Resolved<index<Entries, Path>>
         summary: |
           The registered value or ModuleScript export on success, or an
           error message on failure.

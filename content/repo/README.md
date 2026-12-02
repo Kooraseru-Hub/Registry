@@ -103,7 +103,7 @@ print(settings)
 Run the experience. The contents of `Settings` should appear in the **Output** window. As you add entries to `Registrations`, Luau infers the available lookup paths.
 
 > [!NOTE]
-> `Get` returns an `unknown` value alongside a success flag. Check the success flag and narrow the returned value before accessing its fields.
+> `Get` infers ordinary registered value types by key and includes `string` for error messages. ModuleScript exports and other unclassified types remain `unknown`. Check the success flag and narrow the returned value before accessing its fields.
 
 ## Why use Registry?
 

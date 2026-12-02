@@ -24,7 +24,7 @@ A registered value of `false` is successful. The first result alone cannot disti
 | Missing or `nil` entry | Error message | false |
 | [`ModuleScript`](https://create.roblox.com/docs/reference/engine/classes/ModuleScript) throws | Error and traceback | false |
 
-The first result is typed as `unknown` in all cases. Check the boolean before narrowing or validating the value.
+The first result is inferred for ordinary registered values, with `string` included for failure messages. Unresolved ModuleScript exports and other unclassified types remain `unknown`. Check the boolean before narrowing or validating the value.
 
 ## Retrieve modules deliberately
 
