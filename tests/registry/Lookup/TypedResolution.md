@@ -11,3 +11,7 @@ Acceptance criteria:
 - Existing casts in the baseline implementation also need removal without changing its behavior.
 
 The previous draft forced the runtime object into the desired generic type with a double assertion. It was withdrawn because that does not establish the contract. Do not publish the 2.1.0 release until the implementation is verified.
+
+## Checked baseline candidate
+
+The first implementation experiment intersects the inferred entry type with a read-only string indexer and constrains resolved keys to strings. The annotations are checked rather than asserted; no copy, per-lookup type guard or additional cache is introduced. CastFree.luau exercises the real constructor, singleton key set, dictionary and mutation behavior. The richer per-key return contract remains a separate probe until the solver proves the actual implementation satisfies it. Do not treat a runtime benchmark as evidence of static soundness.
