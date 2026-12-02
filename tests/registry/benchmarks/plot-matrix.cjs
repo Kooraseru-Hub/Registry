@@ -69,7 +69,7 @@ function groupSamples(records) {
     return { cells, rows };
 }
 
-function drawMatrix(config, method, times, counts, lower, upper) {
+function drawMatrix(config, method, times, counts, lower, upper, comparison = false) {
     const x = 120, y = 200, cellWidth = 21, cellHeight = 15;
     const center = 'text-anchor="middle"';
     let markup = text(45, 65, config.title, 'font-size="36" font-weight="bold"') +
@@ -100,10 +100,10 @@ function drawMatrix(config, method, times, counts, lower, upper) {
         markup += `<rect x="${x + step * 6.3}" y="683" width="6.4" height="14" fill="${color(step / 99)}"/>`;
     }
     for (let tick = 0; tick <= 4; tick++) {
-        const value = Number(Math.exp(lower + (upper - lower) * tick / 4).toPrecision(3));
+        const value = comparison ? ((Math.exp(lower + (upper - lower) * tick / 4) - 1) * 100).toFixed(1) + "%" : Number(Math.exp(lower + (upper - lower) * tick / 4).toPrecision(3));
         markup += text(x + tick * 157.5, 716, value, center + ' font-size="12"');
     }
-    markup += text(435, 741, `Median ${config.unit} per operation · blue is faster · shared log scale`, center + ' font-size="13"');
+    markup += text(435, 741, comparison ? "Candidate / baseline · blue is faster · symmetric log ratio" : `Median ${config.unit} per operation · blue is faster · shared log scale`, center + ' font-size="13"');
     return svg(markup);
 }
 
@@ -142,4 +142,4 @@ function render(log, output = outputDirectory) {
 }
 
 if (require.main === module) render(process.argv[2], process.argv[3]);
-module.exports = { color, median, render, text, svg };
+module.exports = { color, median, render, text, svg, phases, readSamples, groupSamples, drawMatrix };
