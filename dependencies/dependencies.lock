@@ -394,6 +394,15 @@
         "commit": "8f0f0bb3c6b125fcae648d36a944788ddf127d97",
         "sourcePath": "package"
       }
+    },
+    "tools.organizationRules": {
+      "provider": "git-source",
+      "fingerprint": "e4dd09921d7607bea85998c89bf86ce24d89dae18306b0d34994e06bf6199aec",
+      "resolution": {
+        "repository": "Kooraseru-Hub/.github",
+        "commit": "c7e753012a64e5e5d7fccf1d5be3fdd0d16e5f33",
+        "sourcePath": "rules"
+      }
     }
   }
 }
