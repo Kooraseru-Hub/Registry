@@ -3,10 +3,10 @@
 
 const loadModule: (ModuleScript) -> unknown = require
 
-export type Resolvable<Entries> = keyof<Entries> & string
+export type Resolvable<Entries> = keyof<Entries>
 
 export type Registry<Path> = {
-	read Get: (self: Registry<Path>, path: Path) -> (unknown, boolean),
+	read Get: (self: Registry<Path>, path: Path & string) -> (unknown, boolean),
 }
 
 --- Registers values and ModuleScripts under typed paths. ModuleScripts load on lookup.
@@ -19,7 +19,7 @@ local function register<Entries>(entries: Entries): Registry<Resolvable<Entries>
 	const loaded: { [string]: { module: ModuleScript, value: unknown } } = {}
 
 	--- Get the current registration, loading and caching a ModuleScript export when needed.
-	local function get(_: Registry<Resolvable<Entries>>, path: Resolvable<Entries>): (unknown, boolean)
+	local function get(_: Registry<Resolvable<Entries>>, path: Resolvable<Entries> & string): (unknown, boolean)
 		const key: string = path
 		const value = modules[key]
 		if value == nil then

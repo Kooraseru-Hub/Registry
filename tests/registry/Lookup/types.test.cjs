@@ -40,10 +40,10 @@ test("real Registry constructor rejects an unknown singleton key",()=>{
     fs.writeFileSync(file,source,{flag:"wx"});
     try{
         const {output,errors}=compile(relative);
-        const at=n=>errors.filter(line=>new RegExp("GeneratedNegative\\.luau:"+n+":\\d+: error: \\[Roblox Luau\\]").test(line));
+        const at=n=>errors.filter(line=>new RegExp("GeneratedNegative\\.luau(?: \\[[^\\]]+\\])?:"+n+":\\d+: error: \\[Roblox Luau\\]").test(line));
         assert.ok(at(8).length,"Analyzer did not report the independent type-error control:\n"+output);
         assert.ok(at(7).length,"Analyzer did not reject a key on an explicitly typed Registry:\n"+output);
         assert.ok(at(5).length,"Inferred Registry accepts an unregistered key:\n"+output);
-        assert.ok(errors.every(line=>/GeneratedNegative\.luau:(5|7|8):\d+: error: \[Roblox Luau\]/.test(line)),"Unexpected compiler diagnostics:\n"+output);
+        assert.ok(errors.every(line=>/GeneratedNegative\.luau(?: \[[^\]]+\])?:(5|7|8):\d+: error: \[Roblox Luau\]/.test(line)),"Unexpected compiler diagnostics:\n"+output);
     }finally{fs.rmSync(file,{force:true});}
 });
