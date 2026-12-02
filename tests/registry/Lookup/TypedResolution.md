@@ -15,3 +15,7 @@ The previous draft forced the runtime object into the desired generic type with 
 ## Checked baseline candidate
 
 The first implementation experiment intersects the inferred entry type with a read-only string indexer and constrains resolved keys to strings. The annotations are checked rather than asserted; no copy, per-lookup type guard or additional cache is introduced. CastFree.luau exercises the real constructor, singleton key set, dictionary and mutation behavior. The richer per-key return contract remains a separate probe until the solver proves the actual implementation satisfies it. Do not treat a runtime benchmark as evidence of static soundness.
+
+## Second inference experiment
+
+The intersection parameter did not reject an unknown key in the pinned analyzer. Restore the unconstrained generic signature and attempt to establish the read-only indexer through a checked, one-time table refinement instead. This adds a registration-time error for non-table inputs, not a lookup-time guard. It is experimental until the compiler accepts the checked binding and the inferred singleton-key negative test. The fixture now includes independent compiler and explicitly annotated Registry controls to distinguish missing diagnostics from failed inference. No per-key return inference is claimed.

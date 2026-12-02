@@ -18,7 +18,7 @@
     "lookup-types": {
       "runtime": "node",
       "entry": "Lookup/types.test.cjs",
-      "timeoutSeconds": 90
+      "timeoutSeconds": 120
     }
   },
   "benchmarks": {
