@@ -40,7 +40,7 @@ jobs:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
           repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
+          ref: 625e3cec4106b27981e9c4a7eec4056be5f46aa2
           path: build/ci-packages
           persist-credentials: false
       - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
