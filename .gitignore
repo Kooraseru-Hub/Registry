@@ -12,3 +12,6 @@
 node_modules/
 *.tsbuildinfo
 *.rbxlx.lock
+
+# Generated organization rulebook.
+/rules/
