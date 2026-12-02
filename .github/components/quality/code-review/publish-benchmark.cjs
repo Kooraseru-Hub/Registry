@@ -72,6 +72,20 @@ async function retire(){
     if(!config.enabled||!config.shared)return;
     await verifyProjectHost(config,env);
     const alias=namespace(config)+"bench-pr-"+pr;
+    // An alias that has never been deployed may not resolve in DNS.
+    // Check the authenticated deployment inventory before fetching its receipt.
+    const endpoint="https://api.cloudflare.com/client/v4/accounts/"+config.accountId+"/pages/projects/"+config.cloudflare_project+"/deployments";
+    let found=false;
+    for(let page=1;page<=30;page++){
+        const res=await fetch(endpoint+"?env=preview&per_page=25&page="+page,{headers:{Authorization:"Bearer "+env.CLOUDFLARE_API_TOKEN},redirect:"error",signal:AbortSignal.timeout(30000)});
+        if(!res.ok)throw Error("Benchmark deployment lookup failed");
+        const data=await res.json();
+        if(data.success!==true||!Array.isArray(data.result))throw Error("Invalid deployment inventory");
+        if(data.result.some(record=>record.environment==="preview"&&record.deployment_trigger?.metadata?.branch===alias)){found=true;break;}
+        if(page>=(data.result_info?.total_pages||1))break;
+        if(page===30)throw Error("Deployment inventory exceeds lookup budget");
+    }
+    if(!found)return;
     const url="https://"+alias+"."+previewHost(config)+config.base+"manifest.json";
     const response=await fetch(url,{redirect:"error",signal:AbortSignal.timeout(5000)});
     if(response.status===404||response.status===410)return;
