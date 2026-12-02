@@ -1,6 +1,7 @@
 "use strict";
 const { execFileSync } = require("node:child_process");
 const Badge=require("../reporting/badges.cjs");
+const Benchmark=require("./benchmark-summary.cjs");
 const esc=v=>String(v).replace(/[&<>"\x27]/g,c=>"&#"+c.charCodeAt(0)+";");
 function centered(items){return '<div align="center">\n  '+items.join("\n  ")+'\n</div>';}
 function badge(theme,label,value,slot,icon,href){const image='<img alt="'+esc(label+": "+value)+'" src="'+esc(Badge.url(theme,{label,value,slot,icon}))+'">';return href?'<a href="'+esc(href)+'">'+image+'</a>':image;}
@@ -16,12 +17,12 @@ function deployed(body, repository, sha) {
   const link = body.match(/\*\*Website:\*\* \[Open preview\]\((https:\/\/[a-z0-9.-]+\.pages\.dev\/[A-Za-z0-9._~/-]*)\)/);
   return revision?.[1] === "https://github.com/" + repository + "/commit/" + sha && link ? link[1] : null;
 }
-function render({repository,sha,status,run,preview,reviewResult,previewResult,failedJobs=[],jobs=[],theme}) {
+function render({repository,sha,status,run,preview,reviewResult,previewResult,failedJobs=[],jobs=[],theme,benchmark}) {
  const base="https://github.com/"+repository,runURL=run?base+"/actions/runs/"+run:null;
  const outcome={pending:["pending","warning.1","lu:Clock"],success:["all good","success.1","lu:Check"],failure:["failed","failure.1","lu:X"]}[status];
  const badges=[badge(theme,"CI",...outcome,runURL)];
  if(runURL)badges.push(badge(theme,"actions","what happened","workflow.1","githubactions",runURL),badge(theme,"artifacts","the evidence","workflow.2","lu:Package",runURL+"#artifacts"));
- const rows=[MARKER,'<div align="center">\n  <h2>Pull request summary</h2>\n  <p><strong>Registry</strong></p>\n</div>',"",centered(badges),"","---","","**Revision:** ["+sha.slice(0,12)+"]("+base+"/commit/"+sha+")","<!-- **CI:** "+({pending:"Pending",success:"Passed",failure:"Failed"}[status])+" -->","","## Validation",""];
+ const rows=[MARKER,'<div align="center">\n  <h2>Pull request summary</h2>\n  <p><strong>Registry</strong></p>\n</div>',"",centered(badges),"","---","","**Revision:** ["+sha.slice(0,12)+"]("+base+"/commit/"+sha+")","<!-- **CI:** "+({pending:"Pending",success:"Passed",failure:"Failed"}[status])+" -->","",Benchmark.section(benchmark,theme,badge),"","## Validation",""];
  const resultSlot={success:"success.1",failure:"failure.1",skipped:"warning.4",cancelled:"failure.4"};
  const tableRows=jobs.filter(j=>j&&typeof j.name==="string"&&Object.hasOwn(resultSlot,j.conclusion)).map(j=>'<tr><td align="left">'+esc(j.name)+'</td><td align="center">'+badge(theme,"status",j.conclusion==="success"?"passed":j.conclusion,resultSlot[j.conclusion],j.conclusion==="success"?"lu:Check":j.conclusion==="failure"?"lu:X":"lu:Clock")+'</td></tr>');
  if(tableRows.length)rows.push('<div align="center">\n<table align="center">\n<thead><tr><th>Check</th><th>Status</th></tr></thead>\n<tbody>\n'+tableRows.join("\n")+'\n</tbody>\n</table>\n</div>');
@@ -30,7 +31,6 @@ function render({repository,sha,status,run,preview,reviewResult,previewResult,fa
  if(preview)rows.push("<!-- **Website:** [Open preview]("+preview+") -->",centered([badge(theme,"documentation","go look at it","documentation.2","outline",preview)]));
  else if(previewResult==="failure")rows.push("> [!WARNING]\n> Deployment failed. Inspect the PR Results workflow.");
  else rows.push(status==="failure"?"Not updated because validation failed.":status==="pending"?"Pending validation and deployment.":"No current preview confirmed.");
- rows.push("","## Benchmarks","","No candidate measurement is available in this PR summary. The published baseline is not a result for this revision.");
  if(status==="failure"||reviewResult==="failure"||previewResult==="failure"){
   rows.push("","## Required actions","","> [!WARNING]\n> Address failed checks and any unresolved inline review findings.");
   if(failedJobs.length)rows.push("> Failed jobs: "+failedJobs.map(name=>"`"+name.replace(/[^A-Za-z0-9 _.,():/-]/g," ").slice(0,160)+"`").join(", ")+".");
@@ -43,8 +43,8 @@ async function sync({repository,pr,sha,status,run,reviewResult,previewResult,the
   if(!/^[\w.-]+\/[\w.-]+$/.test(repository)||!/^\d+$/.test(pr)||!SHA.test(sha)||
     !["pending","success","failure"].includes(status)||(run&&!/^\d+$/.test(run)))throw Error("Invalid PR summary context");
   const base="/repos/"+repository;
-  const current=async()=>{const p=await request("GET",base+"/pulls/"+pr);return p.state==="open"&&p.head.sha===sha&&p.base.repo.full_name===repository;};
-  if(!await current())return;
+  const current=async()=>{const p=await request("GET",base+"/pulls/"+pr);return p.state==="open"&&p.head.sha===sha&&p.base.repo.full_name===repository?p:null;};
+  const active=await current();if(!active)return;
   const list=await request("GET",base+"/issues/"+pr+"/comments?per_page=100",undefined,true);
   const previous=list.find(owned);
   const preview=deployed(previous?.body,repository,sha);
@@ -55,7 +55,9 @@ async function sync({repository,pr,sha,status,run,reviewResult,previewResult,the
     const pages=await request("GET",base+"/actions/runs/"+run+"/jobs?per_page=100",undefined,true);
     for(const item of pages.flatMap(page=>page.jobs||[])){jobs.push(item);if(item.conclusion==="failure"&&typeof item.name==="string")failedJobs.push(item.name);}
   }
-  const body=render({repository,sha,status,run,preview,reviewResult,previewResult,failedJobs,jobs,theme:theme||await Badge.load(repository)});
+  const context={repository,pr,head:sha,base:active.base.sha,repositoryId:process.env.GITHUB_REPOSITORY_ID};
+  const benchmark=Benchmark.fromComment(previous?.body,context)||await Benchmark.discover(preview,context);
+  const body=render({repository,sha,status,run,preview,reviewResult,previewResult,failedJobs,jobs,benchmark,theme:theme||await Badge.load(repository)});
   if(!await current()||previous?.body===body)return;
   if(previous)await request("PATCH",base+"/issues/comments/"+previous.id,{body});
   else await request("POST",base+"/issues/"+pr+"/comments",{body});
@@ -65,5 +67,5 @@ function api(method,endpoint,body,paginate=false){
   const result=JSON.parse(execFileSync("gh",args,{encoding:"utf8",input:body?JSON.stringify(body):undefined,timeout:45000,maxBuffer:8*1024*1024}));
   return paginate?result.flat():result;
 }
-module.exports={sync,render,deployed,owned};
+module.exports={sync,render,deployed,owned,badge,api};
 if(require.main===module)sync({repository:process.env.GITHUB_REPOSITORY,pr:process.env.PR_NUMBER,sha:process.env.REQUEST_SHA,status:process.env.CI_STATUS,run:process.env.CI_RUN_ID,reviewResult:process.env.REVIEW_RESULT,previewResult:process.env.PREVIEW_RESULT},api).catch(e=>{console.error(e.message);process.exitCode=1});

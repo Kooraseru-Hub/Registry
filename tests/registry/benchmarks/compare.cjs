@@ -66,7 +66,7 @@ function render(baseLog,headLog,output) {
             bars:bars(config,groups),
         };
         for(const [name,image] of Object.entries(files))fs.writeFileSync(path.join(output,phase+"-"+name+".svg"),image);
-        summary[phase]={groups,ratio};
+        summary[phase]={groups,ratio,baseline:median(baseline.flat()),candidate:median(candidate.flat())};
     }
     const header="phase,row,column,workload,level,trial,operations,require_seconds,registry_seconds";
     for(const [name,data] of [["base",left],["head",right]])fs.writeFileSync(path.join(output,name+".csv"),[header,...data.rows.map(row=>row.join(","))].join("\n")+"\n");
