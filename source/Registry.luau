@@ -11,13 +11,19 @@ export type Registry<Path> = {
 
 --- Registers values and ModuleScripts under typed paths. ModuleScripts load on lookup.
 local function register<Entries>(entries: Entries): Registry<Resolvable<Entries>>
-	const modules = (entries :: unknown) :: { [string]: unknown }
+	if type(entries) ~= "table" then
+		error("Registry entries must be a table", 2)
+	end
+	const modules: { read [string]: unknown } = entries
 
 	const loaded: { [string]: { module: ModuleScript, value: unknown } } = {}
 
 	--- Get the current registration, loading and caching a ModuleScript export when needed.
 	local function get(_: Registry<Resolvable<Entries>>, path: Resolvable<Entries>): (unknown, boolean)
-		const key = (path :: unknown) :: string
+		if type(path) ~= "string" then
+			return `Unknown Registry path: {path}`, false
+		end
+		const key: string = path
 		const value = modules[key]
 		if value == nil then
 			loaded[key] = nil

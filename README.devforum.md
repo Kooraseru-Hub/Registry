@@ -162,17 +162,17 @@ Direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGl
 The benchmarks compare direct [`require`](https://create.roblox.com/docs/reference/engine/globals/LuaGlobals#require) and `Registry:Get` for first loads and repeated lookups. Each cell shows median latency per operation.
 
 [grid mode="carousel"]
-![Direct require – first loads|690x690](upload://pMdCWiY3Voc2Cae2cXyTrjthu1Y.png)
-![Direct require – cached lookups|690x690](upload://pl6kB0Exuz3sW5yRx04H85ZCaAc.png)
-![Registry – first loads|690x690](upload://aZ8BSQMgWVPKPQHM8zE5DWvRiGT.png)
-![Registry – cached lookups|690x690](upload://5gctcfDsZiK7zdS5wyWu6Tb5EUS.png)
+![Direct require – first loads|690x690](upload://6NGImpjjn09LhWSpGSjPM1wCH7p.png)
+![Direct require – cached lookups|690x690](upload://sSECfyFYPOG3TaJ2mwoQs1INyJl.png)
+![Registry – first loads|690x690](upload://vW98P0O7tdS2OGML1YV9DojMQpK.png)
+![Registry – cached lookups|690x690](upload://oUQU3dEYhtwZuFk6duvwPsMqxcn.png)
 [/grid]
 
 <div align="center">
-  <p>Measured 2026-12-01 08:58:47 UTC</p>
+  <p>Measured 2026-12-03 01:25:00 UTC</p>
   <p>Roblox Open Cloud</p>
-  <p>Test place version <code>6</code></p>
-  <p>Source commit <code>1e15e3abcab7a3c50a21eef3016c66bb3dbea1d0</code></p>
+  <p>Test place version <code>7</code></p>
+  <p>Source commit <code>aac0c22a99c27faf0b121e9a5331e5b8f71e4c0e</code></p>
 </div>
 
 <details>
