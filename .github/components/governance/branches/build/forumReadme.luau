@@ -8,7 +8,7 @@ const ReadmeTemplate = require("./readmeTemplate")
 const ForumReadme = {}
 
 --- Read the prior publication state and authored display policy.
-function ForumReadme.Read(): { [string]: unknown }
+function ForumReadme.Read()
 	const record = Json.record(Json.decode(Fs.readFileToString("build/state/devforum/main.json")))
 	const config = Json.record(Json.decode(Fs.readFileToString("config/publishing/devforum/main.json")))
 	for key, value in config do
