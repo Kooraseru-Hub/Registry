@@ -174,10 +174,10 @@ The benchmarks compare direct [`require`](https://create.roblox.com/docs/referen
 </div>
 
 <div align="center">
-  <p>Measured 2026-12-03 01:25:00 UTC</p>
+  <p>Measured 2026-12-03 09:02:21 UTC</p>
   <p>Roblox Open Cloud</p>
-  <p>Test place version <code>7</code></p>
-  <p>Source commit <code>aac0c22a99c27faf0b121e9a5331e5b8f71e4c0e</code></p>
+  <p>Test place version <code>8</code></p>
+  <p>Source commit <code>0b9379c88ad17e9655f7329148e45f561a276205</code></p>
 </div>
 
 <details>
