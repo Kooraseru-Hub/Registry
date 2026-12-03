@@ -27,3 +27,7 @@ The second experiment correctly rejected the inferred missing key in the live an
 ## Fourth inference experiment
 
 Run 46967092998 confirms that missing keys are rejected, but assignment of an inferred Registry to its equivalent explicitly annotated type still fails. Remove the recursive self dependency: Get ignores its receiver, so it accepts a table receiver rather than requiring an identical recursive Registry instantiation. Keep the original positive and negative tests unchanged. This is a receiver-type relaxation, not a cast; runtime lookup behavior is unchanged. Per-key return inference remains unproven.
+
+## Fifth inference experiment
+
+Run 47008787847 still rejects assignment to the explicitly typed Registry after removal of the recursive receiver. Restore the original public Registry signature and use a checked string refinement in the implementation rather than a type intersection. The runtime guard rejects invalid non-string paths; it adds a lookup-time check, so benchmark the new revision rather than reusing old measurements. Keep both compiler contract tests. Preserve multiline analyzer diagnostics and normalize sourcemap paths so any remaining failure is actionable.

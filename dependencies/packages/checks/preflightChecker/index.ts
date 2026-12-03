@@ -56,12 +56,18 @@ type Diagnostic = { file: string; line: number; column: number; severity: string
 
 function compilerDiagnostics(output: string, source: string): Diagnostic[] {
 	const diagnostics: Diagnostic[] = [];
+	let previous: Diagnostic | undefined;
 	for (const line of output.split(/\r?\n/)) {
 		if (source === "Roblox Luau") {
 			const match = line.match(/^(.*):(\d+)\.(\d+)(?:-\d+\.\d+)?: ([^:]+): (.*)$/);
 			if (match) {
 				const [, file, row, column, category, message] = match;
-				diagnostics.push({ file, line: Number(row), column: Number(column), severity: /^(TypeError|SyntaxError)$/.test(category) ? "error" : "warning", source, message });
+				previous = { file: file.replace(/ \[[^\]]+\]$/, ""), line: Number(row), column: Number(column), severity: /^(TypeError|SyntaxError)$/.test(category) ? "error" : "warning", source, message };
+				diagnostics.push(previous);
+			} else if (previous && line.trim() && /^\s/.test(line)) {
+				previous.message += " " + line.trim();
+			} else if (line.trim()) {
+				previous = undefined;
 			}
 			continue;
 		}
