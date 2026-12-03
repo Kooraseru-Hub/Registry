@@ -80,7 +80,8 @@ jobs:
       deployment: false
     concurrency:
       group: ci-pr-${{ needs.resolve.outputs.pr }}
-      cancel-in-progress: true
+      queue: max
+      cancel-in-progress: false
     permissions:
       actions: read
       contents: read
@@ -127,6 +128,7 @@ jobs:
     runs-on: ubuntu-latest
     concurrency:
       group: ci-pr-${{ needs.resolve.outputs.pr }}
+      queue: max
       cancel-in-progress: false
     permissions:
       actions: read

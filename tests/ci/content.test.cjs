@@ -396,7 +396,7 @@ test("automatic benchmark and DevForum synchronization require trusted source pu
   const delivery = fs.readFileSync(path.join(root, ".github/workflows/forum.yml"), "utf8");
   assert.ok(delivery.includes("github.ref_name == github.event.repository.default_branch"));
   assert.doesNotMatch(workflow,/benchmark_universe:|benchmark_place:|inputs\.target == 'benchmark'/);
-  assert.match(workflow,/benchmark:\n[\s\S]*?if: github\.ref_name == github\.event\.repository\.default_branch && github\.event_name == 'push'/);
+  assert.match(workflow,/benchmark:\n[\s\S]*?if: github\.ref_name == github\.event\.repository\.default_branch && \(github\.event_name == 'push' && needs\.authorize\.outputs\.automatic == 'true'\)/);
   assert.doesNotMatch(delivery,/CI_BENCHMARK_SYNC|inputs\.target == 'benchmark'/);
   assert.ok(delivery.includes("drive.cjs publish"));
   assert.ok(delivery.includes("mode: load"));

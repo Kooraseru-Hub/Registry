@@ -111,13 +111,13 @@ test("manual storage migration preflight backs up immutable main without deletin
 test("accepted pushes archive measurements before pruning raw history; legacy backups are manual",()=>{
  const publish=workflow("publish"),forum=workflow("forum");
  const caller=publish.split("\n  forum:\n")[1].split("\n  storage:\n")[0];
- assert.match(caller,/needs: \[required, initialize-state, benchmark, storage\]/);
+ assert.match(caller,/needs: \[required, authorize, initialize-state, benchmark, storage\]/);
  assert.match(caller,/needs\.storage\.result == 'success'/);
  assert.doesNotMatch(forum,/BACKED_UP_MAIN/);
  assert.match(workflow("benchmark"),/if: needs\.plan\.outputs\.status == 'measure'/);
  assert.match(workflow("benchmark"),/benchmark-cache\.cjs save/);
  const storage=publish.split("\n  storage:\n")[1].split("\n  state-backup:\n")[0];
- assert.match(storage,/needs: \[required, initialize-state\]/);
+ assert.match(storage,/needs: \[required, authorize, initialize-state\]/);
  assert.doesNotMatch(storage,/needs\.benchmark|registry-benchmark-/);
  assert.doesNotMatch(storage,/GITHUB_STEP_SUMMARY/);
  assert.match(forum,/rm -rf build\/github\/branches\/main\/state\/benchmarks\/history/);
@@ -148,4 +148,12 @@ test("trusted publication uses Drive while PR validation uses fixtures",()=>{
  assert.match(migrationCode,/assert\.deepEqual\(await collect\(restored\),initial/);
  assert.ok(migrationCode.indexOf("await j.prepare(")<migrationCode.indexOf('git(["push"'));
  assert.match(migrationCode,/await j\.recover\(after\)/);
+});
+
+test("all selected publication paths require current revision admission and nested proofs",()=>{
+ const publish=workflow("publish");
+ assert.match(publish,/name: Publication Required/);
+ assert.match(publish,/needs\.authorize\.outputs\.automatic == 'true'/);
+ assert.match(publish,/\.outputs\.verified == "true"/);
+ for(const file of ["github","forum","benchmark"])assert.match(workflow(file),/value: \$\{\{ jobs\.completion\.outputs\.verified \}\}/);
 });

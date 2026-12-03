@@ -1,6 +1,10 @@
 name: Build
 on:
   workflow_call:
+    outputs:
+      verified:
+        description: Every required leaf job completed successfully
+        value: ${{ jobs.completion.outputs.verified }}
 permissions:
   contents: read
 env:
@@ -141,7 +145,7 @@ jobs:
           HEAD_SHA: ${{ github.event.pull_request.head.sha }}
         run: |
           git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/topic-changes"
-          if grep -Eq '^((content/(devforum|repo|images)/)|(config/(branches|publishing/devforum)/)|(\.github/components/governance/branches/)|(\.github/workflows/(ci|publish)\.yml$))' "$RUNNER_TEMP/topic-changes"; then
+          if grep -Eq '^((content/(devforum|repo|images)/)|(config/(branches|publishing/devforum)/)|(\.github/components/(governance/(branches|state)|distribution/devforum)/)|(\.github/workflows/(ci|publish|forum|devforum|build)\.yml$)|dependencies/)' "$RUNNER_TEMP/topic-changes"; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           fi
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
@@ -194,7 +198,7 @@ jobs:
           set -euo pipefail
           if [ "$GITHUB_EVENT_NAME" != pull_request ]; then echo 'Not a PR announcement rehearsal'; exit 0; fi
           git diff --name-only "$BASE_SHA...$HEAD_SHA" > "$RUNNER_TEMP/announcement-changes"
-          if grep -Eq '^(.github/workflows/devforum\.yml|content/devforum/.*/replies/|config/publishing/devforum/)' "$RUNNER_TEMP/announcement-changes"; then
+          if grep -Eq '^(.github/workflows/(devforum|forum|publish|build)\.yml|.github/components/(distribution/devforum|governance/state)/|content/devforum/.*/replies/|config/publishing/devforum/|dependencies/)' "$RUNNER_TEMP/announcement-changes"; then
             echo 'required=true' >> "$GITHUB_OUTPUT"
           else
             echo 'No release announcement changes'
@@ -235,3 +239,58 @@ jobs:
           name: devforum-release-draft
           path: build/devforum-release
           if-no-files-found: error
+  publication-rehearsal:
+    name: publication rehearsal
+    needs: [documentation, releases, branches, release-announcement]
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          repository: Kooraseru-Hub/CI-Packages
+          ref: 512dd2631720c8c2e285a8e010bf3a04c67768f7
+          path: build/external-packages
+          persist-credentials: false
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: documentation
+          path: build/rehearsal/pages
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: releases
+          path: build/github/releases
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: generated-branches
+          path: build/github/branches
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: roblox-model
+          path: build/rehearsal/model
+      - name: exercise publication adapters without credentials
+        run: node .github/components/quality/workflows/rehearse.cjs
+  completion:
+    name: verify every required job
+    if: ${{ always() }}
+    needs: [documentation, releases, branches, release-announcement, publication-rehearsal]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verified: ${{ steps.verify.outputs.verified }}
+    steps:
+      - id: verify
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+        run: |
+          set -euo pipefail
+          jq -e 'length == 5 and all(.[]; .result == "success")' <<< "$RESULTS"
+          echo "verified=true" >> "$GITHUB_OUTPUT"

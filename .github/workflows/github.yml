@@ -1,6 +1,10 @@
 name: GitHub
 on:
   workflow_call:
+    outputs:
+      verified:
+        description: Every selected required publication job succeeded
+        value: ${{ jobs.completion.outputs.verified }}
     secrets:
       RCLONE_OAUTH:
         required: false
@@ -123,3 +127,33 @@ jobs:
     steps:
       - uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346
         id: deploy
+  completion:
+    name: verify selected jobs
+    if: ${{ always() }}
+    needs: [releases, release-drafts, pages-artifact, pages]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verified: ${{ steps.verify.outputs.verified }}
+    steps:
+      - id: verify
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ inputs.target }}
+          MODE: ${{ inputs.devforum_mode }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == push ]]; then
+            selected=(releases release-drafts pages-artifact pages)
+          else
+            case "$TARGET" in
+              releases) selected=(releases release-drafts);;
+              pages) selected=(pages-artifact pages);;
+              *) exit 1;;
+            esac
+          fi
+          for job in "${selected[@]}"; do
+            jq -e --arg job "$job" '.[$job].result == "success"' <<< "$RESULTS"
+          done
+          echo 'verified=true' >> "$GITHUB_OUTPUT"

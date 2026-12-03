@@ -8,6 +8,14 @@ on:
         type: choice
         options: [rehearse, state, releases, branches, pages, roblox, storage]
         default: rehearse
+      revision:
+        description: Exact current source SHA (required for manual writes)
+        type: string
+        default: ''
+      confirm_publication:
+        description: Authorize the selected live operation
+        type: boolean
+        default: false
       devforum_mode:
         description: DevForum topic delivery (draft makes no external writes)
         type: choice
@@ -31,6 +39,7 @@ permissions:
   contents: read
 concurrency:
   group: publication-state-${{ github.repository }}
+  queue: max
   cancel-in-progress: false
 env:
   CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
@@ -57,7 +66,32 @@ jobs:
       - name: check required results
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: jq -e 'all(.[]; .result == "success")' <<< "$RESULTS"
+        run: jq -e 'length == 2 and all(.[]; .result == "success" and .outputs.verified == "true")' <<< "$RESULTS"
+  authorize:
+    name: authorize publication plan
+    needs: required
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      automatic: ${{ steps.plan.outputs.automatic }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+          fetch-depth: 0
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - id: plan
+        env:
+          PREVIOUS: ${{ github.event.before }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          TARGET: ${{ inputs.target }}
+          CONFIRM: ${{ inputs.confirm_publication }}
+          REVISION: ${{ inputs.revision }}
+        run: node .github/components/quality/workflows/publication-plan.cjs
   shared-app:
     name: verify shared credentials
     needs: required
@@ -116,8 +150,8 @@ jobs:
           NODE
   initialize-state:
     name: initialize state
-    needs: required
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["rehearse","storage"]'), inputs.target)))
+    needs: [required, authorize]
+    if: github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true') || (github.event_name == 'workflow_dispatch' && !contains(fromJSON('["rehearse","storage"]'), inputs.target)))
     runs-on: ubuntu-latest
     timeout-minutes: 15
     permissions:
@@ -146,8 +180,8 @@ jobs:
         run: node .github/components/governance/state/resolve.cjs
   roblox:
     name: Roblox
-    needs: [required, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
+    needs: [required, authorize, initialize-state]
+    if: github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true') || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
     uses: ./.github/workflows/roblox.yml
     permissions:
       contents: read
@@ -159,8 +193,8 @@ jobs:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
   github:
     name: GitHub
-    needs: [required, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["releases","pages"]'), inputs.target)))
+    needs: [required, authorize, initialize-state]
+    if: github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["releases","pages"]'), inputs.target)))
     uses: ./.github/workflows/github.yml
     permissions:
       contents: write
@@ -173,8 +207,8 @@ jobs:
       RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
   benchmark:
     name: Benchmark
-    needs: [required, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && github.event_name == 'push'
+    needs: [required, authorize, initialize-state]
+    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' && needs.authorize.outputs.automatic == 'true')
     uses: ./.github/workflows/benchmark.yml
     permissions:
       contents: write
@@ -184,8 +218,8 @@ jobs:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
   forum:
     name: DevForum
-    needs: [required, initialize-state, benchmark, storage]
-    if: ${{ !cancelled() && needs.required.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.storage.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches')) }}
+    needs: [required, authorize, initialize-state, benchmark, storage]
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.authorize.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true' && needs.storage.result == 'success' && needs.benchmark.result == 'success' && needs.benchmark.outputs.verified == 'true') || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches')) }}
     uses: ./.github/workflows/forum.yml
     permissions:
       contents: write
@@ -203,8 +237,8 @@ jobs:
       DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
   storage:
     name: archive persistent artifacts
-    needs: [required, initialize-state]
-    if: ${{ !cancelled() && needs.required.result == 'success' && (github.event_name != 'push' || needs.initialize-state.result == 'success') && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')) }}
+    needs: [required, authorize, initialize-state]
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.authorize.result == 'success' && (github.event_name != 'push' || needs.initialize-state.result == 'success') && github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true') || (github.event_name == 'workflow_dispatch' && inputs.target == 'storage')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 40
     permissions:
@@ -296,8 +330,8 @@ jobs:
           if-no-files-found: error
   state-backup:
     name: verify publication state
-    needs: [required, forum, storage, initialize-state]
-    if: ${{ !cancelled() && needs.required.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches')) }}
+    needs: [required, authorize, forum, storage, initialize-state]
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.authorize.result == 'success' && needs.forum.result == 'success' && needs.forum.outputs.verified == 'true' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true' && needs.storage.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.target == 'branches')) }}
     runs-on: ubuntu-latest
     timeout-minutes: 10
     permissions:
@@ -324,7 +358,7 @@ jobs:
   report:
     name: execution report
     if: ${{ always() }}
-    needs: [validate, build, required, shared-app, initialize-state, roblox, github, benchmark, forum, storage, state-backup]
+    needs: [validate, build, required, authorize, shared-app, initialize-state, roblox, github, benchmark, forum, storage, state-backup, publication-required]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -350,3 +384,44 @@ jobs:
           REPORT_CONFIG: config/reports/publish.json
           GH_TOKEN: ${{ github.token }}
         run: node .github/components/quality/reporting/execution.cjs
+  publication-required:
+    name: Publication Required
+    if: ${{ always() }}
+    needs: [required, authorize, shared-app, initialize-state, roblox, github, benchmark, forum, storage, state-backup]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - env:
+          RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          AUTOMATIC: ${{ needs.authorize.outputs.automatic }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -euo pipefail
+          selected=(required authorize)
+          proofs=()
+          if [[ "$EVENT" == push ]]; then
+            selected+=(shared-app)
+            if [[ "$AUTOMATIC" == true ]]; then
+              selected+=(initialize-state roblox github benchmark forum storage state-backup)
+              proofs+=(github benchmark forum)
+            else
+              [[ "$AUTOMATIC" == false ]]
+            fi
+          else
+            case "$TARGET" in
+              rehearse) ;;
+              state) selected+=(initialize-state);;
+              releases|pages) selected+=(initialize-state github); proofs+=(github);;
+              branches) selected+=(initialize-state forum state-backup); proofs+=(forum);;
+              roblox) selected+=(initialize-state roblox);;
+              storage) selected+=(storage);;
+              *) exit 1;;
+            esac
+          fi
+          for job in "${selected[@]}"; do
+            jq -e --arg job "$job" '.[$job].result == "success"' <<< "$RESULTS" || { echo "::error::Required publication job $job did not succeed"; exit 1; }
+          done
+          for job in "${proofs[@]}"; do
+            jq -e --arg job "$job" '.[$job].outputs.verified == "true"' <<< "$RESULTS" || { echo "::error::Missing nested completion proof for $job"; exit 1; }
+          done
