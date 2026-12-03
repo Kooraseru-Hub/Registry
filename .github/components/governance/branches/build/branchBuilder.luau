@@ -3,6 +3,7 @@
 
 const Fs = require("@std/fs")
 const Toml = require("@formats/toml")
+const Json = require("@formats/json")
 const ReadmeTemplate = require("@components/governance/branches/build/readmeTemplate")
 const Glob = require("@formats/glob")
 const Process = require("@lute/process")
@@ -246,11 +247,7 @@ function BranchBuilder.Run(_: BranchBuilder): ()
 		end
 		local branchRoot = `{OUTPUT_ROOT}/{name}`
 		ensureDirectory(branchRoot)
-		local sources: { string } = {}
-		for _, source in value.source :: { unknown } do
-			if type(source) ~= "string" then error(`{path}: source globs must be strings`, 0) end
-			table.insert(sources, source)
-		end
+		const sources = Json.strings(value.source, `{path}: source globs must be strings in a dense array`)
 		local copied = copySource(sources, branchRoot, path)
 		const benchmarkResults = LOCAL_RESULTS
 

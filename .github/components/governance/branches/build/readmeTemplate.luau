@@ -8,7 +8,7 @@ const Process = require("@lute/process")
 const ReadmeTemplate = {}
 
 --- Resolve organization styling and consumer-owned badge content once for this render.
-function ReadmeTemplate.Badges(): { [string]: unknown }
+function ReadmeTemplate.Badges()
 	const result = Process.run({ "node", ".github/components/quality/reporting/badges.cjs" }, { timeout = 90 })
 	assert(result.ok, "Badge styling resolution failed: " .. result.stderr)
 	return Json.record(Json.decode(result.stdout))

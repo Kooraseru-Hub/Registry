@@ -14,7 +14,7 @@ const OUTPUT_ROOT = "build/github/releases"
 
 type ReleaseRecord = {
 	onExisting: ConflictPolicy.Policy?,
-	assetPatterns: unknown,
+	assetPatterns: { string },
 	version: string,
 	tag: string,
 	type: string,
@@ -38,7 +38,9 @@ type ReleaseIndexEntry = {
 	notes: string?,
 }
 
-type ReleaseInput = { path: string, directory: string, sequence: number, value: { [string]: unknown } }
+type VersionOptions = { allowBuildMetadata: boolean, prereleaseIdentifier: string? }
+
+type ReleaseInput = { path: string, directory: string, sequence: number, value: Json.Record }
 
 local ReleaseBuilder = {}
 ReleaseBuilder.__index = ReleaseBuilder
@@ -62,7 +64,7 @@ local function ensureDirectory(path: string): ()
 end
 
 --- Validate a release version according to its configured version scheme.
-local function validVersion(versionType: string, version: string, options: { [string]: unknown }): boolean
+local function validVersion(versionType: string, version: string, options: VersionOptions): boolean
 	if versionType == "marketing" then
 		return version ~= "" and not version:find("[/\\\\:]", 1) and not version:find("..", 1, true)
 	elseif versionType == "sequential" then
@@ -105,7 +107,7 @@ local function validVersion(versionType: string, version: string, options: { [st
 
 	-- Validate build metadata separately from the version core.
 	if build then
-		if options.allow_build_metadata ~= true or build == #core then
+		if options.allowBuildMetadata ~= true or build == #core then
 			return false
 		end
 		core = core:sub(1, build - 1)
@@ -131,7 +133,7 @@ local function validVersion(versionType: string, version: string, options: { [st
 	end
 
 	-- Enforce the configured prerelease identifier when the version includes one.
-	if identifier and options.prerelease_identifier and identifier ~= options.prerelease_identifier then
+	if identifier and options.prereleaseIdentifier and identifier ~= options.prereleaseIdentifier then
 		return false
 	end
 	return true
@@ -159,7 +161,14 @@ local function decodeRecords(): ({ ReleaseRecord }, ConflictPolicy.Policy)
 	if type(format) ~= "string" then
 		error(`{CONFIG_PATH}: release.format must be a version format name`, 0)
 	end
-	local options = shared
+	const identifier = shared.prerelease_identifier
+	if identifier ~= nil and type(identifier) ~= "string" then
+		error(`{CONFIG_PATH}: release.prerelease_identifier must be a string`, 0)
+	end
+	const options: VersionOptions = {
+		allowBuildMetadata = shared.allow_build_metadata == true,
+		prereleaseIdentifier = identifier,
+	}
 	local sharedSource = shared.source
 	if sharedSource ~= nil and type(sharedSource) ~= "string" then
 		error(`{CONFIG_PATH}: release.source must be a Git reference`, 0)
@@ -275,7 +284,10 @@ local function decodeRecords(): ({ ReleaseRecord }, ConflictPolicy.Policy)
 			commit = resolvedCommit,
 			previousTag = previousTag,
 			notes = notes,
-			assetPatterns = if value.assets ~= nil then value.assets else shared.assets,
+			assetPatterns = if value.assets == nil and shared.assets == nil then {} else Json.strings(
+				if value.assets ~= nil then value.assets else shared.assets,
+				`{recordPath}: release.assets must be an array of build-output globs`
+			),
 			onExisting = if value.on_existing ~= nil then ConflictPolicy.Parse(value.on_existing, recordPath) else nil,
 		})
 	end

@@ -10,14 +10,8 @@ local ReleaseAssets = {}
 export type Asset = { name: string, path: string, digest: string }
 
 --- Stage matching assets from the selected release commit and return their metadata.
-function ReleaseAssets.Stage(patterns: unknown, directory: string, commit: string): { Asset }
+function ReleaseAssets.Stage(patterns: { string }, directory: string, commit: string): { Asset }
 	local assets: { Asset } = {}
-	if patterns == nil then
-		return assets
-	end
-	if type(patterns) ~= "table" then
-		error("release.assets must be an array of build-output globs", 0)
-	end
 	if #patterns == 0 then
 		return assets
 	end
@@ -42,11 +36,9 @@ function ReleaseAssets.Stage(patterns: unknown, directory: string, commit: strin
 	local names: { [string]: boolean } = {}
 
 	-- Validate and expand each authored asset pattern.
-	for index, pattern in patterns do
+	for _, pattern in patterns do
 		if
-			type(index) ~= "number"
-			or type(pattern) ~= "string"
-			or pattern:sub(1, 6) ~= "build/"
+			pattern:sub(1, 6) ~= "build/"
 			or pattern:find("\\", 1, true)
 			or pattern:find("[:%c]")
 		then

@@ -3,6 +3,9 @@
 
 const Json = require("@std/json")
 
+-- Unvalidated decoded object fields remain at the serialization boundary.
+export type Record = { [string]: unknown }
+
 -- The standard JSON library marks objects internally. Keep that detail inside
 -- this module so configuration consumers see ordinary named fields.
 --- Convert a Luau value into the JSON library's representation with validated keys.
@@ -54,7 +57,7 @@ local function plain(input: Json.Value): unknown
 
 	-- Read marked objects by string key and recursively normalize their contents.
 	if object then
-		local result: { [string]: unknown } = {}
+		local result: Record = {}
 		for key, item in object do
 			if type(key) == "string" then
 				result[key] = plain(item)
@@ -77,11 +80,11 @@ local function decode(input: string): unknown
 end
 
 --- Validate and copy a decoded object with string keys.
-local function record(input: unknown): { [string]: unknown }
+local function record(input: unknown): Record
 	if type(input) ~= "table" then
 		error("Expected a data object", 0)
 	end
-	local result: { [string]: unknown } = {}
+	local result: Record = {}
 	for key, item in input :: { [unknown]: unknown } do
 		if type(key) ~= "string" then
 			error("Expected string object keys", 0)
@@ -96,4 +99,26 @@ local function isNull(input: unknown): boolean
 	return input == Json.null
 end
 
-return { encode = encode, decode = decode, record = record, isNull = isNull }
+--- Decode a dense string array before handing it to a typed consumer.
+local function strings<T>(input: T, label: string): { string }
+	if type(input) ~= "table" then
+		error(label, 0)
+	end
+	const result: { string } = {}
+	local count = 0
+	for index, item in input do
+		if type(index) ~= "number" or index < 1 or index % 1 ~= 0 or type(item) ~= "string" then
+			error(label, 0)
+		end
+		count += 1
+		result[index] = item
+	end
+	for index in result do
+		if index > count then
+			error(label, 0)
+		end
+	end
+	return result
+end
+
+return { encode = encode, decode = decode, record = record, isNull = isNull, strings = strings }

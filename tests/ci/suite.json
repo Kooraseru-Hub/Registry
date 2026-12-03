@@ -25,6 +25,11 @@
       "runtime": "node",
       "entry": "review-resolve.test.cjs",
       "timeoutSeconds": 120
+    },
+    "tooling-types": {
+      "runtime": "node",
+      "entry": "tooling-types.test.cjs",
+      "timeoutSeconds": 90
     }
   }
 }
