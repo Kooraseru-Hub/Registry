@@ -45,10 +45,6 @@
     "state-backup": {
       "label": "State verification",
       "jobName": "verify publication state"
-    },
-    "source-review": {
-      "label": "Accepted source review",
-      "jobName": "publish accepted source review"
     }
   },
   "repairs": {
@@ -133,9 +129,6 @@
     },
     "verify publication state": {
       "failure": "Check the authoritative Drive journal. An unresolved public publication is recovered on the next trusted initialization; do not delete or manually replace revisions."
-    },
-    "publish accepted source review": {
-      "failure": "Inspect the accepted-source rule audit and repository App commit-comment permission; rerun the job after correcting the problem."
     }
   },
   "benchmarkSetup": {
