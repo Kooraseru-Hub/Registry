@@ -10,12 +10,14 @@ test("only matching revision receipts produce a flat two-column chart grid",()=>
     assert.ok(valid(receipt,context));assert.ok(address(url,context));
     const content=section({url,receipt});
     assert.doesNotMatch(content,/<details|<summary|<a\b|shieldcn|<sub>/i);
-    assert.equal((content.match(/!\[/g)||[]).length,8);
-    const chartRows=content.split("\n").filter(line=>line.startsWith("| !["));
+    assert.match(content,/<p align="center"><strong>Cold resolution \(left\) · Warm resolution \(right\)<\/strong><\/p>/);
+    assert.doesNotMatch(content,/\| :---:|<table/i);
+    assert.equal((content.match(/<img width="49%"/g)||[]).length,8);
+    const chartRows=[...content.matchAll(/<p align="center">\n(  <img[^\n]+)\n(  <img[^\n]+)\n<\/p>/g)];
     assert.equal(chartRows.length,4);
     for(const [index,kind] of ["base","head","diff","bars"].entries()){
-        assert.ok(chartRows[index].includes("/cold-"+kind+".svg)"));
-        assert.ok(chartRows[index].includes("/warm-"+kind+".svg)"));
+        assert.ok(chartRows[index][1].includes("/cold-"+kind+'.svg"'));
+        assert.ok(chartRows[index][2].includes("/warm-"+kind+'.svg"'));
     }
     assert.match(content,/cold-diff\.svg/);assert.match(content,/warm-bars\.svg/);
     assert.deepEqual(fromComment(content,context),{url,receipt});

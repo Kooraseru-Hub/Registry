@@ -46,11 +46,11 @@ function section(data){
     if(!data)return rows.concat("No candidate measurement is available for this revision.").join("\n");
     const {receipt:r,url}=data;
     const root=url+r.head+"/";
-    const image=(phase,kind,label)=>"!["+phase+" "+label+"]("+root+phase+"-"+kind+".svg)";
+    const image=(phase,kind,label)=>`  <img width="49%" alt="${phase} ${label}" src="${root}${phase}-${kind}.svg">`;
     rows.push(marker+JSON.stringify(data)+" -->","",
-        "| Cold resolution | Warm resolution |","| :---: | :---: |");
+        '<p align="center"><strong>Cold resolution (left) · Warm resolution (right)</strong></p>');
     for(const [kind,label] of [["base","Baseline"],["head","Candidate"],["diff","Relative change"],["bars","Comparison"]]){
-        rows.push("| "+image("cold",kind,label)+" | "+image("warm",kind,label)+" |");
+        rows.push("",'<p align="center">',image("cold",kind,label),image("warm",kind,label),"</p>");
     }
     return rows.join("\n");
 }
