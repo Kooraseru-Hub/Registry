@@ -21,7 +21,7 @@ if (![run, attempt].every(value => typeof value === "string" && /^[1-9]\d*$/.tes
 if (!current) {
  const workflow = JSON.parse(execFileSync("gh", ["api", `repos/${repo}/actions/runs/${run}`], { encoding: "utf8" }));
  if (workflow.head_sha !== commit || workflow.head_branch !== branch || workflow.head_repository?.full_name !== repo ||
-     ![".github/workflows/benchmark.yml",".github/workflows/publish.yml"].includes(workflow.path) || !["workflow_dispatch","push"].includes(workflow.event) || workflow.conclusion !== "success") {
+     !(workflow.path === ".github/workflows/source.yml" ? workflow.event === "push" : [".github/workflows/benchmark.yml",".github/workflows/publish.yml"].includes(workflow.path) && ["workflow_dispatch","push"].includes(workflow.event)) || workflow.conclusion !== "success") {
    throw new Error("Benchmark artifact does not belong to the trusted source revision");
  }
 }

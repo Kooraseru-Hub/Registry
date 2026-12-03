@@ -6,8 +6,6 @@ const Json = require("@formats/json")
 const Glob = require("@formats/glob")
 const Publication = require("@formats/github")
 
-const CONFIG_PATH = "config/issues/milestones/records"
-
 local MilestoneCatalog = {}
 
 export type Milestone = {
@@ -16,6 +14,8 @@ export type Milestone = {
 	due_on: string?,
 	description: string?,
 }
+
+const CONFIG_PATH = "config/issues/milestones/records"
 
 --- Check the configured UTC timestamp format.
 local function validDueDate(value: string): boolean
@@ -50,7 +50,7 @@ function MilestoneCatalog.Read(): { Milestone }
 		if status ~= "planned" and status ~= "released" then
 			error(`{CONFIG_PATH}: planned milestone {version} status must be planned or released`, 0)
 		end
-		local normalizedStatus = status :: "planned" | "released"
+		local normalizedStatus: "planned" | "released" = if status == "planned" then "planned" else "released"
 		local dueOn = entry.due_on
 		if dueOn ~= nil and (type(dueOn) ~= "string" or not validDueDate(dueOn)) then
 			error(`{CONFIG_PATH}: planned milestone {version} due_on must be an RFC 3339 UTC timestamp`, 0)

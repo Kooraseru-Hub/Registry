@@ -1,13 +1,10 @@
 name: DevForum Posts
 on:
-  release:
-    types: [published, edited]
-  workflow_dispatch:
+  workflow_call:
     inputs:
       mode:
         description: Draft saves a private composer draft; rehearse is read-only; post requires approval
-        type: choice
-        options: [draft, rehearse, post, disabled]
+        type: string
         default: draft
       approved_draft:
         description: Exact SHA-256 from a reviewed release draft
@@ -16,8 +13,15 @@ on:
       tag:
         description: Exact already-published release tag
         type: string
-        required: true
+        required: false
         default: '2.0.0'
+    secrets:
+      RCLONE_OAUTH:
+        required: false
+      RCLONE_CLIENT_SECRET:
+        required: false
+      DEVFORUM_USER_API_KEY:
+        required: false
 permissions:
   contents: read
 concurrency:

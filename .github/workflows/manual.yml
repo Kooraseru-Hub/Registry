@@ -1,0 +1,132 @@
+name: Manual
+run-name: "Manual · ${{ inputs.target }}"
+on:
+  workflow_dispatch:
+    inputs:
+      target:
+        description: Operation to run
+        type: choice
+        options: [rehearse, state, releases, branches, pages, storage, roblox, maintenance-rehearse, labels, milestones, pr, branch, delete-pr, delete-branch, repair-pr-feedback, benchmark, release-posts]
+        default: rehearse
+      revision:
+        description: Exact source SHA for maintenance/publication, or reviewed PR SHA for a benchmark
+        type: string
+      confirm_publication:
+        description: Confirm live publication or maintenance
+        type: boolean
+        default: false
+      devforum_mode:
+        description: DevForum delivery mode for branch or release posts
+        type: choice
+        options: [draft, rehearse, post, disabled]
+        default: draft
+      approved_draft:
+        description: Approved SHA-256 for a DevForum post
+        type: string
+      release_tag:
+        description: Exact already-published release tag for release-posts
+        type: string
+        default: '2.0.0'
+      benchmark_run:
+        description: Optional accepted-source benchmark run for branch publication
+        type: string
+      benchmark_attempt:
+        description: Attempt number within the accepted-source benchmark run
+        type: string
+        default: '1'
+      pr:
+        description: PR number for preview or feedback
+        type: number
+        default: 0
+      preview_branch:
+        description: Branch name for preview or retirement
+        type: string
+      ci_run:
+        description: Completed PR run ID for feedback recovery
+        type: string
+permissions: {}
+jobs:
+  publish:
+    if: contains(fromJSON('["rehearse","state","releases","branches","pages","storage","roblox"]'), inputs.target)
+    uses: ./.github/workflows/publish.yml
+    permissions:
+      actions: read
+      contents: write
+      pages: write
+      id-token: write
+    with:
+      target: ${{ inputs.target }}
+      revision: ${{ inputs.revision }}
+      confirm_publication: ${{ inputs.confirm_publication }}
+      devforum_mode: ${{ inputs.devforum_mode }}
+      approved_draft: ${{ inputs.approved_draft }}
+      benchmark_run: ${{ inputs.benchmark_run }}
+      benchmark_attempt: ${{ inputs.benchmark_attempt }}
+    secrets:
+      RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+      RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+      DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
+  maintenance:
+    if: contains(fromJSON('["maintenance-rehearse","labels","milestones"]'), inputs.target)
+    uses: ./.github/workflows/maintenance.yml
+    permissions:
+      actions: read
+      contents: read
+      issues: write
+    with:
+      target: ${{ inputs.target == 'maintenance-rehearse' && 'rehearse' || inputs.target }}
+      revision: ${{ inputs.revision }}
+      confirm: ${{ inputs.confirm_publication }}
+  preview:
+    if: contains(fromJSON('["pr","branch","delete-pr","delete-branch"]'), inputs.target)
+    uses: ./.github/workflows/preview.yml
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    with:
+      preview_kind: ${{ inputs.target }}
+      preview_pr: ${{ inputs.pr }}
+      preview_branch: ${{ inputs.preview_branch }}
+    secrets:
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+      CLOUDFLARE_PAGES_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
+  repair:
+    if: inputs.target == 'repair-pr-feedback'
+    uses: ./.github/workflows/review.yml
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    with:
+      pr: ${{ format('{0}', inputs.pr) }}
+      ci_run: ${{ inputs.ci_run }}
+    secrets:
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
+  benchmark:
+    if: inputs.target == 'benchmark'
+    uses: ./.github/workflows/pr-benchmark-cloud.yml
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    with:
+      pr: ${{ format('{0}', inputs.pr) }}
+      revision: ${{ inputs.revision }}
+    secrets:
+      ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
+      CLOUDFLARE_PAGES_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
+  release-posts:
+    if: inputs.target == 'release-posts'
+    uses: ./.github/workflows/devforum.yml
+    permissions:
+      contents: write
+    with:
+      mode: ${{ inputs.devforum_mode }}
+      approved_draft: ${{ inputs.approved_draft }}
+      tag: ${{ inputs.release_tag }}
+    secrets:
+      RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
+      RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
+      DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}

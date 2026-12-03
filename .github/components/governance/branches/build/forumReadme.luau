@@ -8,7 +8,7 @@ const ReadmeTemplate = require("./readmeTemplate")
 const ForumReadme = {}
 
 --- Read the prior publication state and authored display policy.
-function ForumReadme.Read(): { [string]: unknown }
+function ForumReadme.Read()
 	const record = Json.record(Json.decode(Fs.readFileToString("build/state/devforum/main.json")))
 	const config = Json.record(Json.decode(Fs.readFileToString("config/publishing/devforum/main.json")))
 	for key, value in config do
@@ -20,7 +20,7 @@ function ForumReadme.Read(): { [string]: unknown }
 end
 
 --- Render the pinned forum snapshot using its uploaded images and shared provenance layout.
-function ForumReadme.Values(record: { [string]: unknown }): { [string]: string }
+function ForumReadme.Values(record: Json.Object): { [string]: string }
 	const uploads = Json.record(record.uploads)
 	const metadata = Json.record(record.measurement)
 	const template = Fs.readFileToString("content/devforum/main/measurement.html"):gsub("%s+$", "")
@@ -61,7 +61,7 @@ function ForumReadme.Values(record: { [string]: unknown }): { [string]: string }
 end
 
 --- Render the complete forum document using its upload and measurement snapshot.
-function ForumReadme.Render(record: { [string]: unknown }, directory: string): string
+function ForumReadme.Render(record: Json.Object, directory: string): string
 	const source = Fs.readFileToString("content/devforum/main/topic.md")
 	const height = Json.record(ForumReadme.Read().render).badgeHeight
 	assert(type(height) == "number" and height >= 16 and height <= 32)

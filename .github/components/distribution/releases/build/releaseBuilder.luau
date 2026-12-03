@@ -8,13 +8,9 @@ const Glob = require("@formats/glob")
 const ConflictPolicy = require("./conflictPolicy")
 const ReleaseAssets = require("./releaseAssets")
 
-const CONFIG_PATH = "config/publishing/releases/settings.json"
-const RECORD_ROOT = "releases"
-const OUTPUT_ROOT = "build/github/releases"
-
 type ReleaseRecord = {
 	onExisting: ConflictPolicy.Policy?,
-	assetPatterns: unknown,
+	assetPatterns: Json.Value,
 	version: string,
 	tag: string,
 	type: string,
@@ -38,7 +34,7 @@ type ReleaseIndexEntry = {
 	notes: string?,
 }
 
-type ReleaseInput = { path: string, directory: string, sequence: number, value: { [string]: unknown } }
+type ReleaseInput = { path: string, directory: string, sequence: number, value: Json.Object }
 
 local ReleaseBuilder = {}
 ReleaseBuilder.__index = ReleaseBuilder
@@ -47,6 +43,10 @@ export type ReleaseBuilder = setmetatable<{}, typeof(ReleaseBuilder)>
 
 local requireCommit: (string, string) -> ()
 local safeNotesPath: (string) -> string
+
+const CONFIG_PATH = "config/publishing/releases/settings.json"
+const RECORD_ROOT = "releases"
+const OUTPUT_ROOT = "build/github/releases"
 
 --- Ensure the release staging path is a directory before writing to it.
 local function ensureDirectory(path: string): ()
@@ -62,7 +62,7 @@ local function ensureDirectory(path: string): ()
 end
 
 --- Validate a release version according to its configured version scheme.
-local function validVersion(versionType: string, version: string, options: { [string]: unknown }): boolean
+local function validVersion(versionType: string, version: string, options: Json.Object): boolean
 	if versionType == "marketing" then
 		return version ~= "" and not version:find("[/\\\\:]", 1) and not version:find("..", 1, true)
 	elseif versionType == "sequential" then
@@ -266,6 +266,8 @@ local function decodeRecords(): ({ ReleaseRecord }, ConflictPolicy.Policy)
 		local notes = `{entry.directory}/{value.notes}`
 		safeNotesPath(notes)
 		versions[version] = true
+		const configuredAssets = value.assets
+		const assetPatterns = if configuredAssets == nil then shared.assets else configuredAssets
 		table.insert(records, {
 			version = version,
 			tag = tag,
@@ -275,7 +277,7 @@ local function decodeRecords(): ({ ReleaseRecord }, ConflictPolicy.Policy)
 			commit = resolvedCommit,
 			previousTag = previousTag,
 			notes = notes,
-			assetPatterns = if value.assets ~= nil then value.assets else shared.assets,
+			assetPatterns = assetPatterns,
 			onExisting = if value.on_existing ~= nil then ConflictPolicy.Parse(value.on_existing, recordPath) else nil,
 		})
 	end
@@ -308,11 +310,6 @@ safeNotesPath = function(notes: string): string
 		error(`{CONFIG_PATH}: release notes do not exist as a regular file: {source}`, 0)
 	end
 	return source
-end
-
---- Create the release builder with no per-run state.
-function ReleaseBuilder.new(): ReleaseBuilder
-	return setmetatable({}, ReleaseBuilder)
 end
 
 --- Stage release metadata and assets for the publication job.
@@ -375,6 +372,11 @@ function ReleaseBuilder.Run(_: ReleaseBuilder): string?
 	Fs.writeStringToFile(`{OUTPUT_ROOT}/index.json`, Json.encode({ onExisting = policy, releases = index }))
 	print(`Staged {#records} release records into {OUTPUT_ROOT}`)
 	return nil
+end
+
+--- Create the release builder with no per-run state.
+function ReleaseBuilder.new(): ReleaseBuilder
+	return setmetatable({}, ReleaseBuilder)
 end
 
 return ReleaseBuilder

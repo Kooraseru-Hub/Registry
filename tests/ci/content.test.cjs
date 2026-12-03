@@ -392,7 +392,7 @@ test("benchmark rasterization retains ordinary and bold text using the real publ
 test("automatic benchmark and DevForum synchronization require trusted source pushes", () => {
   const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
   const entry = fs.readFileSync(path.join(root, ".github/components/governance/branches/publish/run.luau"), "utf8");
-  assert.ok(workflow.includes("branches: [source]"));
+  assert.match(fs.readFileSync(path.join(root, ".github/workflows/source.yml"), "utf8"), /^  push:\n    branches: \[source\]/m);
   const delivery = fs.readFileSync(path.join(root, ".github/workflows/forum.yml"), "utf8");
   assert.ok(delivery.includes("github.ref_name == github.event.repository.default_branch"));
   assert.doesNotMatch(workflow,/benchmark_universe:|benchmark_place:|inputs\.target == 'benchmark'/);
@@ -413,17 +413,17 @@ test("PR validation and source publication have disjoint top-level triggers", ()
   const publish = read("publish.yml");
   const review = read("review.yml");
   assert.match(ci, /^  pull_request:$/m);
-  assert.match(ci, /^  workflow_call:$/m);
+  assert.doesNotMatch(ci, /^  workflow_call:$/m);
   assert.doesNotMatch(ci, /^  (push|workflow_dispatch):$/m);
-  assert.match(publish, /^  push:\n    branches: \[source\]$/m);
+  assert.match(read("source.yml"), /^  push:\n    branches: \[source\]$/m);
   assert.doesNotMatch(publish, /^  pull_request:$/m);
   assert.ok(publish.includes("uses: ./.github/workflows/validate.yml"));
   assert.ok(publish.includes("uses: ./.github/workflows/build.yml"));
   assert.ok(!publish.includes("uses: ./.github/workflows/ci.yml"));
   assert.ok(read("build.yml").includes("name: devforum-topic-draft"));
-  assert.ok(review.includes("workflows: [CI]"));
+  assert.ok(review.includes("workflows: [CI, PR-Update, Pull Request]"));
   assert.doesNotMatch(review, /workflows:.*Publish|\n  shared-app:/);
-  const resolve = review.split("\n  resolve:\n")[1].split("\n  review:\n")[0];
+  const resolve = review.split("\n  resolve:\n")[1].split("\n  preview:\n")[0];
   const verify = publish.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];
   assert.ok(resolve.includes("resolve.cjs open"));
   assert.ok(resolve.includes("workflow_run.event == 'pull_request'"));

@@ -1,12 +1,11 @@
 name: Publish
 run-name: "Publish - ${{ github.event_name == 'push' && github.ref_name || inputs.target }}"
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
       target:
         description: Publication target (rehearse makes no external changes)
-        type: choice
-        options: [rehearse, state, releases, branches, pages, roblox, storage]
+        type: string
         default: rehearse
       revision:
         description: Exact current source SHA (required for manual writes)
@@ -18,8 +17,7 @@ on:
         default: false
       devforum_mode:
         description: DevForum topic delivery (draft makes no external writes)
-        type: choice
-        options: [draft, post, disabled]
+        type: string
         default: draft
       approved_draft:
         description: Exact SHA-256 from a reviewed topic draft (required for post)
@@ -33,8 +31,19 @@ on:
         description: Benchmark run attempt
         type: string
         default: '1'
-  push:
-    branches: [source]
+    secrets:
+      APP_PRIVATE_KEY:
+        required: false
+      CLOUDFLARE_PAGES_API_TOKEN:
+        required: false
+      RCLONE_OAUTH:
+        required: false
+      RCLONE_CLIENT_SECRET:
+        required: false
+      ROBLOX_API_KEY:
+        required: false
+      DEVFORUM_USER_API_KEY:
+        required: false
 permissions:
   contents: read
 concurrency:
@@ -66,7 +75,12 @@ jobs:
       - name: check required results
         env:
           RESULTS: ${{ toJSON(needs) }}
-        run: jq -e 'length == 2 and all(.[]; .result == "success" and .outputs.verified == "true")' <<< "$RESULTS"
+          CODE_WARNINGS: ${{ needs.validate.outputs.code_warnings }}
+          RULE_WARNINGS: ${{ needs.validate.outputs.rule_warnings }}
+        run: |
+          set -euo pipefail
+          jq -e 'keys == ["build","validate"] and all(.[]; .result == "success" and .outputs.verified == "true")' <<< "$RESULTS"
+          [[ "$CODE_WARNINGS" == 0 && "$RULE_WARNINGS" == 0 ]]
   authorize:
     name: authorize publication plan
     needs: required

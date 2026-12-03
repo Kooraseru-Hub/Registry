@@ -78,7 +78,11 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
    if(!q||q.version!==1||!Array.isArray(q.diagnostics)){qrows.push([label,"unavailable","–","–"]);continue;}
    const actual=q.diagnostics.filter(x=>x&&!x.fixture),count=s=>actual.filter(x=>x.severity===s).length;
    qrows.push([label,count("error"),count("warning"),count("information")]);
-   if(actual.length)notes.push("> [!NOTE]\n> **"+label+"**: "+actual.slice(0,10).map(x=>esc(x.file)+":"+esc(x.line)+" "+esc(x.message)).join("; ")+(actual.length>10?" (see artifacts for remaining findings).":""));
+   if(actual.length){
+    const items=actual.slice(0,10).map(x=>"> - "+esc(x.file)+":"+esc(x.line)+" "+esc(x.message));
+    const remaining=actual.length>10?[">","> See artifacts for remaining findings."]:[];
+    notes.push(["> [!NOTE]","> **"+label+"**",">",...items,...remaining].join("\n"));
+   }
  }
  const failed=Object.values(needs).some(x=>x.result==="failure"),cancelled=Object.values(needs).some(x=>x.result==="cancelled");
  const warn=alerts.some(a=>a.startsWith("> [!WARNING]"));
@@ -89,7 +93,7 @@ function render(config,style,template,{repository,runId,sha,needs,jobs=[],artifa
 }
 function resourceLinks(repository){
  const base="https://github.com/"+repository,dashboard="https://create.roblox.com/dashboard/creations";
- const links={publish:base+"/actions/workflows/publish.yml",benchmarkConfig:"https://github.com/"+repository+"/edit/source/config/benchmarks.json",setup:base+"/blob/source/tests/registry/benchmarks/README.md",dashboard,drafts:"https://devforum.roblox.com/my/activity/drafts",secrets:"https://github.com/organizations/"+repository.split("/")[0]+"/settings/secrets/actions"};
+ const links={publish:base+"/actions/workflows/manual.yml",benchmarkConfig:"https://github.com/"+repository+"/edit/source/config/benchmarks.json",setup:base+"/blob/source/tests/registry/benchmarks/README.md",dashboard,drafts:"https://devforum.roblox.com/my/activity/drafts",secrets:"https://github.com/organizations/"+repository.split("/")[0]+"/settings/secrets/actions"};
  return links;
 }
 function diagnosticArtifacts(inventory,env){
@@ -109,10 +113,11 @@ function diagnosticArtifacts(inventory,env){
 async function main(){
  const e=process.env,config=JSON.parse(fs.readFileSync(e.REPORT_CONFIG,"utf8")),needs=JSON.parse(e.REPORT_RESULTS);
  const style=JSON.parse(fs.readFileSync("config/reports/style.json","utf8"));style.organization=await Badge.load(e.GITHUB_REPOSITORY);const template=fs.readFileSync("config/reports/execution.md","utf8");
- const {collect,collectArtifacts,readQuality}=require(path.resolve("build/ci-packages/packages/reporting/report.cjs"));
+ const managed=path.resolve("dependencies/managed/packages/reporting/report.cjs");
+ const {collect,collectArtifacts,readQuality}=require(fs.existsSync(managed)?managed:path.resolve("build/ci-packages/packages/reporting/report.cjs"));
  const context={repository:e.GITHUB_REPOSITORY,runId:e.GITHUB_RUN_ID,attempt:e.GITHUB_RUN_ATTEMPT,sha:e.GITHUB_SHA,api:e.GITHUB_API_URL,token:e.GH_TOKEN};
  let jobs=[],artifacts=[];
- try{jobs=await collect(context);}catch{console.warn("Job details unavailable");}
+ try{jobs=(await collect(context)).map(job=>({...job,name:job.name.replace(/^(?:ship|publish) \/ /, '')}));}catch{console.warn("Job details unavailable");}
  try{artifacts=(await collectArtifacts(context)).artifacts;}catch{console.warn("Artifact inventory unavailable");}
  const quality=config.quality?readQuality(artifacts,context):{};
  fs.appendFileSync(e.GITHUB_STEP_SUMMARY,render(config,style,template,{...context,needs,jobs,artifacts,quality,details:diagnosticArtifacts(artifacts,e),links:resourceLinks(e.GITHUB_REPOSITORY)}));

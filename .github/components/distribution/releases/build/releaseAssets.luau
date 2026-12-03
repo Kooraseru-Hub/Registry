@@ -5,12 +5,13 @@ const Fs = require("@std/fs")
 const Process = require("@lute/process")
 const Hash = require("@formats/hash")
 const Glob = require("@formats/glob")
+const Json = require("@formats/json")
 
 local ReleaseAssets = {}
 export type Asset = { name: string, path: string, digest: string }
 
 --- Stage matching assets from the selected release commit and return their metadata.
-function ReleaseAssets.Stage(patterns: unknown, directory: string, commit: string): { Asset }
+function ReleaseAssets.Stage(patterns: Json.Value, directory: string, commit: string): { Asset }
 	local assets: { Asset } = {}
 	if patterns == nil then
 		return assets

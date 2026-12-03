@@ -7,7 +7,7 @@ const Visitor = require("@std/syntax/visitor")
 
 type CommentCallback = (string, Syntax.Span, boolean) -> ()
 
---- Visit comment spans from the parsed syntax tree in source order.
+--- Visit each parsed comment once, preserving its source span and block-comment flag.
 local function visitComments(file: Syntax.CstParseResult, callback: CommentCallback)
 	local seen: { [string]: boolean } = {}
 
@@ -39,7 +39,7 @@ local function visitComments(file: Syntax.CstParseResult, callback: CommentCallb
 	visitToken(file.eof)
 end
 
---- Visit line comments and provide their source spans to the callback.
+--- Parse source and forward only line comments; malformed source is left to the parser diagnostics.
 local function visitLineComments(source: string, callback: (string, Syntax.Span) -> ())
 	local parsed, file = pcall(Parser.parse, source)
 	if parsed then

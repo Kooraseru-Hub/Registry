@@ -3,35 +3,43 @@
 
 const Diagnostic = require("@ruleLinter/diagnostic")
 const Rule = require("@ruleLinter/rule")
+const Json = require("@formats/json")
 
---- Load a validator module from its declared entry point.
-local function loadRule(entry: string): unknown
+export type Module = {
+	Create: ((Json.Value) -> Module)?,
+	Check: ((Module, Rule.Context) -> { Diagnostic.Finding })?,
+}
+
+--- Load a workspace-relative rule module, propagating load failures.
+local function loadRule(entry: string): Module
 	local modulePath = "@workspace/" .. entry:gsub("/init%.luau$", ""):gsub("%.luau$", "")
 	local loaded, result = pcall(require, modulePath)
 	if not loaded then
 		error(tostring(result), 0)
 	end
+	if type(result) ~= "table" then
+		error("Rule module must return a table", 0)
+	end
 	return result
 end
 
---- Resolve a validator from the module and its settings.
-local function configure(module: unknown, settings: unknown): Rule.Rule
-	local result = module
-
-	if type(module) == "table" then
-		local create = (module :: { [string]: unknown }).Create
-		if type(create) == "function" then
-			result = (create :: (unknown) -> unknown)(settings)
-		end
+--- Instantiate a configured rule or validate an already constructed rule.
+local function configure(module: Module, settings: Json.Value): Rule.Rule
+	const create = module.Create
+	const result = if type(create) == "function" then create(settings) else module
+	if type(result) ~= "table" then
+		error("Rule factory must return a table", 0)
 	end
-
-	if type(result) ~= "table" or type(result.Check) ~= "function" then
+	const check = result.Check
+	if type(check) ~= "function" then
 		error("Rule does not implement Check", 0)
 	end
-	return result :: Rule.Rule
+	return Rule.new(function(context: Rule.Context): { Diagnostic.Finding }
+		return check(result, context)
+	end)
 end
 
---- Apply the validator to each source and collect diagnostic records.
+--- Evaluate a configured validator against each source, attributing failures to its identity.
 local function check(validator: Rule.Rule, identity: string, sources: { Rule.Context }): { Diagnostic.Diagnostic }
 	local diagnostics: { Diagnostic.Diagnostic } = {}
 	for _, source in sources do
@@ -46,7 +54,7 @@ local function check(validator: Rule.Rule, identity: string, sources: { Rule.Con
 	return diagnostics
 end
 
---- Run the configured rule entry points against the supplied sources.
+--- Load and evaluate the selected rules in order and aggregate their diagnostics.
 local function run(entries: { string }, sources: { Rule.Context }): { Diagnostic.Diagnostic }
 	local diagnostics: { Diagnostic.Diagnostic } = {}
 	for _, entry in entries do
