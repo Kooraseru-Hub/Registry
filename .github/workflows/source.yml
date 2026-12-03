@@ -12,6 +12,7 @@ jobs:
     uses: ./.github/workflows/publish.yml
     permissions:
       actions: read
+      issues: write
       contents: write
       pages: write
       id-token: write
@@ -23,7 +24,7 @@ jobs:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
       DEVFORUM_USER_API_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
   release-posts:
-    if: github.event_name == 'release'
+    if: github.event_name == 'release' && !github.event.release.draft && !github.event.release.prerelease
     uses: ./.github/workflows/devforum.yml
     permissions:
       contents: write

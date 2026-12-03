@@ -1,6 +1,10 @@
 name: Benchmark
 on:
   workflow_call:
+    inputs:
+      manual_release:
+        type: boolean
+        default: false
     secrets:
       RCLONE_OAUTH:
         required: false
@@ -55,6 +59,7 @@ jobs:
           RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
           RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
           RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          BENCHMARK_MANUAL_RELEASE: ${{ inputs.manual_release }}
           STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           STATE_SINGLE_WRITER: 'true'
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
@@ -132,6 +137,7 @@ jobs:
           RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
           RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
           RCLONE_CLIENT_ID: ${{ vars.RCLONE_CLIENT_ID }}
+          BENCHMARK_MANUAL_RELEASE: ${{ inputs.manual_release }}
           STORAGE_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
           CI_STORAGE_TIMINGS: 'true'
         run: node .github/components/governance/state/benchmark-cache.cjs save build/artifacts/benchmarks/cloud/registry

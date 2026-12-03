@@ -60,4 +60,19 @@ test("actual Git source tree ignores documentation and CI commits and recognizes
  assert.equal(key(a),key(b));assert.equal(key(a),key(c));assert.notEqual(key(a),key(a,2));
  await fs.writeFile(path.join(dir,"source","Registry.luau"),"return 2\n");const d=commit();assert.notEqual(key(a),key(d));
  await fs.writeFile(path.join(dir,"source","Registry.luau"),"return 1\n");const e=commit();assert.equal(key(a),key(e));
+ await fs.mkdir(path.join(dir,"benchmarks"));await fs.writeFile(path.join(dir,"benchmarks","matrix.lua"),"return 1\n");const f=commit();
+ await fs.writeFile(path.join(dir,"benchmarks","matrix.lua"),"return 2\n");const g=commit();
+ assert.equal(key(f),key(g));
+ const harnessKey=sha=>inputs(sha,testing,2,{cwd:dir,paths:["source","benchmarks"]}).key;
+ assert.notEqual(harnessKey(f),harnessKey(g));
+});
+
+test("benchmark cache rejects untrusted dispatches and accepts an approved source release invocation",()=>{
+ const {assertTrusted}=require("./benchmark-cache.cjs");
+ const env={GITHUB_ACTIONS:"true",GITHUB_REF:"refs/heads/source"};
+ assert.doesNotThrow(()=>assertTrusted({...env,GITHUB_EVENT_NAME:"push"},"source"));
+ assert.throws(()=>assertTrusted({...env,GITHUB_EVENT_NAME:"pull_request",BENCHMARK_MANUAL_RELEASE:"true"},"source"),/Trusted/);
+ assert.throws(()=>assertTrusted({...env,GITHUB_EVENT_NAME:"workflow_dispatch"},"source"),/Trusted/);
+ assert.throws(()=>assertTrusted({...env,GITHUB_EVENT_NAME:"workflow_dispatch",BENCHMARK_MANUAL_RELEASE:"true",GITHUB_REF:"refs/heads/topic"},"source"),/Trusted/);
+ assert.doesNotThrow(()=>assertTrusted({...env,GITHUB_EVENT_NAME:"workflow_dispatch",BENCHMARK_MANUAL_RELEASE:"true"},"source"));
 });

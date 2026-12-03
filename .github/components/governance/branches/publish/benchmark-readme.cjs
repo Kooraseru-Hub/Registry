@@ -56,8 +56,8 @@ try {
     const testing = JSON.parse(fs.readFileSync("build/state/roblox/benchmark.json","utf8"));
     if (testing.universeId !== benchmarkUniverseId || testing.placeId !== benchmarkPlaceId) throw Error("Measurement belongs to a different benchmark place");
     const cache = require("../../state/benchmark-cache.cjs");
-    const methodology = JSON.parse(fs.readFileSync("config/benchmarks.json")).methodology;
-    const identity = cache.inputs(commit, testing, methodology);
+    const {methodology,paths} = JSON.parse(fs.readFileSync("config/benchmarks.json"));
+    const identity = cache.inputs(commit, testing, methodology,{paths});
     cache.validateMeasurement({started,commit:measuredCommit,version,runtime,benchmarkUniverseId,benchmarkPlaceId},identity);
     const metadata = {
         started: started.replace("T", " ").replace("Z", " UTC"),

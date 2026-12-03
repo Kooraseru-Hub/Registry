@@ -90,6 +90,8 @@ jobs:
       contents: read
     outputs:
       automatic: ${{ steps.plan.outputs.automatic }}
+      sync_devforum: ${{ steps.plan.outputs.sync_devforum }}
+      milestones: ${{ steps.plan.outputs.milestones }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -106,6 +108,33 @@ jobs:
           CONFIRM: ${{ inputs.confirm_publication }}
           REVISION: ${{ inputs.revision }}
         run: node .github/components/quality/workflows/publication-plan.cjs
+  milestones:
+    name: reconcile changed milestones
+    needs: [required, authorize]
+    if: github.event_name == 'push' && needs.authorize.outputs.milestones != '[]'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
+      - name: sync authorized milestone changes
+        env:
+          GH_TOKEN: ${{ github.token }}
+          CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          MAINTENANCE_TARGET: milestones
+          MAINTENANCE_VERSIONS: ${{ needs.authorize.outputs.milestones }}
+        run: |
+          set -euo pipefail
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
+          dependencies/managed/bin/lute/lute run .github/components/work/maintenance.luau
   shared-app:
     name: verify shared credentials
     needs: required
@@ -207,8 +236,8 @@ jobs:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
   github:
     name: GitHub
-    needs: [required, authorize, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true') || (github.event_name == 'workflow_dispatch' && contains(fromJSON('["releases","pages"]'), inputs.target)))
+    needs: [required, authorize, initialize-state, benchmark]
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.authorize.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && ((github.event_name == 'workflow_dispatch' && inputs.target == 'pages') || (needs.benchmark.result == 'success' && needs.benchmark.outputs.verified == 'true' && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true') || (github.event_name == 'workflow_dispatch' && inputs.target == 'releases')))) }}
     uses: ./.github/workflows/github.yml
     permissions:
       contents: write
@@ -222,10 +251,12 @@ jobs:
   benchmark:
     name: Benchmark
     needs: [required, authorize, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' && needs.authorize.outputs.automatic == 'true')
+    if: github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true') || (github.event_name == 'workflow_dispatch' && inputs.target == 'releases'))
     uses: ./.github/workflows/benchmark.yml
+    with:
+      manual_release: ${{ github.event_name == 'workflow_dispatch' && inputs.target == 'releases' }}
     permissions:
-      contents: write
+      contents: read
     secrets:
       RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
       RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
@@ -241,6 +272,7 @@ jobs:
     with:
       target: ${{ inputs.target || 'rehearse' }}
       devforum_mode: ${{ inputs.devforum_mode || 'draft' }}
+      sync_on_source: ${{ needs.authorize.outputs.sync_devforum == 'true' }}
       approved_draft: ${{ inputs.approved_draft || '' }}
       benchmark_run: ${{ inputs.benchmark_run || '' }}
       benchmark_attempt: ${{ inputs.benchmark_attempt || '1' }}
@@ -372,7 +404,7 @@ jobs:
   report:
     name: execution report
     if: ${{ always() }}
-    needs: [validate, build, required, authorize, shared-app, initialize-state, roblox, github, benchmark, forum, storage, state-backup, publication-required]
+    needs: [validate, build, required, authorize, shared-app, milestones, initialize-state, roblox, github, benchmark, forum, storage, state-backup, publication-required]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     permissions:
@@ -401,7 +433,7 @@ jobs:
   publication-required:
     name: Publication Required
     if: ${{ always() }}
-    needs: [required, authorize, shared-app, initialize-state, roblox, github, benchmark, forum, storage, state-backup]
+    needs: [required, authorize, shared-app, milestones, initialize-state, roblox, github, benchmark, forum, storage, state-backup]
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
@@ -409,6 +441,7 @@ jobs:
           RESULTS: ${{ toJSON(needs) }}
           EVENT: ${{ github.event_name }}
           AUTOMATIC: ${{ needs.authorize.outputs.automatic }}
+          MILESTONES: ${{ needs.authorize.outputs.milestones }}
           TARGET: ${{ inputs.target }}
         run: |
           set -euo pipefail
@@ -416,6 +449,7 @@ jobs:
           proofs=()
           if [[ "$EVENT" == push ]]; then
             selected+=(shared-app)
+            if [[ "$MILESTONES" != "[]" ]]; then selected+=(milestones); fi
             if [[ "$AUTOMATIC" == true ]]; then
               selected+=(initialize-state roblox github benchmark forum storage state-backup)
               proofs+=(github benchmark forum)
@@ -426,7 +460,8 @@ jobs:
             case "$TARGET" in
               rehearse) ;;
               state) selected+=(initialize-state);;
-              releases|pages) selected+=(initialize-state github); proofs+=(github);;
+              releases) selected+=(initialize-state benchmark github); proofs+=(benchmark github);;
+              pages) selected+=(initialize-state github); proofs+=(github);;
               branches) selected+=(initialize-state forum state-backup); proofs+=(forum);;
               roblox) selected+=(initialize-state roblox);;
               storage) selected+=(storage);;

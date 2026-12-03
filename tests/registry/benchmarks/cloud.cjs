@@ -53,11 +53,12 @@ async function runTask(endpoint, script) {
     return lines;
 }
 
+const fixture = "build/artifacts/tests/cloud";
+
 async function main() {
     const { ROBLOX_TEST_API_KEY, ROBLOX_TEST_UNIVERSE_ID: universe, ROBLOX_TEST_PLACE_ID: place, GITHUB_SHA: commit } = process.env;
     if (!ROBLOX_TEST_API_KEY || ![universe, place].every(id => /^[1-9]\d*$/.test(id || "")) ||
         !/^[a-f0-9]{40}$/.test(commit || "")) throw new Error("Missing roblox-test credentials or source revision");
-    const fixture = "build/artifacts/tests/cloud";
     const output = process.env.BENCHMARK_OUTPUT || "build/artifacts/benchmarks/cloud/registry";
     build(fixture);
     const address = `universes/${universe}/places/${place}`;
@@ -85,7 +86,9 @@ async function main() {
     fs.writeFileSync(path.join(output, "measurement.json"), JSON.stringify({ started, commit, version, runtime: "Roblox Open Cloud", benchmarkUniverseId: universe, benchmarkPlaceId: place }) + "\n");
 }
 
-if (!process.argv.includes("--check")) {
+if (process.argv.includes("--prepare")) {
+    build(fixture);
+} else if (!process.argv.includes("--check")) {
     main().catch(error => {
         console.error(error.message);
         process.exitCode = 1;

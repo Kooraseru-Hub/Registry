@@ -52,6 +52,7 @@ jobs:
     permissions:
       actions: read
       contents: write
+      issues: write
       pages: write
       id-token: write
     with:

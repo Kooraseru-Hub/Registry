@@ -86,14 +86,21 @@ jobs:
             const tags=JSON.parse(process.env.TAGS||'[]');
             if(!Array.isArray(tags)||!tags.every(t=>typeof t==='string'))throw Error('Invalid release inventory');
             const config=JSON.parse(fs.readFileSync('build/resolved/devforum/main.json'));
+            const prepared=[];
             for(const [i,tag] of tags.entries()){
-              const plan=await prepare(process.env.GITHUB_REPOSITORY,tag,config,{token:process.env.GH_TOKEN});
+              const repository=process.env.GITHUB_REPOSITORY;
+              const response=await fetch('https://api.github.com/repos/'+repository+'/releases/tags/'+encodeURIComponent(tag),{headers:{Accept:'application/vnd.github+json',Authorization:'Bearer '+process.env.GH_TOKEN},redirect:'error',signal:AbortSignal.timeout(20000)});
+              if(!response.ok)throw Error('Release inventory lookup failed (HTTP '+response.status+')');
+              const release=await response.json();
+              if(release.draft||release.prerelease)continue;
+              const plan=await prepare(repository,tag,config,{token:process.env.GH_TOKEN});
               const dir=path.join('build/devforum-release',String(i));fs.mkdirSync(dir,{recursive:true});
               fs.writeFileSync(path.join(dir,'announcement.json'),JSON.stringify(plan,null,2)+'\n');
               fs.writeFileSync(path.join(dir,'announcement.md'),plan.raw);
+              prepared.push(tag);
             }
-            fs.writeFileSync('build/devforum-release/inventory.json',JSON.stringify(tags)+'\n');
-            console.log(tags.length ? 'Prepared '+tags.length+' release post plans' : 'No new releases; no post changes required');
+            fs.writeFileSync('build/devforum-release/inventory.json',JSON.stringify(prepared)+'\n');
+            console.log(prepared.length ? 'Prepared '+prepared.length+' release post plans' : 'No new releases; no post changes required');
           })().catch(e=>{console.error(e.message);process.exitCode=1});
           NODE
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9

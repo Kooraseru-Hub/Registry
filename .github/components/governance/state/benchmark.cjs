@@ -40,7 +40,8 @@ async function verifyPrivate(testing,demo,{key,request=fetch}={}){
 }
 async function main(){
  const e=process.env;
- if(e.GITHUB_ACTIONS!=="true"||e.ACT==="true"||e.GITHUB_EVENT_NAME!=="push"||e.GITHUB_REF!=="refs/heads/"+e.CI_DEFAULT_BRANCH)throw Error("Trusted default branch required");
+ const cache=require("./benchmark-cache.cjs");
+ cache.assertTrusted(e,e.CI_DEFAULT_BRANCH);
  const demo=read("build/state/roblox/testing.json");
  let testing=fs.existsSync("build/state/roblox/benchmark.json")?read("build/state/roblox/benchmark.json"):null;
  const {paths,destination,methodology}=read("config/benchmarks.json");
@@ -60,13 +61,10 @@ async function main(){
    testing=candidate;
   }
  }
- const last=read("build/state/benchmarks/latest.json");
- const cache=require("./benchmark-cache.cjs");
- let result=decide({testing,demo,last,commit:e.GITHUB_SHA,paths,compare:()=>true});
+ let result=decide({testing,demo,last:null,commit:e.GITHUB_SHA,paths});
  if(testing){
-  const current=cache.inputs(e.GITHUB_SHA,testing,methodology);
-  if(cache.matchesPublished(last,current))result={status:"unchanged",...testing};
-  else if(await cache.withStore(store=>cache.load(store,current,"build/artifacts/benchmarks/cloud/registry")))result={status:"cached",...testing};
+  const current=cache.inputs(e.GITHUB_SHA,testing,methodology,{paths});
+  if(await cache.withStore(store=>cache.load(store,current,"build/artifacts/benchmarks/cloud/registry")))result={status:"cached",...testing};
  }
  console.log("Benchmark decision: "+result.status);
  if(result.status==="setup-required"){
