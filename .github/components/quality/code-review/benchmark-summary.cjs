@@ -41,33 +41,17 @@ async function discover(preview,context,request=fetch){
         return valid(receipt,context)?{url,receipt}:null;
     }catch{return null;}
 }
-function section(data,theme,badge){
+function section(data){
     const rows=["## Benchmarks",""];
     if(!data)return rows.concat("No candidate measurement is available for this revision.").join("\n");
     const {receipt:r,url}=data;
     const root=url+r.head+"/";
-    const run="https://github.com/"+r.repository+"/actions/runs/"+r.run;
-    const pct=n=>((n-1)*100>=0?"+":"")+((n-1)*100).toFixed(2)+"%";
-    const num=n=>Number(n.toPrecision(4)).toString();
-    rows.push(marker+JSON.stringify(data)+" -->",
-        '<div align="center">',badge(theme,"benchmarks","compared","workflow.3","lu:ChartColumn",run),
-        badge(theme,"raw measurements","the data","workflow.2","lu:Package",run+"#artifacts"),
-        badge(theme,"execution","what happened","workflow.1","githubactions",run),'</div>',"",
-        "<details open>","<summary>Performance matrix</summary>","");
-    for(const [phase,title] of [["cold","Cold resolution"],["warm","Warm resolution"]]){
-        rows.push("#### "+title,"","| Baseline | Candidate |","| :---: | :---: |",
-            "| ![Baseline]("+root+phase+"-base.svg) | ![Candidate]("+root+phase+"-head.svg) |","",
-            "![Relative change]("+root+phase+"-diff.svg)","");
+    const image=(phase,kind,label)=>"!["+phase+" "+label+"]("+root+phase+"-"+kind+".svg)";
+    rows.push(marker+JSON.stringify(data)+" -->","",
+        "| Cold resolution | Warm resolution |","| :---: | :---: |");
+    for(const [kind,label] of [["base","Baseline"],["head","Candidate"],["diff","Relative change"],["bars","Comparison"]]){
+        rows.push("| "+image("cold",kind,label)+" | "+image("warm",kind,label)+" |");
     }
-    rows.push("</details>","","<details open>","<summary>Performance comparison</summary>","",
-        "![Cold resolution comparison]("+root+"cold-bars.svg)","","![Warm resolution comparison]("+root+"warm-bars.svg)","",
-        "| Measurement | Baseline | Candidate | Change |","| :--- | ---: | ---: | ---: |");
-    for(const [phase,unit,title] of [["cold","µs","Cold resolution"],["warm","ns","Warm resolution"]]){
-        const p=r.phases[phase];
-        rows.push("| "+title+" | "+num(p.baseline)+" "+unit+" | "+num(p.candidate)+" "+unit+" | "+pct(p.ratio)+" |");
-    }
-    rows.push("","</details>","",
-        "<sub>Baseline: "+r.base.slice(0,12)+"; candidate: "+r.head.slice(0,12)+". Same workload and Roblox engine version; independent execution sessions, alternating order. Lower is better. Absolute values are medians of cell medians; change is the median of matched-cell ratios, not the ratio of aggregate medians.</sub>");
     return rows.join("\n");
 }
 function replaceSection(body,content){

@@ -23,3 +23,7 @@ The intersection parameter did not reject an unknown key in the pinned analyzer.
 ## Third inference experiment
 
 The second experiment correctly rejected the inferred missing key in the live analyzer (run 46951169233). It also exposed an incompatibility between the recursive Registry type instantiated with a raw key union and with the union intersected with string. Keep Resolvable as keyof, and constrain the callable path inside Registry and its checked implementation instead. This preserves the public key alias and uses the same specialization for explicitly annotated and inferred registries. The negative test now accepts sourcemap-qualified diagnostic filenames without accepting unrelated errors. The explicit unknown on the checked read-only input boundary is intentional because ModuleScript exports and heterogeneous entries cannot be safely assumed to have a single concrete value type. This does not prove per-key return inference.
+
+## Fourth inference experiment
+
+Run 46967092998 confirms that missing keys are rejected, but assignment of an inferred Registry to its equivalent explicitly annotated type still fails. Remove the recursive self dependency: Get ignores its receiver, so it accepts a table receiver rather than requiring an identical recursive Registry instantiation. Keep the original positive and negative tests unchanged. This is a receiver-type relaxation, not a cast; runtime lookup behavior is unchanged. Per-key return inference remains unproven.
