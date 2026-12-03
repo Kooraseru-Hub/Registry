@@ -1,0 +1,3 @@
+# Live review diagnostics
+
+Each completed PR CI revision supplies whole-tree compiler and rule findings. The trusted PR feedback job attaches inline review comments where GitHub supports a diff anchor, including context lines; other findings appear in rolling comments linked to exact source lines. Stale, duplicate or manually resolved bot-only findings are deleted when a complete inventory is available; unresolved current findings are retained. Human discussions are preserved. Stale revisions cannot mutate current comments. Missing reports do not clear previous findings. Accepted-source commit-comment publishing is disabled. Existing historical commit comments are not bulk deleted. Blocking scope is unchanged, and no release or benchmark permissions were expanded.

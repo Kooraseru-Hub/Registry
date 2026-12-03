@@ -46,3 +46,10 @@ test("completed diagnostic failures defer the gate while infrastructure failures
 	assert.equal(validationExitCode(review([finding], new Set())), 0);
 	assert.equal(validationExitCode(review([{ ...finding, infrastructure: true }], null)), 1);
 });
+
+test("sourcemap-qualified diagnostics anchor to the actual source file",()=>{
+    const root="/tmp/review-fixture";
+    const actual=diagnosticOutput(root+"/source/Registry.luau [game/ReplicatedStorage/Registry]:12:4: error: [Roblox Luau] Wrong type",root);
+    assert.equal(actual[0].file,"source/Registry.luau");
+    assert.equal(actual[0].line,12);
+});

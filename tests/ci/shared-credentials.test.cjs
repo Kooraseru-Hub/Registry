@@ -26,7 +26,9 @@ test("App authentication is restricted to trusted follow-up jobs",()=>{
  assert.match(source,/actions: read/);
  assert.doesNotMatch(source,/permission-actions: read|permission-contents: read/);
  assert.match(source,/permission-pull-requests: write/);
- assert.match(source,/GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \|\| github\.token \}\}/);
+ assert.match(source,/GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \}\}/);
+ assert.doesNotMatch(source,/GH_TOKEN: \$\{\{ steps\.app\.outputs\.token \|\| github\.token \}\}/);
+ assert.match(source,/if: steps\.installation\.outputs\.can-review != 'true'\n\s+run: exit 1/);
  assert.match(source,/GH_READ_TOKEN: \$\{\{ github\.token \}\}/);
  assert.match(source,/REVIEW_APP_SLUG: \$\{\{ steps\.installation\.outputs\.slug \}\}/);
  assert.doesNotMatch(workflow("ci"),/create-github-app-token|secrets\.APP_PRIVATE_KEY/);
