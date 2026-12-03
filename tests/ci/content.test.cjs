@@ -389,14 +389,22 @@ test("benchmark rasterization retains ordinary and bold text using the real publ
 });
 
 
-test("automatic benchmark and DevForum synchronization require trusted source pushes", () => {
+test("benchmarked releases and DevForum synchronization stay behind trusted source gates", () => {
   const workflow = fs.readFileSync(path.join(root, ".github/workflows/publish.yml"), "utf8");
   const entry = fs.readFileSync(path.join(root, ".github/components/governance/branches/publish/run.luau"), "utf8");
   assert.match(fs.readFileSync(path.join(root, ".github/workflows/source.yml"), "utf8"), /^  push:\n    branches: \[source\]/m);
   const delivery = fs.readFileSync(path.join(root, ".github/workflows/forum.yml"), "utf8");
   assert.ok(delivery.includes("github.ref_name == github.event.repository.default_branch"));
   assert.doesNotMatch(workflow,/benchmark_universe:|benchmark_place:|inputs\.target == 'benchmark'/);
-  assert.match(workflow,/benchmark:\n[\s\S]*?if: github\.ref_name == github\.event\.repository\.default_branch && \(github\.event_name == 'push' && needs\.authorize\.outputs\.automatic == 'true'\)/);
+  const benchmark = workflow.split("\n  benchmark:\n")[1].split("\n  forum:\n")[0];
+  assert.match(benchmark,/needs: \[required, authorize, initialize-state\]/);
+  assert.ok(benchmark.includes("github.ref_name == github.event.repository.default_branch"));
+  assert.ok(benchmark.includes("github.event_name == 'push' && needs.authorize.outputs.automatic == 'true'"));
+  assert.ok(benchmark.includes("github.event_name == 'workflow_dispatch' && inputs.target == 'releases'"));
+  const publishGitHub = workflow.split("\n  github:\n")[1].split("\n  benchmark:\n")[0];
+  assert.match(publishGitHub,/needs: \[required, authorize, initialize-state, benchmark\]/);
+  assert.ok(publishGitHub.includes("needs.benchmark.outputs.verified == 'true'"));
+  assert.ok(delivery.includes("github.event_name == 'push' && inputs.sync_on_source"));
   assert.doesNotMatch(delivery,/CI_BENCHMARK_SYNC|inputs\.target == 'benchmark'/);
   assert.ok(delivery.includes("drive.cjs publish"));
   assert.ok(delivery.includes("mode: load"));
