@@ -59,3 +59,11 @@ test("manual summary recovery uses current PR identity and rejects old or unrela
     run.head_sha=sha;run.workflow_id=11;assert.throws(()=>recover(event,{...env,RECOVERY_RUN:"99"},get),/Unexpected intake/);
     assert.throws(()=>recover(event,{...env,GITHUB_REF:"refs/heads/feature"},get),/default-branch/);
 });
+
+test("execution reports use Registry's pinned collectors instead of the incompatible loader",()=>{
+    for(const name of ["ci","review"]){
+        const report=workflow(name).split("\n  report:\n")[1];
+        assert.match(report,/path: build\/ci-packages/);
+        assert.doesNotMatch(report,/--only tools\.reporting/);
+    }
+});
