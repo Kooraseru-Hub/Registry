@@ -15,6 +15,14 @@ function select(event,{target,confirm,revision,current,requested,files=[]}){
  if(target!=="rehearse"&&(confirm!==true||revision!==current))throw Error("Explicit confirmation of the current source revision is required");
  return {automatic:false,target};
 }
+function stableReleaseTag(index,revision){
+ if(!sha.test(revision||"")||!Array.isArray(index?.releases))throw Error("Invalid staged release inventory or revision");
+ const current=index.releases.filter(entry=>entry.commit===revision);
+ if(current.some(entry=>typeof entry.prerelease!=="boolean"))throw Error("Invalid staged release status");
+ const stable=current.filter(entry=>entry.prerelease===false&&/^v?(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)$/.test(entry.tag));
+ if(stable.length>1)throw Error("Multiple full releases target the same revision");
+ return stable[0]?.tag||"";
+}
 function main(){
  const e=process.env;
  if(!sha.test(e.GITHUB_SHA||"")||e.GITHUB_REF!=="refs/heads/"+e.DEFAULT_BRANCH)throw Error("Publication requires the accepted default branch");
@@ -32,5 +40,5 @@ function main(){
  fs.appendFileSync(e.GITHUB_OUTPUT,"automatic="+plan.automatic+"\nsync_devforum="+(e.GITHUB_EVENT_NAME==="push"&&forum.sync_on_source!==false)+"\n");
  console.log(plan.automatic?"Product inputs changed: automatic reconciliation selected":e.GITHUB_EVENT_NAME==="push"?"Infrastructure-only revision: no external writes selected":"Selected "+plan.target);
 }
-module.exports={select,automaticPath,milestoneVersions};
+module.exports={select,automaticPath,milestoneVersions,stableReleaseTag};
 if(require.main===module){try{main()}catch(e){console.error(e.message);process.exitCode=1}}

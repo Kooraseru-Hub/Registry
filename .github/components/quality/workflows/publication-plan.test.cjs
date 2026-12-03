@@ -18,3 +18,15 @@ test("source milestone automation selects only changed version records",()=>{
  const {milestoneVersions}=require("./publication-plan.cjs");
  assert.deepEqual(milestoneVersions(["config/issues/milestones/records/2.1.0.json","config/issues/milestones/records/2.1.0.json","config/issues/milestones/records/.gitkeep","releases/2.0.0/release.json"]),["2.1.0"]);
 });
+
+test("Creator Store requires a full release at exactly the accepted source revision",()=>{
+ const {stableReleaseTag}=require("./publication-plan.cjs");
+ const other="b".repeat(40);
+ const stable={tag:"2.0.0",commit:other,prerelease:false};
+ const preview={tag:"2.1.0",commit:sha,prerelease:true};
+ assert.equal(stableReleaseTag({releases:[stable,preview]},sha),"");
+ assert.equal(stableReleaseTag({releases:[stable,preview]},other),"2.0.0");
+ assert.equal(stableReleaseTag({releases:[{...preview,tag:"2.1.0-rc.1",prerelease:false}]},sha),"");
+ assert.equal(stableReleaseTag({releases:[{...preview,prerelease:false}]},sha),"2.1.0");
+ assert.throws(()=>stableReleaseTag({releases:[{...preview,prerelease:undefined}]},sha),/Invalid/);
+});
