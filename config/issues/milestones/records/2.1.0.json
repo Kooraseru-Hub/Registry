@@ -1,5 +1,5 @@
 {
-  "description": "Registry 2.1.0: key-dependent lookup types, lazy ModuleScript export inference, and verified cold-load and warm-lookup benchmarks. Ship as a GitHub prerelease before any DevForum update.",
+  "description": "Registry 2.1.0: key-dependent lookup types, lazy ModuleScript export inference, and verified cold-load and warm-lookup benchmarks. Ship the GitHub prerelease without DevForum or Creator Store updates.",
   "version": "2.1.0",
   "status": "planned"
 }

@@ -1,10 +1,6 @@
 name: Roblox
 on:
   workflow_call:
-    inputs:
-      target:
-        type: string
-        default: 'rehearse'
     secrets:
       RCLONE_OAUTH:
         required: false
@@ -15,8 +11,48 @@ on:
 permissions:
   contents: read
 jobs:
+  stable-release:
+    name: verify full release
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      contents: read
+    outputs:
+      tag: ${{ steps.verify.outputs.tag }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
+        with:
+          node-version: '24'
+      - uses: actions/download-artifact@9000827ccba6bdab643e8b6fd33ac0654aef8333
+        with:
+          name: releases
+          path: build/github/releases
+      - name: verify stable release is published at the accepted revision
+        id: verify
+        env:
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+          tag="$(node -e 'const {stableReleaseTag}=require("./.github/components/quality/workflows/publication-plan.cjs"); console.log(stableReleaseTag(require("./build/github/releases/index.json"),process.env.GITHUB_SHA))')"
+          if [ -z "$tag" ]; then
+            echo "No full release for this revision; no Creator Store writes"
+            exit 0
+          fi
+          gh release view "$tag" --repo "$GITHUB_REPOSITORY" --json tagName,isDraft,isPrerelease |
+            jq -e --arg tag "$tag" '.tagName == $tag and .isDraft == false and .isPrerelease == false' >/dev/null
+          ref="refs/tags/$tag"
+          actual="$(git ls-remote origin "$ref" "$ref^{}" | awk -v ref="$ref" '$2 == ref {raw=$1} $2 == ref "^{}" {peeled=$1} END {print (peeled ? peeled : raw)}')"
+          test "$actual" = "$GITHUB_SHA"
+          printf 'tag=%s\n' "$tag" >> "$GITHUB_OUTPUT"
   roblox:
     name: publish model
+    needs: stable-release
+    if: needs.stable-release.outputs.tag != ''
     runs-on: ubuntu-latest
     timeout-minutes: 15
     environment: roblox-publish
@@ -57,11 +93,8 @@ jobs:
         run: node .github/components/governance/state/resolve.cjs
       - name: compare model revision
         id: plan
-        env:
-          PREVIOUS: ${{ github.event.before }}
-          REQUESTED: ${{ github.ref_name == github.event.repository.default_branch && (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox')) }}
         run: |
-          if [ "$REQUESTED" != true ]; then echo 'Model publication not requested'; exit 0; fi
+          set -euo pipefail
           config=build/resolved/roblox/registry.json
           if ! jq -e '.enabled == true and .mode == "publish" and (.assetId != null)' "$config" >/dev/null; then
             if [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
@@ -74,17 +107,6 @@ jobs:
           echo "asset-id=$(jq -er .assetId "$config")" >> "$GITHUB_OUTPUT"
           echo "asset-name=$(jq -er .name "$config")" >> "$GITHUB_OUTPUT"
           echo 'publish=true' >> "$GITHUB_OUTPUT"
-          if [ "$GITHUB_EVENT_NAME" = push ]; then
-            if [ -z "$PREVIOUS" ] || ! git cat-file -e "$PREVIOUS^{commit}" 2>/dev/null; then
-              echo "::error::Cannot establish source changes; use explicit roblox dispatch"
-              exit 1
-            fi
-            changed="$(node .github/components/governance/state/model-changed.cjs "$PREVIOUS" "$GITHUB_SHA")"
-            if [ "$changed" = false ]; then
-              echo "No model source or model identity changes; reconcile metadata only"
-              exit 0
-            fi
-          fi
           if [ "$GITHUB_RUN_ATTEMPT" != 1 ]; then
             echo "::error::Inspect the previous Roblox operation before explicitly dispatching a new publication"
             exit 1
@@ -95,8 +117,8 @@ jobs:
         env:
           PUBLISH_MODEL: ${{ steps.plan.outputs.model }}
         run: |
-          git fetch --quiet --no-tags origin "refs/heads/$GITHUB_REF_NAME"
-          git diff --quiet "$GITHUB_SHA" FETCH_HEAD -- source/ .github/components/source/build/archive.sh config/publishing/roblox/ .github/components/governance/state/roblox-config.cjs .github/components/governance/state/resolve.cjs
+          set -euo pipefail
+          test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
           if [ "$PUBLISH_MODEL" = true ]; then test "$GITHUB_RUN_ATTEMPT" = 1; fi
       - name: verify resolved model destination matches plan
         if: steps.plan.outputs.publish == 'true'

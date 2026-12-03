@@ -124,7 +124,7 @@ jobs:
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1
         with:
           node-version: '24'
-      - run: node dependencies/packages/core/dependencyLoader/index.ts --only luau.lute --exec luau.lute --version
+      - run: node dependencies/packages/core/dependencyLoader/index.ts
       - name: sync authorized milestone changes
         env:
           GH_TOKEN: ${{ github.token }}
@@ -223,13 +223,11 @@ jobs:
         run: node .github/components/governance/state/resolve.cjs
   roblox:
     name: Roblox
-    needs: [required, authorize, initialize-state]
-    if: github.ref_name == github.event.repository.default_branch && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true') || (github.event_name == 'workflow_dispatch' && inputs.target == 'roblox'))
+    needs: [required, authorize, initialize-state, github]
+    if: ${{ !cancelled() && needs.required.result == 'success' && needs.authorize.result == 'success' && needs.initialize-state.result == 'success' && github.ref_name == github.event.repository.default_branch && ((github.event_name == 'workflow_dispatch' && inputs.target == 'roblox') || (needs.github.result == 'success' && needs.github.outputs.verified == 'true' && ((github.event_name == 'push' && needs.authorize.outputs.automatic == 'true') || (github.event_name == 'workflow_dispatch' && inputs.target == 'releases')))) }}
     uses: ./.github/workflows/roblox.yml
     permissions:
       contents: read
-    with:
-      target: ${{ inputs.target || 'rehearse' }}
     secrets:
       RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
       RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
@@ -460,7 +458,7 @@ jobs:
             case "$TARGET" in
               rehearse) ;;
               state) selected+=(initialize-state);;
-              releases) selected+=(initialize-state benchmark github); proofs+=(benchmark github);;
+              releases) selected+=(initialize-state benchmark github roblox); proofs+=(benchmark github);;
               pages) selected+=(initialize-state github); proofs+=(github);;
               branches) selected+=(initialize-state forum state-backup); proofs+=(forum);;
               roblox) selected+=(initialize-state roblox);;
