@@ -14,5 +14,6 @@
     "chartZoom": 2,
     "chartDisplay": 690,
     "policy": "resvg-0.50.0-v2"
-  }
+  },
+  "sync_on_source": false
 }

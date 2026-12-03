@@ -10,7 +10,8 @@ const { configFromFile } = require("../template-updates/version.cjs");
 const ROOT = path.resolve(__dirname, "../../../..");
 const REQUIRED = [
   ".github/workflows/ci.yml",
-  ".github/workflows/publish.yml",
+  ".github/workflows/source.yml",
+  ".github/workflows/manual.yml",
   "dependencies/dependencies.json",
   "dependencies/dependencies.lock",
 ];

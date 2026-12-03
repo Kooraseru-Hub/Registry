@@ -7,6 +7,9 @@
     "$schema": {
       "type": "string"
     },
+    "sync_on_source": {
+      "type": "boolean"
+    },
     "enabled": {
       "type": "boolean"
     },

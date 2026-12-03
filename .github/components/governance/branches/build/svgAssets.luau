@@ -2,6 +2,7 @@
 --!strict
 
 const Fs = require("@std/fs")
+const Json = require("@formats/json")
 const Net = require("@std/net")
 const Process = require("@lute/process")
 
@@ -136,7 +137,7 @@ function SvgAssets.Sanitize(data: string): string
 end
 
 --- Stage static ShieldCN artwork using the existing Lute HTTP and filesystem libraries.
-function SvgAssets.StageBadges(destination: string, manifest: { [string]: unknown }, cached: ((string, string) -> string?)?): ()
+function SvgAssets.StageBadges(destination: string, manifest: Json.Object, cached: ((string, string) -> string?)?): ()
 	Fs.createDirectory(destination, { makeParents = true })
 
 	-- Resolve each source independently before staging the validated artwork.

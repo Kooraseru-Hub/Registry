@@ -10,15 +10,96 @@ const Runner = require("@ruleLinter/runner")
 const Diagnostic = require("@ruleLinter/diagnostic")
 const Rule = require("@ruleLinter/rule")
 
-type Variant = { index: number, settings: unknown }
+type Variant = { index: number, settings: Json.Value }
 type Entry = {
 	id: string, directory: string, entry: string, readme: string,
-	configurable: boolean, settings: unknown, variants: { Variant },
+	configurable: boolean, settings: Json.Value, variants: { Variant },
 	settingsFor: { [string]: number },
 }
 type Request = { sources: { string }, entries: { Entry }, scoped: { source: string?, fixture: boolean? }? }
 
-const request = Json.decode(Io.input()) :: Request
+--- Require a string from the decoded editor protocol rather than asserting its type.
+local function text(value: Json.Value, field: string): string
+	if type(value) ~= "string" then error("Invalid editor request string: " .. field, 0) end
+	return value
+end
+
+--- Require a numeric field from the decoded editor protocol.
+local function numberField(value: Json.Value, field: string): number
+	if type(value) ~= "number" then error("Invalid editor request number: " .. field, 0) end
+	return value
+end
+
+--- Require a boolean field from the decoded editor protocol.
+local function booleanField(value: Json.Value, field: string): boolean
+	if type(value) ~= "boolean" then error("Invalid editor request boolean: " .. field, 0) end
+	return value
+end
+
+--- Preserve array ordering and reject nonnumeric or sparse keys.
+local function array(value: Json.Value, field: string): Json.Array
+	if type(value) ~= "table" then error("Invalid editor request array: " .. field, 0) end
+	const items: Json.Array = {}
+	for index, item in value do
+		if type(index) ~= "number" or index % 1 ~= 0 or index < 1 or index > #value then
+			error("Invalid editor request array index: " .. field, 0)
+		end
+		items[index] = item
+	end
+	return items
+end
+
+--- Decode a rule entry while validating every field used by the editor runner.
+local function readEntry(value: Json.Value): Entry
+	const fields = Json.record(value)
+	const variants: { Variant } = {}
+	const settingsFor: { [string]: number } = {}
+
+	-- Configuration variants are selected by their numeric index.
+	for _, item in array(fields.variants, "variants") do
+		const variant = Json.record(item)
+		table.insert(variants, { index = numberField(variant.index, "variant.index"), settings = variant.settings })
+	end
+	-- Validate the source-to-settings index before evaluating a rule.
+	for path, index in Json.record(fields.settingsFor) do
+		settingsFor[path] = numberField(index, "settingsFor")
+	end
+	return {
+		id = text(fields.id, "id"), directory = text(fields.directory, "directory"),
+		entry = text(fields.entry, "entry"), readme = text(fields.readme, "readme"),
+		configurable = booleanField(fields.configurable, "configurable"),
+		settings = fields.settings, variants = variants, settingsFor = settingsFor,
+	}
+end
+
+--- Validate the incoming editor request before loading any rule module.
+local function readRequest(value: Json.Value): Request
+	const fields = Json.record(value)
+	const sources: { string } = {}
+	const entries: { Entry } = {}
+	-- Validate all source paths and rule entries before processing them.
+	for _, source in array(fields.sources, "sources") do
+		table.insert(sources, text(source, "source"))
+	end
+	-- Preserve the supplied rule order and checked configuration.
+	for _, entry in array(fields.entries, "entries") do
+		table.insert(entries, readEntry(entry))
+	end
+	local scoped: { source: string?, fixture: boolean? }? = nil
+
+	-- A scoped request may carry an unsaved source buffer and a fixture flag.
+	if fields.scoped ~= nil then
+		const data = Json.record(fields.scoped)
+		const source = data.source
+		const fixture = data.fixture
+		if source ~= nil and type(source) ~= "string" then error("Invalid scoped.source", 0) end
+		if fixture ~= nil and type(fixture) ~= "boolean" then error("Invalid scoped.fixture", 0) end
+		scoped = { source = if type(source) == "string" then source else nil, fixture = if type(fixture) == "boolean" then fixture else nil }
+	end
+	return { sources = sources, entries = entries, scoped = scoped }
+end
+
+const request = readRequest(Json.decode(Io.input()))
 const sources: { Rule.Context } = {}
 const sourceHashes: { [string]: string } = {}
 for _, path in request.sources do
@@ -35,7 +116,7 @@ if #request.entries == 0 then
 	print("Repository rules: no validators discovered")
 end
 
---- Emit a structured finding for the editor with its origin and source hash.
+--- Emit a source-hashed finding with its fixture and checker provenance for the editor.
 local function emit(file: string, rule: Entry, finding: Diagnostic.Finding, fixture: boolean, failure: ("fixture" | "checker")?)
 	print("::rule-finding::" .. Json.encode({
 		file = file, sourceHash = sourceHashes[file], source = if fixture then "Rule fixture" else rule.id,
@@ -47,16 +128,16 @@ local function emit(file: string, rule: Entry, finding: Diagnostic.Finding, fixt
 	}))
 end
 
---- Report that a rule could not be loaded or executed.
-local function checkerFailed(rule: Entry, failure: unknown)
+--- Report an unexpected rule failure as an error attributed to the checker.
+local function checkerFailed<T>(rule: Entry, failure: T)
 	emit(rule.entry, rule, {
 		line = 1, column = 1, endLine = 1, endColumn = 1, severity = "error",
 		message = "Checker failed: " .. tostring(failure),
 	}, false, "checker")
 end
 
---- Report invalid settings and identify the affected override when known.
-local function settingsFailed(rule: Entry, failure: unknown, index: number?)
+--- Report a rule configuration error with the optional failing settings index.
+local function settingsFailed<T>(rule: Entry, failure: T, index: number?)
 	print("::rule-settings-error::" .. Json.encode({ rule = rule.id, message = tostring(failure), index = index }))
 end
 
@@ -67,7 +148,7 @@ for _, rule in request.entries do
 		checkerFailed(rule, module)
 		continue
 	end
-	if rule.configurable and (type(module) ~= "table" or type((module :: { [string]: unknown }).Create) ~= "function") then
+	if rule.configurable and type(module.Create) ~= "function" then
 		checkerFailed(rule, "A rule with settings.json must export Create(settings)")
 		continue
 	end

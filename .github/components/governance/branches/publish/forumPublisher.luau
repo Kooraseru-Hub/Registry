@@ -35,7 +35,7 @@ local function previousBlob(directory: string, path: string): string?
 end
 
 --- Read the previous upload snapshot if it exists.
-local function previousManifest(_: string): { [string]: unknown }?
+local function previousManifest(_: string): Json.Object?
 	const data = Fs.readFileToString("build/state/devforum/main.json")
 
 	return if data then Json.record(Json.decode(data)) else nil
@@ -98,7 +98,7 @@ printf 'User-Api-Key: %s\nUser-Api-Client-Id: %s\n' "$DEVFORUM_UPLOAD_KEY" "$DEV
 end
 
 --- Reserve the exact artwork before upload and persist the returned native reference.
-local function receipt(mode: string, file: string, name: string, reference: string?): { [string]: unknown }
+local function receipt(mode: string, file: string, name: string, reference: string?): Json.Object
 	const command = { "node", ".github/components/governance/branches/publish/upload-journal.cjs", mode, file, name }
 
 	if reference then
@@ -189,17 +189,17 @@ function Publisher.Run(directory: string, hasParent: boolean, key: string, clien
 	table.sort(recoveredReferences)
 
 	const adoption = if type(seed.adopt) == "table" then Json.record(seed.adopt) else {}
-	const oldSources: { [string]: unknown } = if type(record.badgeSources) == "table" then Json.record(record.badgeSources) else {}
+	const oldSources: Json.Object = if type(record.badgeSources) == "table" then Json.record(record.badgeSources) else {}
 	const badgeSources = Json.record(ReadmeTemplate.Badges().static)
 	const settings = Json.record(seed.render)
 	const badgeZoom, chartZoom = settings.badgeZoom, settings.chartZoom
 	assert(type(badgeZoom) == "number" and type(chartZoom) == "number")
 	const priorDigests = if type(record.badgeSourceFingerprints) == "table" then Json.record(record.badgeSourceFingerprints) else {}
-	const sourceDigests: { [string]: string } = {}
+	const sourceDigests: Json.Object = {}
 	local fetched = 0
 	local sourceReused = 0
 	const oldPngs = if type(record.pngs) == "table" then Json.record(record.pngs) else {}
-	const pngs: { [string]: unknown } = {}
+	const pngs: Json.Object = {}
 	Fs.createDirectory(`{directory}/{PNG_ROOT}`, { makeParents = true })
 	local reused = 0
 	local uploaded = 0

@@ -15,6 +15,9 @@ on:
       approved_draft:
         type: string
         default: ''
+      sync_on_source:
+        type: boolean
+        default: false
       measured:
         type: boolean
         default: false
@@ -169,8 +172,10 @@ jobs:
         run: |
           test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
       - name: inspect current public image storage
+        if: github.event_name == 'workflow_dispatch' || inputs.sync_on_source
         run: node .github/components/governance/state/inspect-forum-images.cjs
       - name: synchronize devforum topic and cached artwork
+        if: github.event_name == 'workflow_dispatch' || inputs.sync_on_source
         env:
           RCLONE_OAUTH: ${{ secrets.RCLONE_OAUTH }}
           RCLONE_CLIENT_SECRET: ${{ secrets.RCLONE_CLIENT_SECRET }}
@@ -185,6 +190,12 @@ jobs:
           DEVFORUM_UPLOAD_CLIENT: ${{ vars.DEVFORUM_USER_API_CLIENT_ID || 'discourse-mcp' }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
         run: dependencies/managed/bin/lute/lute run .github/components/governance/branches/publish/run.luau
+      - name: preserve verified DevForum state without touching the forum
+        if: github.event_name == 'push' && !inputs.sync_on_source
+        run: |
+          set -euo pipefail
+          mkdir -p build/github/branches/main/state/devforum
+          cp build/state/devforum/main.json build/github/branches/main/state/devforum/main.json
       - name: retain topic reconciliation result
         if: ${{ !cancelled() }}
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
@@ -215,6 +226,7 @@ jobs:
           node .github/components/governance/state/drive.cjs publish build/github/branches/main build/state-publication "$PRIOR_MAIN"
   posts:
     name: posts
+    if: github.event_name == 'push' && inputs.sync_on_source
     runs-on: ubuntu-latest
     timeout-minutes: 10
     environment: ci-devforum
@@ -249,6 +261,7 @@ jobs:
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
       - name: reconcile release posts
+        if: github.event_name == 'push' && inputs.sync_on_source
         env:
           GH_TOKEN: ${{ github.token }}
           DEVFORUM_UPLOAD_KEY: ${{ secrets.DEVFORUM_USER_API_KEY }}
@@ -298,14 +311,16 @@ jobs:
           EVENT: ${{ github.event_name }}
           TARGET: ${{ inputs.target }}
           MODE: ${{ inputs.devforum_mode }}
+          SYNC_ON_SOURCE: ${{ inputs.sync_on_source }}
         run: |
           set -euo pipefail
           if [[ "$EVENT" == push ]]; then
-            selected=(forum-draft branches posts)
+            selected=(forum-draft branches)
+            if [[ "$SYNC_ON_SOURCE" == true ]]; then selected+=(posts); fi
           elif [[ "$TARGET" == branches ]]; then
             case "$MODE" in
-              draft|disabled) selected=(forum-draft posts);;
-              post) selected=(forum-draft branches posts);;
+              draft|disabled) selected=(forum-draft);;
+              post) selected=(forum-draft branches);;
               *) exit 1;;
             esac
           else

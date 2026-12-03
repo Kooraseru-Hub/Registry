@@ -1,7 +1,7 @@
 name: PR Benchmark (Cloud)
 run-name: "Benchmark PR #${{ inputs.pr }} at ${{ inputs.revision }}"
 on:
-  workflow_dispatch:
+  workflow_call:
     inputs:
       pr:
         description: Reviewed pull request number (same repository only)
@@ -11,6 +11,11 @@ on:
         description: Exact reviewed candidate commit SHA
         type: string
         required: true
+    secrets:
+      ROBLOX_API_KEY:
+        required: false
+      CLOUDFLARE_PAGES_API_TOKEN:
+        required: false
 permissions:
   contents: read
 jobs:

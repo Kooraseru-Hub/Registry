@@ -21,7 +21,7 @@ if (![run, attempt].every(value => typeof value === "string" && /^[1-9]\d*$/.tes
 if (!current) {
  const workflow = JSON.parse(execFileSync("gh", ["api", `repos/${repo}/actions/runs/${run}`], { encoding: "utf8" }));
  if (workflow.head_sha !== commit || workflow.head_branch !== branch || workflow.head_repository?.full_name !== repo ||
-     ![".github/workflows/benchmark.yml",".github/workflows/publish.yml"].includes(workflow.path) || !["workflow_dispatch","push"].includes(workflow.event) || workflow.conclusion !== "success") {
+     !(workflow.path === ".github/workflows/source.yml" ? workflow.event === "push" : [".github/workflows/benchmark.yml",".github/workflows/publish.yml"].includes(workflow.path) && ["workflow_dispatch","push"].includes(workflow.event)) || workflow.conclusion !== "success") {
    throw new Error("Benchmark artifact does not belong to the trusted source revision");
  }
 }
@@ -56,8 +56,8 @@ try {
     const testing = JSON.parse(fs.readFileSync("build/state/roblox/benchmark.json","utf8"));
     if (testing.universeId !== benchmarkUniverseId || testing.placeId !== benchmarkPlaceId) throw Error("Measurement belongs to a different benchmark place");
     const cache = require("../../state/benchmark-cache.cjs");
-    const methodology = JSON.parse(fs.readFileSync("config/benchmarks.json")).methodology;
-    const identity = cache.inputs(commit, testing, methodology);
+    const {methodology,paths} = JSON.parse(fs.readFileSync("config/benchmarks.json"));
+    const identity = cache.inputs(commit, testing, methodology,{paths});
     cache.validateMeasurement({started,commit:measuredCommit,version,runtime,benchmarkUniverseId,benchmarkPlaceId},identity);
     const metadata = {
         started: started.replace("T", " ").replace("Z", " UTC"),

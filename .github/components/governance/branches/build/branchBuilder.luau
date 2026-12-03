@@ -3,20 +3,21 @@
 
 const Fs = require("@std/fs")
 const Toml = require("@formats/toml")
+const Json = require("@formats/json")
 const ReadmeTemplate = require("@components/governance/branches/build/readmeTemplate")
 const Glob = require("@formats/glob")
 const Process = require("@lute/process")
 const SvgAssets = require("./svgAssets")
 
-const CONFIG_ROOT = "config/branches"
-const CONTENT_ROOT = "content/repo"
-const OUTPUT_ROOT = "build/github/branches"
-const LOCAL_RESULTS = Process.env.REGISTRY_BENCHMARK_RESULTS
-
 local BranchBuilder = {}
 BranchBuilder.__index = BranchBuilder
 
 export type BranchBuilder = setmetatable<{}, typeof(BranchBuilder)>
+
+const CONFIG_ROOT = "config/branches"
+const CONTENT_ROOT = "content/repo"
+const OUTPUT_ROOT = "build/github/branches"
+const LOCAL_RESULTS = Process.env.REGISTRY_BENCHMARK_RESULTS
 
 --- Ensure the branch staging path is a directory before writing to it.
 local function ensureDirectory(path: string): ()
@@ -195,11 +196,6 @@ local function overlayTemplates(
 	return copied
 end
 
---- Create a branch builder with no per-run state.
-function BranchBuilder.new(): BranchBuilder
-	return setmetatable({}, BranchBuilder)
-end
-
 --- Build the configured branch trees for the publication step.
 function BranchBuilder.Run(_: BranchBuilder): ()
 	if not (Fs.exists(CONTENT_ROOT) and Fs.type(CONTENT_ROOT) == "dir") then
@@ -236,18 +232,18 @@ function BranchBuilder.Run(_: BranchBuilder): ()
 			error(`{path}: branch record filename must end in .toml`, 0)
 		end
 		validateBranch(name, path)
-		local configuration = Toml.decode(Fs.readFileToString(path))
+		const configuration = Json.record(Toml.decode(Fs.readFileToString(path)))
 		if type(configuration) ~= "table" or type(configuration.branch) ~= "table" then
 			error(`{path}: expected a [branch] table`, 0)
 		end
-		local value = configuration.branch
+		const value = Json.record(configuration.branch)
 		if type(value.source) ~= "table" then
 			error(`{path}: branch requires a source glob array`, 0)
 		end
 		local branchRoot = `{OUTPUT_ROOT}/{name}`
 		ensureDirectory(branchRoot)
 		local sources: { string } = {}
-		for _, source in value.source :: { unknown } do
+		for _, source in value.source do
 			if type(source) ~= "string" then error(`{path}: source globs must be strings`, 0) end
 			table.insert(sources, source)
 		end
@@ -290,6 +286,11 @@ function BranchBuilder.Run(_: BranchBuilder): ()
 	if branchCount == 0 then
 		print(`No repository branches are configured under {CONFIG_ROOT}`)
 	end
+end
+
+--- Create a branch builder with no per-run state.
+function BranchBuilder.new(): BranchBuilder
+	return setmetatable({}, BranchBuilder)
 end
 
 return BranchBuilder

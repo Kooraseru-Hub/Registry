@@ -1,10 +1,18 @@
 {
   "paths": [
-    "source/"
+    "source",
+    "tests/registry/benchmarks",
+    "tests/registry/Lookup",
+    "tests/registry/Studio",
+    ".github/workflows/benchmark.yml",
+    "config/roblox/sourcemap.json",
+    "tests/registry/suite.json",
+    ".vscode/config/luau/generate-sourcemap.cjs",
+    "dependencies/packages/checks/testSuites"
   ],
   "destination": {
     "universeId": "10780160114",
     "placeId": "102080357844149"
   },
-  "methodology": 1
+  "methodology": 2
 }

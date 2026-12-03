@@ -8,13 +8,13 @@ test("Registry uses organization Roblox key without changing the internal proces
 });
 test("App authentication is restricted to trusted follow-up jobs",()=>{
  const review=workflow("review"),publish=workflow("publish"),job=publish.split("\n  shared-app:\n")[1].split("\n  initialize-state:\n")[0];
- assert.match(review,/workflows: \[CI\]/);
+ assert.match(review,/workflows: \[CI, PR-Update, Pull Request\]/);
  assert.doesNotMatch(review,/workflow_run\.name == 'Publish'|\n  shared-app:/);
  assert.match(job,/needs: required/);
  assert.match(job,/github.event_name == 'push' && github.ref_name == github.event.repository.default_branch/);
  assert.match(review,/workflow_run.event == 'pull_request'/);
  assert.match(job,/permission-metadata: read/);
- const source=review.split("\n  review:\n")[1].split("\n  preview:\n")[0];
+ const source=review.split("\n  feedback:\n")[1].split("\n  resolve-closure:\n")[0];
  for(const j of [job,source]){
   assert.match(j,/uses: actions\/create-github-app-token@[a-f0-9]{40}/);
   assert.match(j,/client-id: /);
@@ -35,7 +35,7 @@ test("App authentication is restricted to trusted follow-up jobs",()=>{
 });
 
 test("preview deploy and retirement use shared credentials and Registry's renderer",()=>{
- for(const name of ["review","preview","close"]){
+ for(const name of ["review","preview"]){
   const source=workflow(name);
   assert.match(source,/CLOUDFLARE_API_TOKEN: \$\{\{ secrets\.CLOUDFLARE_PAGES_API_TOKEN \}\}/);
   assert.match(source,/CLOUDFLARE_ACCOUNT_ID: \$\{\{ vars\.CLOUDFLARE_ACCOUNT_ID \}\}/);
@@ -55,9 +55,12 @@ test("automatic workflow graph has only the isolated PR feedback handoff",()=>{
   assert.doesNotMatch(stage,/^  (push|pull_request|pull_request_target|workflow_run|release|workflow_dispatch):/m);
  }
  for(const name of ["validate","build"])assert.doesNotMatch(workflow(name),/secrets\.(APP_PRIVATE_KEY|ROBLOX_API_KEY|DEVFORUM_USER_API_KEY|CLOUDFLARE_PAGES_API_TOKEN)/);
- assert.match(workflow("close"),/pull_request_target:\n    types: \[closed\]/);
- assert.match(workflow("close"),/ref: \$\{\{ github\.sha \}\}/);
- assert.doesNotMatch(workflow("close"),/ref: \$\{\{ github\.event\.pull_request\.head/);
+ assert.deepEqual(files.filter(n=>/^  (pull_request|pull_request_target|workflow_run|push|release|workflow_dispatch):/m.test(workflow(n.slice(0,-4)))),["ci.yml","manual.yml","review.yml","source.yml"]);
+ assert.match(workflow("ci"),/types: \[.*closed\]/);
+ assert.doesNotMatch(workflow("ci"),/pull_request_target:|secrets\./);
+ assert.match(workflow("review"),/resolve\.cjs closed/);
+ assert.match(workflow("review"),/ref: \$\{\{ github\.sha \}\}/);
+ assert.doesNotMatch(workflow("review"),/ref: \$\{\{ github\.event\.pull_request\.head/);
  assert.doesNotMatch(workflow("devforum"),/^  (push|pull_request):/m);
  assert.doesNotMatch(workflow("roblox"),/configure experience|experience-link|experience-run\.cjs|tryPlaceId/);
  assert.doesNotMatch(workflow("roblox"),/^  roblox-plan:/m);
@@ -69,7 +72,7 @@ test("previews consume the shared organization project without a repository-spec
  assert.match(config,/^shared = true$/m);
  assert.match(config,/^enabled = true$/m);
  assert.doesNotMatch(config,/^cloudflare_(project|domain)\s*=/m);
- for(const name of ["build","review","preview","close","publish"]){
+ for(const name of ["build","review","preview","publish"]){
   assert.match(workflow(name),/CLOUDFLARE_PAGES_PROJECT: \$\{\{ vars\.CLOUDFLARE_PAGES_PROJECT \}\}/);
  }
  assert.doesNotMatch(workflow("build"),/secrets\.CLOUDFLARE_PAGES_API_TOKEN/);
