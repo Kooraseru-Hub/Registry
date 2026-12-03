@@ -30,8 +30,8 @@ jobs:
         run: node .github/components/quality/code-review/resolve.cjs open
   review:
     name: publish review
-    needs: resolve
-    if: needs.resolve.outputs.pr != ''
+    needs: [resolve, summary]
+    if: needs.resolve.outputs.pr != '' && needs.summary.result == 'success'
     runs-on: ubuntu-latest
     permissions:
       actions: read
@@ -123,8 +123,34 @@ jobs:
           CLOUDFLARE_ACCOUNT_ID: ${{ vars.CLOUDFLARE_ACCOUNT_ID }}
   summary:
     name: update summary
-    needs: [resolve, review, preview]
+    needs: [resolve, preview]
     if: always() && !cancelled() && needs.resolve.outputs.pr != ''
+    runs-on: ubuntu-latest
+    concurrency:
+      group: ci-pr-${{ needs.resolve.outputs.pr }}
+      queue: max
+      cancel-in-progress: false
+    permissions:
+      actions: read
+      contents: read
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          PR_NUMBER: ${{ needs.resolve.outputs.pr }}
+          REQUEST_SHA: ${{ needs.resolve.outputs.sha }}
+          CI_STATUS: ${{ github.event.workflow_run.conclusion }}
+          CI_RUN_ID: ${{ github.event.workflow_run.id }}
+          PREVIEW_RESULT: ${{ needs.preview.result }}
+        run: node .github/components/quality/code-review/summary.cjs
+  summary_failure:
+    name: update summary after review failure
+    needs: [resolve, review, preview, summary]
+    if: always() && !cancelled() && needs.summary.result == 'success' && needs.review.result == 'failure' && needs.resolve.outputs.pr != ''
     runs-on: ubuntu-latest
     concurrency:
       group: ci-pr-${{ needs.resolve.outputs.pr }}
