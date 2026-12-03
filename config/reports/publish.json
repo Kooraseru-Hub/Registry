@@ -45,6 +45,14 @@
     "state-backup": {
       "label": "State verification",
       "jobName": "verify publication state"
+    },
+    "authorize": {
+      "label": "Publication plan",
+      "jobName": "authorize publication plan"
+    },
+    "publication-required": {
+      "label": "Publication Required",
+      "jobName": "Publication Required"
     }
   },
   "repairs": {

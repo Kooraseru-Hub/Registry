@@ -1,6 +1,10 @@
 name: DevForum
 on:
   workflow_call:
+    outputs:
+      verified:
+        description: Every selected required publication job succeeded
+        value: ${{ jobs.completion.outputs.verified }}
     inputs:
       target:
         type: string
@@ -279,3 +283,35 @@ jobs:
           name: publication-post-results
           path: build/reporting/posts
           if-no-files-found: ignore
+  completion:
+    name: verify selected jobs
+    if: ${{ always() }}
+    needs: [forum-draft, branches, posts]
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    outputs:
+      verified: ${{ steps.verify.outputs.verified }}
+    steps:
+      - id: verify
+        env:
+          RESULTS: ${{ toJSON(needs) }}
+          EVENT: ${{ github.event_name }}
+          TARGET: ${{ inputs.target }}
+          MODE: ${{ inputs.devforum_mode }}
+        run: |
+          set -euo pipefail
+          if [[ "$EVENT" == push ]]; then
+            selected=(forum-draft branches posts)
+          elif [[ "$TARGET" == branches ]]; then
+            case "$MODE" in
+              draft|disabled) selected=(forum-draft posts);;
+              post) selected=(forum-draft branches posts);;
+              *) exit 1;;
+            esac
+          else
+            exit 1
+          fi
+          for job in "${selected[@]}"; do
+            jq -e --arg job "$job" '.[$job].result == "success"' <<< "$RESULTS"
+          done
+          echo 'verified=true' >> "$GITHUB_OUTPUT"
