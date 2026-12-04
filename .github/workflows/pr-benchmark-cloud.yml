@@ -11,7 +11,12 @@ on:
         description: Exact reviewed candidate commit SHA
         type: string
         required: true
+      confirm_private_destination:
+        type: boolean
+        default: false
     secrets:
+      APP_PRIVATE_KEY:
+        required: false
       ROBLOX_API_KEY:
         required: false
       CLOUDFLARE_PAGES_API_TOKEN:
@@ -25,8 +30,12 @@ jobs:
     timeout-minutes: 5
     env:
       DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+      CONFIRMED: ${{ inputs.confirm_private_destination }}
     steps:
-      - run: test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+      - run: |
+          test "$GITHUB_EVENT_NAME" = workflow_dispatch
+          test "$GITHUB_REF" = "refs/heads/$DEFAULT_BRANCH"
+          test "$CONFIRMED" = true
   measure:
     needs: admission
     runs-on: ubuntu-latest
@@ -65,9 +74,10 @@ jobs:
         run: |
           [[ "$BENCHMARK_PR" =~ ^[1-9][0-9]{0,8}$ && "$BENCHMARK_HEAD" =~ ^[a-f0-9]{40}$ ]]
           gh api "repos/$GITHUB_REPOSITORY/pulls/$BENCHMARK_PR" | jq -e --arg repo "$GITHUB_REPOSITORY" --arg base "$BENCHMARK_BASE" --arg head "$BENCHMARK_HEAD" --arg branch "$CI_DEFAULT_BRANCH" '.state == "open" and .head.repo.full_name == $repo and .base.repo.full_name == $repo and .head.sha == $head and .base.sha == $base and .base.ref == $branch'
+          test "$(gh api "repos/$GITHUB_REPOSITORY/git/ref/heads/$CI_DEFAULT_BRANCH" --jq .object.sha)" = "$BENCHMARK_BASE"
           git fetch --no-tags origin "refs/pull/$BENCHMARK_PR/head"
           test "$(git rev-parse FETCH_HEAD)" = "$BENCHMARK_HEAD"
-      - name: Run matched binary matrices without saved-place uploads
+      - name: Run both revisions per task with alternating order
         env:
           ROBLOX_TEST_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
           ROBLOX_TEST_CONFIRM: private-dedicated
@@ -112,9 +122,17 @@ jobs:
         with:
           name: pr-benchmark-comparison
           path: build/pr-benchmark
+      - name: Create the repository-scoped benchmark feedback token
+        id: app
+        uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+        with:
+          client-id: ${{ vars.APP_CLIENT_ID || vars.APP_ID }}
+          private-key: ${{ secrets.APP_PRIVATE_KEY }}
+          permission-pull-requests: write
       - name: Publish static charts and update the existing summary
         env:
-          GH_TOKEN: ${{ github.token }}
+          GH_TOKEN: ${{ steps.app.outputs.token }}
+          SUMMARY_APP_SLUG: ${{ steps.app.outputs.app-slug }}
           BENCHMARK_PR: ${{ inputs.pr }}
           BENCHMARK_HEAD: ${{ inputs.revision }}
           CI_DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}

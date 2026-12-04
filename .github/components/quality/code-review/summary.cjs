@@ -7,9 +7,21 @@ function centered(items){return '<div align="center">\n  '+items.join("\n  ")+'\
 function badge(theme,label,value,slot,icon,href){const image='<img alt="'+esc(label+": "+value)+'" src="'+esc(Badge.url(theme,{label,value,slot,icon}))+'">';return href?'<a href="'+esc(href)+'">'+image+'</a>':image;}
 const MARKER = "<!-- template-ci:documentation-preview:v1 -->";
 const SHA = /^[a-f0-9]{40}$/;
-function owned(comment) {
-  return Number.isSafeInteger(comment?.id) && comment.user?.id === 41898282 &&
-    typeof comment.body === "string" && comment.body.includes(MARKER);
+function owned(comment,appSlug="") {
+  if(!Number.isSafeInteger(comment?.id)||typeof comment.body!=="string"||!comment.body.startsWith(MARKER+"\n"))return false;
+  if(!appSlug)return comment.user?.id===41898282;
+  return /^[a-z0-9][a-z0-9-]*$/i.test(appSlug)&&comment.user?.type==="Bot"&&
+    comment.user?.login?.toLowerCase()===(appSlug+"[bot]").toLowerCase();
+}
+const matchesRevision=(comment,sha)=>comment?.body.includes("/commit/"+sha+")");
+const complete=comment=>/\*\*CI:\*\* (Passed|Failed)/.test(comment?.body||"");
+function canonical(comments,appSlug,sha) {
+  const own=comments.filter(c=>owned(c,appSlug));
+  return own.find(c=>matchesRevision(c,sha)&&complete(c))||own.find(c=>matchesRevision(c,sha))||own[0];
+}
+function generated(comment) {
+  return comment.body.startsWith(MARKER+'\n<div align="center">\n  <h2>Pull request summary</h2>')||
+    comment.body.startsWith(MARKER+'\n### Documentation preview\n');
 }
 function deployed(body, repository, sha) {
   if (!body || !SHA.test(sha)) return null;
@@ -39,33 +51,52 @@ function render({repository,sha,status,run,preview,reviewResult,previewResult,fa
  }
  return rows.join("\n").replace(/—/g,"–").replace(/·/g,",");
 }
-async function sync({repository,pr,sha,status,run,reviewResult,previewResult,theme},request) {
+async function sync({repository,pr,sha,status,run,reviewResult,previewResult,theme,appSlug="",readToken},request) {
   if(!/^[\w.-]+\/[\w.-]+$/.test(repository)||!/^\d+$/.test(pr)||!SHA.test(sha)||
     !["pending","success","failure"].includes(status)||(run&&!/^\d+$/.test(run)))throw Error("Invalid PR summary context");
   const base="/repos/"+repository;
   const current=async()=>{const p=await request("GET",base+"/pulls/"+pr);return p.state==="open"&&p.head.sha===sha&&p.base.repo.full_name===repository?p:null;};
   const active=await current();if(!active)return;
   const list=await request("GET",base+"/issues/"+pr+"/comments?per_page=100",undefined,true);
-  const previous=list.find(owned);
-  const preview=deployed(previous?.body,repository,sha);
-  // Never regress a completed summary if an intake event is delayed.
-  if(status==="pending"&&(preview||previous?.body.includes("/commit/"+sha+")")&&/\*\*CI:\*\* (Passed|Failed)/.test(previous.body)))return;
+  if(appSlug&&!/^[a-z0-9][a-z0-9-]*$/i.test(appSlug))throw Error("Invalid feedback App identity");
+  const previous=canonical(list,appSlug,sha);
+  const ownedSummaries=list.filter(c=>owned(c,appSlug));
+  const preview=[previous,...ownedSummaries].map(c=>deployed(c?.body,repository,sha)).find(Boolean);
+  // Never regress a completed summary if a delayed update requests pending.
+  if(status==="pending"&&matchesRevision(previous,sha)&&complete(previous))return;
   const failedJobs=[],jobs=[];
   if(status!=="pending"&&run){
-    const pages=await request("GET",base+"/actions/runs/"+run+"/jobs?per_page=100",undefined,true);
+    const pages=await request("GET",base+"/actions/runs/"+run+"/jobs?per_page=100",undefined,true,readToken);
     for(const item of pages.flatMap(page=>page.jobs||[])){jobs.push(item);if(item.conclusion==="failure"&&typeof item.name==="string")failedJobs.push(item.name);}
   }
   const context={repository,pr,head:sha,base:active.base.sha,repositoryId:process.env.GITHUB_REPOSITORY_ID};
-  const benchmark=Benchmark.fromComment(previous?.body,context)||await Benchmark.discover(preview,context);
+  const benchmark=[previous,...ownedSummaries].map(c=>Benchmark.fromComment(c?.body,context)).find(Boolean)||await Benchmark.discover(preview,context);
   const body=render({repository,sha,status,run,preview,reviewResult,previewResult,failedJobs,jobs,benchmark,theme:theme||await Badge.load(repository)});
-  if(!await current()||previous?.body===body)return;
-  if(previous)await request("PATCH",base+"/issues/comments/"+previous.id,{body});
-  else await request("POST",base+"/issues/"+pr+"/comments",{body});
+  if(!await current())return;
+  if(previous){
+    if(previous.body!==body)await request("PATCH",base+"/issues/comments/"+previous.id,{body});
+  }else{
+    const added=await request("POST",base+"/issues/"+pr+"/comments",{body});
+    if(appSlug&&!owned(added,appSlug))throw Error("GitHub did not confirm the expected feedback App author");
+  }
+  // Retire only this App's unchanged generated duplicates with no reactions, after the replacement exists.
+  if(appSlug)for(const duplicate of ownedSummaries.filter(c=>c.id!==previous?.id&&generated(c))){
+    const endpoint=base+"/issues/comments/"+duplicate.id;
+    if(!await current())return;
+    const fresh=await request("GET",endpoint);
+    if(owned(fresh,appSlug)&&fresh.body===duplicate.body&&fresh.reactions?.total_count===0&&await current())
+      await request("DELETE",endpoint);
+  }
 }
-function api(method,endpoint,body,paginate=false){
+function api(method,endpoint,body,paginate=false,token){
   const args=["api","--method",method,endpoint,...(paginate?["--paginate","--slurp"]:[]),...(body?["--input","-"]:[])];
-  const result=JSON.parse(execFileSync("gh",args,{encoding:"utf8",input:body?JSON.stringify(body):undefined,timeout:45000,maxBuffer:8*1024*1024}));
+  const output=execFileSync("gh",args,{encoding:"utf8",input:body?JSON.stringify(body):undefined,timeout:45000,maxBuffer:8*1024*1024,env:token?{...process.env,GH_TOKEN:token}:process.env});
+  const result=output.trim()?JSON.parse(output):null;
   return paginate?result.flat():result;
 }
-module.exports={sync,render,deployed,owned,badge,api};
-if(require.main===module)sync({repository:process.env.GITHUB_REPOSITORY,pr:process.env.PR_NUMBER,sha:process.env.REQUEST_SHA,status:process.env.CI_STATUS,run:process.env.CI_RUN_ID,reviewResult:process.env.REVIEW_RESULT,previewResult:process.env.PREVIEW_RESULT},api).catch(e=>{console.error(e.message);process.exitCode=1});
+module.exports={sync,render,deployed,owned,canonical,badge,api};
+if(require.main===module){
+ const appSlug=process.env.SUMMARY_APP_SLUG;
+ if(!appSlug){console.error("Missing authenticated feedback App identity");process.exitCode=1;}
+ else sync({appSlug,readToken:process.env.GH_READ_TOKEN,repository:process.env.GITHUB_REPOSITORY,pr:process.env.PR_NUMBER,sha:process.env.REQUEST_SHA,status:process.env.CI_STATUS,run:process.env.CI_RUN_ID,reviewResult:process.env.REVIEW_RESULT,previewResult:process.env.PREVIEW_RESULT},api).catch(e=>{console.error(e.message);process.exitCode=1});
+}

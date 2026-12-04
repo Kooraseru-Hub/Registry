@@ -8,6 +8,12 @@ function valid(receipt,{repository,pr,head,base}){
         receipt.head!==head||receipt.base!==base||!SHA.test(head||"")||!SHA.test(base||"")||
         typeof receipt.run!=="string"||!/^\d+$/.test(receipt.run)||receipt.tasks!==12||receipt.version!=="1"||
         typeof receipt.engine!=="string"||!/^[-\w.]{1,100}$/.test(receipt.engine))return false;
+    if(receipt.pairing!=="same-task-ab-ba-v1"||!Array.isArray(receipt.pairs)||receipt.pairs.length!==12||
+        receipt.pairs.some((p,i)=>{
+            const pass=i%2,group=Math.floor(i/2)%3+1,phase=i<6?"cold":"warm";
+            return p?.phase!==phase||p.group!==group||p.pass!==pass||!Array.isArray(p.order)||
+                p.order.join(",")!==((group+pass)%2?"head,base":"base,head");
+        }))return false;
     return Object.entries(groups).every(([phase,names])=>{
         const p=receipt.phases?.[phase];
         return p&&[p.baseline,p.candidate,p.ratio].every(positive)&&
@@ -48,7 +54,7 @@ function section(data){
     const root=url+r.head+"/";
     const image=(phase,kind,label)=>`  <img width="49%" alt="${phase} ${label}" src="${root}${phase}-${kind}.svg">`;
     rows.push(marker+JSON.stringify(data)+" -->","",
-        '<p align="center"><strong>Cold resolution (left) · Warm resolution (right)</strong></p>');
+        '<p align="center"><strong>Cold resolution (left) · Warm resolution (right)</strong><br>Paired in the same task, with both execution orders per cell.</p>');
     for(const [kind,label] of [["base","Baseline"],["head","Candidate"],["diff","Relative change"],["bars","Comparison"]]){
         rows.push("",'<p align="center">',image("cold",kind,label),image("warm",kind,label),"</p>");
     }

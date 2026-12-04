@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path");
 const Badge=require("../reporting/badges.cjs");
-const {owned,badge,api}=require("./summary.cjs");
+const {canonical,badge,api}=require("./summary.cjs");
 const B=require("./benchmark-summary.cjs");
 const SHA=/^[a-f0-9]{40}$/;
 const shared=path.resolve("build/ci-packages/packages/documentation");
@@ -57,7 +57,9 @@ async function main(){
     if(!verified)throw Error("Published benchmark assets could not be verified");
     if(!await current())throw Error("PR changed after chart deployment");
     const comments=api("GET","/repos/"+repository+"/issues/"+pr+"/comments?per_page=100",undefined,true);
-    const comment=comments.find(owned);
+    const appSlug=env.SUMMARY_APP_SLUG;
+    if(!appSlug)throw Error("Missing authenticated benchmark feedback App identity");
+    const comment=canonical(comments,appSlug,receipt.head);
     if(!comment||!comment.body.includes("/commit/"+receipt.head+")"))throw Error("Current PR summary is not ready");
     const body=B.replaceSection(comment.body,B.section({url,receipt},await Badge.load(repository),badge));
     if(!await current())throw Error("PR changed before summary update");
