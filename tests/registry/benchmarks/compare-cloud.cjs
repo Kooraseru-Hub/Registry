@@ -28,25 +28,33 @@ function workload(phase,group,pass){
         'local root = roots[1]',
         'local storage = game:GetService("ServerStorage")',
         'print("REGISTRY_ENGINE " .. version())',
+        'local measured = {}',
         'for _, side in {"'+sides.join('", "')+'"} do',
         '  local fixture = root:FindFirstChild(side)',
         '  assert(fixture and fixture:IsA("Folder"))',
         '  fixture.Parent = storage',
         '  assert(require(fixture.Matrix).Run('+(phase==="cold")+', '+group+', '+group+', '+first+', '+last+', side))',
+        '  measured[#measured + 1] = side',
         '  fixture:Destroy()',
         'end',
+        'print("REGISTRY_PAIR_ORDER " .. table.concat(measured, ","))',
         'root:Destroy()',
     ].join("\n");
 }
 function parsePair(lines,phase,group,pass){
     const expected=ordering(group,pass),first=pass*2+1,last=first+1;
-    const records={base:[],head:[]},seen=new Set(),finished=[];
+    const records={base:[],head:[]},seen=new Set(),finished=new Set();
     const engines=lines.filter(line=>/^REGISTRY_ENGINE [\w.-]{1,100}$/.test(line));
+    const orders=lines.filter(line=>line.startsWith("REGISTRY_PAIR_ORDER "));
+    if(orders.length!==1||orders[0]!=="REGISTRY_PAIR_ORDER "+expected.join(","))throw Error("Wrong side or order in paired registry trial");
     for(const line of lines){
         if(!line.startsWith("PAIR "))continue;
         const [,side,body]=/^PAIR (base|head) (.+)$/.exec(line)||[];
-        if(side!==expected[finished.length])throw Error("Wrong side or order in paired registry trial");
-        if(body==="REGISTRY_GRID COMPLETE "+phase){finished.push(side);continue;}
+        if(!side)throw Error("Invalid paired record prefix");
+        if(body==="REGISTRY_GRID COMPLETE "+phase){
+            if(finished.has(side))throw Error("Duplicate paired completion");
+            finished.add(side);continue;
+        }
         const [,kind,col,row,calls,trial,direct,registry]=/^REGISTRY_GRID (cold|warm) (\d+) (\d+) (\d+) (\d+) (\d+\.\d+) (\d+\.\d+)$/.exec(body)||[];
         const column=Number(col), sample=Number(trial), identity=[side,col,row,trial].join("/");
         if(kind!==phase||column<(group-1)*10+1||column>group*10||Number(row)<1||Number(row)>30||sample<first||sample>last
@@ -54,7 +62,7 @@ function parsePair(lines,phase,group,pass){
             throw Error("Unexpected or duplicate paired matrix entry");
         seen.add(identity);records[side].push(body);
     }
-    if(engines.length!==1||finished.length!==2||records.base.length!==600||records.head.length!==600)throw Error("Incomplete paired matrix group");
+    if(engines.length!==1||finished.size!==2||records.base.length!==600||records.head.length!==600)throw Error("Incomplete paired matrix group");
     return {engine:engines[0].slice("REGISTRY_ENGINE ".length),records,order:expected};
 }
 async function measure(){

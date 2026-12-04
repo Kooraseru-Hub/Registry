@@ -28,7 +28,7 @@ test("incomplete or incomparable measurements are rejected",()=>{
 const paired=require("./compare-cloud.cjs");
 test("each Registry task measures both revisions, while reversing trial order per cell",()=>{
     function records(phase,group,pass){
-        return ["REGISTRY_ENGINE 0.749",...paired.ordering(group,pass).flatMap(side=>{
+        return ["REGISTRY_ENGINE 0.749","REGISTRY_PAIR_ORDER "+paired.ordering(group,pass).join(","),...paired.ordering(group,pass).flatMap(side=>{
             const lines=[];
             for(let col=(group-1)*10+1;col<=group*10;col++)for(let row=1;row<=30;row++)
                 for(let t=pass*2+1;t<=pass*2+2;t++)lines.push(`PAIR ${side} REGISTRY_GRID ${phase} ${col} ${row} 16 ${t} 0.001000000 0.002000000`);
@@ -41,5 +41,6 @@ test("each Registry task measures both revisions, while reversing trial order pe
     assert.match(paired.workload("warm",1,1),/in \{"base", "head"\}/);
     assert.throws(()=>paired.parsePair(second,"warm",1,0),/Wrong side or order/);
     assert.throws(()=>paired.parsePair(first.slice(0,-1),"warm",1,0),/Incomplete paired/);
-    assert.throws(()=>paired.parsePair([first[0],first[1],...first.slice(1)],"warm",1,0),/duplicate/);
+    assert.deepEqual(paired.parsePair([...first].reverse(),"warm",1,0).order,["head","base"]);
+    assert.throws(()=>paired.parsePair([...first,first[2]],"warm",1,0),/duplicate/);
 });
