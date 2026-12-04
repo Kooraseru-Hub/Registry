@@ -69,7 +69,7 @@ local function indices(size: number, orderType: string): { number }
 end
 
 --- Runs the full matrix in one phase and emits paired raw timings.
-local function run(cold: boolean, firstGroup: number?, lastGroup: number?): boolean
+local function run(cold: boolean, firstGroup: number?, lastGroup: number?, firstTrial: number?, lastTrial: number?, side: string?): boolean
 	const phase = if cold then "cold" else "warm"
 	const types = if cold then bodies else orders
 	const levels = if cold then coldSteps else warmSizes
@@ -92,7 +92,7 @@ local function run(cold: boolean, firstGroup: number?, lastGroup: number?): bool
 					measure(modules, paths, registry, order, calls, true)
 				end
 
-				for trial = 1, 4 do
+				for trial = firstTrial or 1, lastTrial or 4 do
 					local requireTime, registryTime = 0, 0
 					local requireSum, registrySum = 0, 0
 
@@ -118,7 +118,7 @@ local function run(cold: boolean, firstGroup: number?, lastGroup: number?): bool
 						warn("REGISTRY_GRID checksum mismatch")
 						return false
 					end
-					print(string.format("REGISTRY_GRID %s %d %d %d %d %.9f %.9f",
+					print((if side then "PAIR " .. side .. " " else "") .. string.format("REGISTRY_GRID %s %d %d %d %d %.9f %.9f",
 						phase, (group - 1) * 10 + level, row, calls, trial, requireTime, registryTime))
 				end
 				for _, moduleScript in modules do moduleScript:Destroy() end
@@ -128,7 +128,7 @@ local function run(cold: boolean, firstGroup: number?, lastGroup: number?): bool
 	end
 
 	-- Emit the completion marker only after every paired trial succeeds.
-	print("REGISTRY_GRID COMPLETE " .. phase)
+	print((if side then "PAIR " .. side .. " " else "") .. "REGISTRY_GRID COMPLETE " .. phase)
 	return true
 end
 

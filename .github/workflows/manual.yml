@@ -6,13 +6,17 @@ on:
       target:
         description: Operation to run
         type: choice
-        options: [rehearse, state, releases, branches, pages, storage, roblox, maintenance-rehearse, labels, milestones, pr, branch, delete-pr, delete-branch, repair-pr-feedback, benchmark, release-posts]
+        options: [rehearse, state, releases, branches, pages, storage, roblox, maintenance-rehearse, labels, milestones, pr, branch, delete-pr, delete-branch, repair-pr-feedback, benchmark, pr-benchmark, release-posts]
         default: rehearse
       revision:
         description: Exact source SHA for maintenance/publication, or reviewed PR SHA for a benchmark
         type: string
       confirm_publication:
         description: Confirm live publication or maintenance
+        type: boolean
+        default: false
+      confirm_benchmark:
+        description: Use the dedicated private Roblox destination for the reviewed PR
         type: boolean
         default: false
       devforum_mode:
@@ -106,7 +110,7 @@ jobs:
     secrets:
       APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
   benchmark:
-    if: inputs.target == 'benchmark'
+    if: inputs.target == 'benchmark' || inputs.target == 'pr-benchmark'
     uses: ./.github/workflows/pr-benchmark-cloud.yml
     permissions:
       actions: read
@@ -115,6 +119,7 @@ jobs:
     with:
       pr: ${{ format('{0}', inputs.pr) }}
       revision: ${{ inputs.revision }}
+      confirm_private_destination: ${{ inputs.confirm_benchmark }}
     secrets:
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
       CLOUDFLARE_PAGES_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
