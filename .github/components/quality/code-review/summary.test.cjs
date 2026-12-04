@@ -39,3 +39,43 @@ test("never reuse stale preview or change human comment",async()=>{
  assert.match(f.comments[1].body,/Address failed checks/);
  assert.match(f.comments[1].body,/Failed jobs: `documentation`/);
 });
+
+test("App-owned summaries converge without touching human or reacted comments",async()=>{
+ const bot={id:358858119,type:"Bot",login:"repo-app[bot]"};
+ const rev="\n**Revision:** ["+sha.slice(0,12)+"](https://github.com/"+repository+"/commit/"+sha+")";
+ const header=marker+'\n<div align="center">\n  <h2>Pull request summary</h2>\n</div>'+rev;
+ const preview=marker+"\n### Documentation preview\n**Website:** [Open preview](https://preview.pages.dev/owner/repo/)"+rev;
+ const mk=(id,user,body,total_count=0)=>({id,user,body,reactions:{total_count}});
+ const comments=[
+  mk(10,bot,header+"\n<!-- **CI:** Pending -->"),
+  mk(11,bot,preview),
+  mk(12,bot,header+"\n<!-- **CI:** Passed -->"),
+  mk(13,{login:"repo-app[bot]",type:"User"},header),
+  mk(14,bot,header+"\n<!-- **CI:** Pending -->",1),
+ ];
+ const calls=[];
+ const request=async(method,url,body)=>{
+  if(url.includes("/pulls/"))return {state:"open",head:{sha},base:{sha:"b".repeat(40),repo:{full_name:repository}}};
+  if(url.includes("/actions/runs/"))return [];
+  if(method==="GET"&&url.endsWith("?per_page=100"))return comments;
+  const id=Number(url.split("/").at(-1));
+  const index=comments.findIndex(c=>c.id===id);
+  if(method==="GET")return comments[index];
+  calls.push([method,id]);
+  if(method==="PATCH")comments[index].body=body.body;
+  else if(method==="DELETE")comments.splice(index,1);
+  else assert.fail("Unexpected fresh comment");
+ };
+ const context={repository,sha,pr,status:"success",run:"123",appSlug:"repo-app"};
+ await sync(context,request);
+ assert.deepEqual(calls,[["PATCH",12],["DELETE",10],["DELETE",11]]);
+ assert.match(comments[0].body,/preview\.pages\.dev/);
+ assert.deepEqual(comments.map(c=>c.id),[12,13,14]);
+ await sync(context,request);
+ assert.equal(calls.length,3);
+});
+
+test("Registry feedback listens only for completed pull-request runs",()=>{
+ const workflow=require("node:fs").readFileSync(".github/workflows/review.yml","utf8");
+ assert.match(workflow,/^  workflow_run:\n    workflows:.*\n    types: \[completed\]/m);
+});

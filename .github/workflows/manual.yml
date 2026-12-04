@@ -121,6 +121,7 @@ jobs:
       revision: ${{ inputs.revision }}
       confirm_private_destination: ${{ inputs.confirm_benchmark }}
     secrets:
+      APP_PRIVATE_KEY: ${{ secrets.APP_PRIVATE_KEY }}
       ROBLOX_API_KEY: ${{ secrets.ROBLOX_API_KEY }}
       CLOUDFLARE_PAGES_API_TOKEN: ${{ secrets.CLOUDFLARE_PAGES_API_TOKEN }}
   release-posts:
