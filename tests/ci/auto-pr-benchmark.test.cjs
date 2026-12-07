@@ -38,7 +38,7 @@ test("rejects forks, draft or stale PRs, and unsuccessful or unrelated validatio
     for(const overrides of [
         {pull:{...pull,draft:true}},
         {pull:{...pull,head:{...pull.head,repo:{full_name:"someone/fork"}}}},
-        {pull:{...pull,base:{...pull.base,sha:"c".repeat(40)}}},
+        {base:"c".repeat(40)},
         {run:{...run,path:".github/workflows/manual.yml"}},
         {run:{...run,display_title:"PR #43 · synchronize"}},
         {run:{...run,conclusion:"failure"}},
@@ -66,4 +66,10 @@ test("automation cannot substitute a green CI result for human Roblox environmen
     assert.equal(B.approval([{...entry,user:{type:"Bot"}}]),false);
     assert.equal(B.approval([{...entry,environments:[{name:"ci-publication"}]}]),false);
     assert.equal(B.approval([{...entry,state:"rejected"}]),false);
+});
+
+test("accepts stale PR base metadata only while the branch still matches the exact pair", () => {
+    const lagged = {...pull, base:{...pull.base, sha:"c".repeat(40)}};
+    assert.equal(B.verify(c, fake({pull:lagged}).api),true);
+    assert.equal(B.verify(c, fake({pull:lagged,base:"d".repeat(40)}).api),false);
 });
