@@ -1,0 +1,10 @@
+{
+  "version": 1,
+  "checks": {
+    "mount": {
+      "runtime": "node",
+      "entry": "mount.test.cjs",
+      "timeoutSeconds": 60
+    }
+  }
+}

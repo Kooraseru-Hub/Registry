@@ -121,7 +121,7 @@ test("release records preserve historical sources and publish both assets", () =
     ["build/artifacts/source/Registry.zip", "build/artifacts/source/Registry.rbxm"]);
 });
 test("binary model writes a root ModuleScript with exact source bytes", () => {
-  const { encode } = require(path.resolve(root, process.env.CI_PACKAGES_DIR || "build/ci-packages", "packages/roblox/model.cjs"));
+  const { encode } = require(path.resolve(root, process.env.CI_PACKAGES_DIR || "dependencies/managed/packages/ci-packages", "roblox/model.cjs"));
   const source = Buffer.from("return { example = 'é' }\n");
   const model = encode({ name: "Registry", children: new Map(), source });
   assert.equal(model.subarray(0, 8).toString(), "<roblox!");
@@ -186,7 +186,8 @@ test("DevForum uses native uploads with pinned measurement provenance", () => {
 test("DevForum publisher uses named credentials, native uploads and content fingerprints", () => {
   const directory = path.join(root, ".github/components/governance/branches");
   const publisher = fs.readFileSync(path.join(directory, "publish/forumPublisher.luau"), "utf8");
-  assert.match(publisher, /packages\/devforum\/post\.cjs/);
+  assert.match(publisher, /dependencies\/managed\/packages\/ci-packages/);
+  assert.match(publisher, /\{PACKAGE_ROOT\}\/devforum\/post\.cjs/);
   assert.match(publisher, /git", "hash-object"/);
   assert.match(publisher, /PNG_ROOT = "content\/images\/devforum"/);
   assert.match(publisher, /record\.pngs = pngs/);

@@ -3,10 +3,10 @@ const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
 const { execFileSync } = require("node:child_process");
-const packageRoot = path.resolve(process.env.CI_PACKAGES_DIR || "build/ci-packages");
-const { create } = require(path.join(packageRoot,"packages/devforum/draft.cjs"));
-const { upload, fingerprint } = require(path.join(packageRoot,"packages/devforum/upload.cjs"));
-const { digest } = require(path.join(packageRoot,"packages/devforum/post.cjs"));
+const packageRoot = path.resolve(process.env.CI_PACKAGES_DIR || "dependencies/managed/packages/ci-packages");
+const { create } = require(path.join(packageRoot,"devforum/draft.cjs"));
+const { upload, fingerprint } = require(path.join(packageRoot,"devforum/upload.cjs"));
+const { digest } = require(path.join(packageRoot,"devforum/post.cjs"));
 const nativeReference = /^upload:\/\/[A-Za-z0-9]+\.png$/;
 
 // The previous content comes only from a fingerprint-verified managed draft or reply.

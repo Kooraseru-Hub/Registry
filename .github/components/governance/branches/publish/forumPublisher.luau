@@ -16,8 +16,8 @@ const MANIFEST = "state/devforum/main.json"
 const CONFIG = "build/resolved/devforum/main.json"
 const PNG_ROOT = "content/images/devforum"
 const RENDERER = "dependencies/managed/bin/resvg/resvg"
-const PACKAGE_ROOT = Process.env.CI_PACKAGES_DIR or "build/ci-packages"
-const POST_PUBLISHER = `{PACKAGE_ROOT}/packages/devforum/post.cjs`
+const PACKAGE_ROOT = Process.env.CI_PACKAGES_DIR or "dependencies/managed/packages/ci-packages"
+const POST_PUBLISHER = `{PACKAGE_ROOT}/devforum/post.cjs`
 
 --- Read a file from the already fetched published main tree; no network request.
 local function previousFile(directory: string, path: string): string?

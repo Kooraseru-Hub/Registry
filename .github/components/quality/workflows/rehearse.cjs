@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path"),assert=require("node:assert/strict");
 const {execFileSync}=require("node:child_process");
-const packages=path.resolve("build/external-packages/packages");
+const packages=path.resolve("dependencies/managed/packages/ci-packages");
 const run=(file,args)=>execFileSync(process.execPath,[file,...args],{encoding:"utf8",stdio:["ignore","pipe","inherit"],timeout:120000,env:{PATH:process.env.PATH,HOME:process.env.HOME,GITHUB_REPOSITORY:process.env.GITHUB_REPOSITORY}});
 assert.ok(fs.statSync("build/rehearsal/pages/index.html").size>0,"Missing staged Pages index");
 assert.ok(fs.statSync("build/github/releases/index.json").size>0,"Missing release index");
