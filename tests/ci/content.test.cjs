@@ -186,7 +186,8 @@ test("DevForum uses native uploads with pinned measurement provenance", () => {
 test("DevForum publisher uses named credentials, native uploads and content fingerprints", () => {
   const directory = path.join(root, ".github/components/governance/branches");
   const publisher = fs.readFileSync(path.join(directory, "publish/forumPublisher.luau"), "utf8");
-  assert.match(publisher, /packages\/devforum\/post\.cjs/);
+  assert.match(publisher, /dependencies\/managed\/packages\/ci-packages/);
+  assert.match(publisher, /\{PACKAGE_ROOT\}\/devforum\/post\.cjs/);
   assert.match(publisher, /git", "hash-object"/);
   assert.match(publisher, /PNG_ROOT = "content\/images\/devforum"/);
   assert.match(publisher, /record\.pngs = pngs/);
