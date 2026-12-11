@@ -1,6 +1,6 @@
 "use strict";
 // Observe only public post metadata; never fetch an unapproved image URL or log query values.
-const {cookedImages,publicImageURL,imageAvailable}=require("../../../../build/ci-packages/packages/devforum/post.cjs");
+const {cookedImages,publicImageURL,imageAvailable}=require("../../../../dependencies/managed/packages/ci-packages/devforum/post.cjs");
 const {destination}=require("../../../../build/resolved/devforum/main.json");
 async function main(){
  const res=await fetch("https://devforum.roblox.com/posts/"+destination.postId+".json",{redirect:"error",credentials:"omit",signal:AbortSignal.timeout(20000)});
