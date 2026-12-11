@@ -1,5 +1,6 @@
 {
   "@game/ReplicatedStorage/Registry": "source/Registry.luau",
   "@game/ReplicatedStorage/tests/registry/Lookup": "tests/registry/Lookup",
-  "@game/ReplicatedStorage/benchmarks/registry": "tests/registry/benchmarks"
+  "@game/ReplicatedStorage/benchmarks/registry": "tests/registry/benchmarks",
+  "@game/ReplicatedStorage/ScaffoldBenchmarkRunner": "tests/studio/benchmark/Runner.luau"
 }
