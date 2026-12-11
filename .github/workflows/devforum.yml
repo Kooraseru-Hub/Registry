@@ -48,17 +48,13 @@ jobs:
           mode: fixture
       - name: resolve publication state
         run: node .github/components/governance/state/resolve.cjs
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
-          path: build/ci-packages
-          persist-credentials: false
+      - name: load shared CI packages
+        run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.ciPackages
       - name: prepare release announcement
         env:
           GH_TOKEN: ${{ github.token }}
           TAG: ${{ github.event.release.tag_name || inputs.tag || '2.0.0' }}
-        run: node build/ci-packages/packages/devforum/announcement.cjs draft "$GITHUB_REPOSITORY" "$TAG" build/resolved/devforum/main.json build/devforum-release
+        run: node dependencies/managed/packages/ci-packages/devforum/announcement.cjs draft "$GITHUB_REPOSITORY" "$TAG" build/resolved/devforum/main.json build/devforum-release
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: devforum-release-draft
@@ -82,12 +78,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
-          path: build/ci-packages
-          persist-credentials: false
+      - name: load shared CI packages
+        run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.ciPackages
       - run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.resvg --exec tools.resvg --version
       - name: verify accepted source revision
         run: test "$(git ls-remote origin "refs/heads/$GITHUB_REF_NAME" | cut -f1)" = "$GITHUB_SHA"
@@ -125,12 +117,8 @@ jobs:
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce
         with:
           node-version: '24'
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
-        with:
-          repository: Kooraseru-Hub/CI-Packages
-          ref: 5454ff5a681838f0fc3de6ce9d59b96ebe392ccd
-          path: build/ci-packages
-          persist-credentials: false
+      - name: load shared CI packages
+        run: node dependencies/packages/core/dependencyLoader/index.ts --only tools.ciPackages
       - uses: ./.github/actions/publication-state
         with:
           mode: load
