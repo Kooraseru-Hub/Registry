@@ -3,8 +3,8 @@
 const fs=require("node:fs/promises"),fss=require("node:fs"),path=require("node:path"),os=require("node:os"),{execFileSync}=require("node:child_process"),assert=require("node:assert/strict");
 const sha=s=>/^[a-f0-9]{40}$/.test(s||"");
 const root=path.resolve(__dirname,"../../../..");
-const packages=()=>path.resolve(process.env.CI_PACKAGES_DIR||"build/ci-packages");
-const journalPackage=()=>require(path.join(packages(),"packages/storage/journal.cjs"));
+const packages=()=>path.resolve(process.env.CI_PACKAGES_DIR||"dependencies/managed/packages/ci-packages");
+const journalPackage=()=>require(path.join(packages(),"storage/journal.cjs"));
 function git(args,{env=process.env,cwd=root}={}){
  try{return execFileSync("git",args,{env:{...env,GIT_TERMINAL_PROMPT:"0"},cwd,encoding:"utf8",maxBuffer:64*1024*1024,timeout:120000,stdio:["ignore","pipe","pipe"]}).trim();}
  catch(e){throw Error("Git "+args[0]+" failed ("+(e.status??e.code??"unknown")+")");}
@@ -38,7 +38,7 @@ async function initialize(j){
   const tmp=await fs.mkdtemp(path.join(os.tmpdir(),"state-migration-"));
   try{
    const original=path.join(tmp,"original"),restored=path.join(tmp,"restored");
-   const {snapshot}=require(path.join(packages(),"packages/state/state.cjs"));
+   const {snapshot}=require(path.join(packages(),"state/state.cjs"));
    if(!snapshot({cwd:root,ref:legacy,output:original}))throw Error("Legacy state is empty");
    const initial=await collect(original);
    // Validate the original data before importing it; no silent adoption.
