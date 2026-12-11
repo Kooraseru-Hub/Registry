@@ -13,7 +13,7 @@ Use the `source` branch to propose changes. The `main` branch is generated from 
 
 CI validates pull requests; Publish calls the same reusable CI for accepted source pushes and manual dispatches, builds historical release assets, generates documentation and stages the distribution branch. Accepted source pushes automatically reconcile declared GitHub releases and deploy validated documentation to GitHub Pages. Existing release/tag conflict policies govern whether an existing version is skipped, rejected, or explicitly replaced; the default is skip. Manual Publish defaults to rehearsal; select releases, branches, pages or roblox to explicitly retry the configured operation on the default branch, without bypassing its publication policy. Publish automatically measures changes to the configured benchmark inputs using the protected benchmark environment. Unchanged inputs reuse the published measurement. Declare a private benchmark destination in `config/benchmarks.json`; measurements run automatically.
 
-Local archive builds use the standalone CI-Packages CLI: clone the package repository at the pinned workflow revision into `build/ci-packages` (or set `CI_PACKAGES_DIR`), then run `bash .github/components/source/build/archive.sh`. Local Studio tests remain opt-in.
+Local archive builds use the standalone CI-Packages CLI: run `node dependencies/packages/core/dependencyLoader/index.ts --only tools.ciPackages` (or set `CI_PACKAGES_DIR` to the package directory), then run `bash .github/components/source/build/archive.sh`. Local Studio tests remain opt-in.
 
 ## Verify changes
 

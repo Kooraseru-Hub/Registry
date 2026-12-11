@@ -121,7 +121,7 @@ test("release records preserve historical sources and publish both assets", () =
     ["build/artifacts/source/Registry.zip", "build/artifacts/source/Registry.rbxm"]);
 });
 test("binary model writes a root ModuleScript with exact source bytes", () => {
-  const { encode } = require(path.resolve(root, process.env.CI_PACKAGES_DIR || "build/ci-packages", "packages/roblox/model.cjs"));
+  const { encode } = require(path.resolve(root, process.env.CI_PACKAGES_DIR || "dependencies/managed/packages/ci-packages", "roblox/model.cjs"));
   const source = Buffer.from("return { example = 'é' }\n");
   const model = encode({ name: "Registry", children: new Map(), source });
   assert.equal(model.subarray(0, 8).toString(), "<roblox!");

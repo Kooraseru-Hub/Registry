@@ -68,7 +68,7 @@ function parsePair(lines,phase,group,pass){
 async function measure(){
     const env=process.env,{BENCHMARK_BASE:base,BENCHMARK_HEAD:head}=env;
     if(!SHA.test(base)||!SHA.test(head)||base!==env.GITHUB_SHA||env.GITHUB_EVENT_NAME!=="workflow_dispatch")throw Error("Benchmark must use explicitly reviewed revisions");
-    const shared=path.resolve("build/ci-packages/packages");
+    const shared=path.resolve("dependencies/managed/packages/ci-packages");
     const {openBinary}=require(path.join(shared,"benchmark/binary.cjs"));
     const {encode}=require(path.join(shared,"roblox/model.cjs"));
     const {destination}=require("../../../config/benchmarks.json");
