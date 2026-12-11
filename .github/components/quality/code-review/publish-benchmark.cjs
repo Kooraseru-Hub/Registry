@@ -4,7 +4,7 @@ const Badge=require("../reporting/badges.cjs");
 const {canonical,badge,api}=require("./summary.cjs");
 const B=require("./benchmark-summary.cjs");
 const SHA=/^[a-f0-9]{40}$/;
-const shared=path.resolve("build/ci-packages/packages/documentation");
+const shared=path.resolve("dependencies/managed/packages/ci-packages/documentation");
 const {settings,namespace,previewHost}=require(path.join(shared,"config.cjs"));
 const {cloudflareDeploy,verifyProjectHost}=require(path.join(shared,"publish.cjs"));
 async function main(){

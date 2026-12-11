@@ -20,7 +20,7 @@ async function main(){
  const config=JSON.parse(fs.readFileSync(configPath,"utf8"));
  if(config.delivery.backend!=="storage")throw Error("Expected storage receipt backend");
  require("../../governance/state/drive.cjs").accepted();
- const packages=path.resolve("build/ci-packages/packages");
+ const packages=path.resolve("dependencies/managed/packages/ci-packages");
  const {withJournal}=require(path.join(packages,"storage/journal.cjs"));
  const {send}=require(path.join(packages,"devforum/delivery.cjs"));
  await withJournal(repository,async journal=>console.log(JSON.stringify(await send(repository,tag,config,approval,{receipts:adapter(journal,config.delivery.receiptDirectory)}))));

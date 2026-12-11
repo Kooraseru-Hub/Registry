@@ -1,7 +1,7 @@
 "use strict";
 const fs=require("node:fs"),path=require("node:path");
 const root=path.resolve(__dirname,"../../../..");
-const packageRoot=path.join(root,"build/ci-packages/packages/roblox");
+const packageRoot=path.join(root,"dependencies/managed/packages/ci-packages/roblox");
 const workflow=".github/workflows/roblox.yml";
 const source="roblox/api-contract";
 function diagnostic(file,line,severity,message,infrastructure=false){

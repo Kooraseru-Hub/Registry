@@ -42,7 +42,7 @@ async function main(){
  const {name:receipt,record}=identity(config.destination.topicId,name,fs.readFileSync(file));
  const {accepted}=require("../../state/drive.cjs");
  authorizeReceipt(mode,e,accepted,fs.existsSync("build/state.fixture"));
- const {withJournal}=require(path.resolve("build/ci-packages/packages/storage/journal.cjs"));
+ const {withJournal}=require(path.resolve("dependencies/managed/packages/ci-packages/storage/journal.cjs"));
  const started=Date.now();
  const result=await withJournal(e.GITHUB_REPOSITORY,async state=>{
   const io=state.file(receipt);return journal(mode,io,record,reference);

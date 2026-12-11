@@ -29,7 +29,7 @@ function assertTrusted(e,branch){
 async function withStore(fn){
  const e=process.env;
  assertTrusted(e,e.STORAGE_DEFAULT_BRANCH);
- const storage=require(path.resolve("build/ci-packages/packages/storage/storage.cjs"));
+ const storage=require(path.resolve("dependencies/managed/packages/ci-packages/storage/storage.cjs"));
  return storage.withDrive(await storage.load(e.GITHUB_REPOSITORY),e.GITHUB_REPOSITORY,fn,e);
 }
 async function temporary(fn){const dir=await fs.mkdtemp(path.join(os.tmpdir(),"benchmark-cache-"));try{return await fn(path.join(dir,"measurement.json"));}finally{await fs.rm(dir,{recursive:true,force:true});}}
